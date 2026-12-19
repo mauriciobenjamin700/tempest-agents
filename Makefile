@@ -49,7 +49,27 @@ check: lint fmt-check type test ## Run every gate (lint + format check + mypy + 
 # Audits the committed resolution (`--locked`) with every extra, the same
 # way tempest-fastapi-sdk does. `--strict` fails when a package cannot be
 # audited, so a lookup failure never reads as "no advisories".
+# Advisories without a fixed release, ignored with the same reasons as
+# tempest-fastapi-sdk's Makefile (copied below):
+#
+# chromadb 1.5.9 (newest on PyPI on 2026-10-09; no fixed version exists).
+#   All four target the Chroma *server* -- its HTTP collection endpoints and
+#   SimpleRBACAuthorizationProvider. The SDK only opens the embedded
+#   PersistentClient / EphemeralClient (genai/rag/chroma.py) and never
+#   starts or exposes that server.
+#   PYSEC-2026-311, PYSEC-2026-3813, PYSEC-2026-3814, PYSEC-2026-3815
+#
+# orjson 3.13.0 (newest on PyPI on 2026-12-18; no fixed version exists).
+#   Memory-safety and key-collision bugs in orjson.loads()/dumps(). The SDK
+#   never imports orjson: it reaches the lock only through chromadb, under
+#   the [genai-chroma] extra (here [chroma]; `uv tree --invert --package orjson`), and the
+#   wheel pins nothing, so a consumer resolves whatever orjson PyPI serves
+#   either way. Drop these IDs as soon as a fixed orjson is published.
+#   PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406
 PIP_AUDIT_VERSION := 2.10.1
+AUDIT_IGNORE := \
+	PYSEC-2026-311 PYSEC-2026-3813 PYSEC-2026-3814 PYSEC-2026-3815 \
+	PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
 AUDIT_ARGS ?=
 
 audit: ## Fail on any known advisory in the locked resolution (all extras, pip-audit)
@@ -57,7 +77,7 @@ audit: ## Fail on any known advisory in the locked resolution (all extras, pip-a
 		uv export --locked --quiet --all-extras --no-dev --no-hashes --no-emit-project \
 			--format requirements-txt -o "$$req" && \
 		uvx pip-audit@$(PIP_AUDIT_VERSION) -r "$$req" --disable-pip --no-deps --strict \
-			--progress-spinner off $(AUDIT_ARGS); \
+			--progress-spinner off $(foreach id,$(AUDIT_IGNORE),--ignore-vuln $(id)) $(AUDIT_ARGS); \
 		status=$$?; rm -f "$$req"; exit $$status
 
 ## ---------- packaging ----------
