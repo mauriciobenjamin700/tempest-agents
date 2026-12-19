@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para tratar os erros do núcleo de IA no seu framework; contém TempestAgentsError, ErrorKindEnum, make_error e register_error_factory, e como o SDK e um projeto Django os usam.">
+        <meta name="description" content="Use para tratar os erros do núcleo de IA no seu framework; contém TempestError (do tempest-common), ErrorKindEnum, make_error e register_error_factory, e o uso no SDK e no Django.">
       
       
       
@@ -500,6 +500,17 @@
       Índice
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#os-erros-vem-do-tempest-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Os erros vêm do tempest-common
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#as-categorias" class="md-nav__link">
@@ -1083,6 +1094,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#os-erros-vem-do-tempest-common" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Os erros vêm do tempest-common
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#as-categorias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1176,14 +1198,48 @@ levanta?</strong></p>
 <p>Não pode ser a do FastAPI (o pacote não importa FastAPI), nem a do Django.
 A resposta é um ponto de tradução:</p>
 <ul>
-<li><strong>sem nada registrado</strong>, sai a exceção do próprio pacote — uma subclasse
-  de <code>TempestAgentsError</code>;</li>
+<li><strong>sem nada registrado</strong>, sai a exceção da categoria — uma subclasse de
+  <code>TempestError</code>;</li>
 <li><strong>com uma factory registrada</strong> para aquela categoria, sai o que a factory
   devolver, construído com a mesma mensagem, o mesmo <code>code</code> e os mesmos
   <code>details</code>.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">TempestAgentsError</span><span class="p">,</span> <span class="n">register_error_factory</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">TempestError</span><span class="p">,</span> <span class="n">register_error_factory</span>
 </code></pre></div>
+<h2 id="os-erros-vem-do-tempest-common">Os erros vêm do <code>tempest-common</code><a class="headerlink" href="#os-erros-vem-do-tempest-common" title="Permanent link">&para;</a></h2>
+<p>Desde a 0.1.1, <code>tempest_agents.errors</code> não define nenhuma classe nem
+função: ele reexporta os objetos de <code>tempest_common.errors</code>, o pacote base
+sem framework que o <code>tempest-agents</code> já instala. O caminho de import não
+muda; o objeto é o mesmo (<code>is</code>, não uma cópia):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">tempest_common.errors</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">ErrorKindEnum</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">TempestAgentsError</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">TempestError</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">make_error</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">register_error_factory</span><span class="p">,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="p">)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">make_error</span> <span class="ow">is</span> <span class="n">tempest_common</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">make_error</span><span class="p">)</span>  <span class="c1"># True</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">register_error_factory</span> <span class="ow">is</span> <span class="n">tempest_common</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">register_error_factory</span><span class="p">)</span>  <span class="c1"># True</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">TempestAgentsError</span> <span class="ow">is</span> <span class="n">TempestError</span><span class="p">)</span>  <span class="c1"># True</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">TempestError</span><span class="o">.</span><span class="vm">__module__</span><span class="p">)</span>  <span class="c1"># tempest_common.errors.base</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nb">print</span><span class="p">(</span><span class="n">TempestError</span><span class="o">.</span><span class="n">code</span><span class="p">)</span>  <span class="c1"># INTERNAL_SERVER_ERROR</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="p">))</span>  <span class="c1"># 7</span>
+</code></pre></div>
+<p>O que isso muda para você:</p>
+<ul>
+<li><strong>Um registro só por processo.</strong> Uma factory registrada por
+  <code>tempest_agents.errors.register_error_factory</code> vale para todo pacote que
+  constrói erro pelo <code>tempest-common</code>, e vice-versa.</li>
+<li><strong><code>TempestAgentsError</code> é apelido de <code>TempestError</code></strong>: o
+  <code>except TempestAgentsError</code> que você já escreveu continua pegando todas
+  as categorias. Código novo usa <code>TempestError</code>.</li>
+<li><strong>O <code>code</code> da base</strong> passou de <code>TEMPEST_AGENTS_ERROR</code> para
+  <code>INTERNAL_SERVER_ERROR</code>. Nenhuma categoria mudou de <code>code</code>, e o núcleo
+  nunca levanta a base direto.</li>
+</ul>
 <h2 id="as-categorias">As categorias<a class="headerlink" href="#as-categorias" title="Permanent link">&para;</a></h2>
 <p>Cada erro tem uma categoria (<code>ErrorKindEnum</code>), que é a chave do registro:</p>
 <table>
@@ -1220,81 +1276,102 @@ A resposta é um ponto de tradução:</p>
 <td><code>FILE_TOO_LARGE</code></td>
 <td><code>413</code></td>
 </tr>
+<tr>
+<td><code>UNAUTHORIZED</code></td>
+<td><code>UnauthorizedError</code></td>
+<td><code>UNAUTHORIZED</code></td>
+<td><code>401</code></td>
+</tr>
+<tr>
+<td><code>CONFLICT</code></td>
+<td><code>ConflictError</code></td>
+<td><code>CONFLICT</code></td>
+<td><code>409</code></td>
+</tr>
+<tr>
+<td><code>TOO_MANY_REQUESTS</code></td>
+<td><code>TooManyRequestsError</code></td>
+<td><code>TOO_MANY_REQUESTS</code></td>
+<td><code>429</code></td>
+</tr>
 </tbody>
 </table>
-<p>Toda <code>TempestAgentsError</code> carrega <code>message</code>, <code>code</code>, <code>details</code> (um <code>dict</code>) e
+<p>As três últimas vieram com o <code>tempest-common</code>; o núcleo de IA hoje só
+levanta <code>INVALID_INPUT</code> e <code>PAYLOAD_TOO_LARGE</code>, mas o seu código pode usar
+qualquer uma pelo <code>make_error</code>.</p>
+<p>Toda <code>TempestError</code> carrega <code>message</code>, <code>code</code>, <code>details</code> (um <code>dict</code>) e
 <code>kind</code>. O <code>status_code</code> é informativo: nada no pacote o lê; ele existe para
 a sua camada web responder com ele.</p>
 <h2 id="sem-registro-a-excecao-do-pacote">Sem registro: a exceção do pacote<a class="headerlink" href="#sem-registro-a-excecao-do-pacote" title="Permanent link">&para;</a></h2>
 <p>O <code>OllamaSpeech</code> recusa o argumento <code>language</code> (o Ollama tira o idioma da
 voz) e traduz um <code>400</code> do daemon em entrada inválida:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">InvalidInputError</span><span class="p">,</span> <span class="n">TempestAgentsError</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaSpeech</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">refuse</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="k">return</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"voice 'pirate' not found"</span><span class="p">})</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">speech</span> <span class="o">=</span> <span class="n">OllamaSpeech</span><span class="p">(</span><span class="s2">"phonon"</span><span class="p">,</span> <span class="n">transport</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">MockTransport</span><span class="p">(</span><span class="n">refuse</span><span class="p">))</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="k">await</span> <span class="n">speech</span><span class="o">.</span><span class="n">synthesize</span><span class="p">(</span><span class="s2">"Olá"</span><span class="p">,</span> <span class="n">language</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="k">except</span> <span class="n">InvalidInputError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>  <span class="c1"># InvalidInputError VALIDATION_ERROR 422</span>
-<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">details</span><span class="p">)</span>  <span class="c1"># {'field': 'language'}</span>
-<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
-<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>        <span class="k">await</span> <span class="n">speech</span><span class="o">.</span><span class="n">synthesize</span><span class="p">(</span><span class="s2">"Olá"</span><span class="p">,</span> <span class="n">voice</span><span class="o">=</span><span class="s2">"pirate"</span><span class="p">)</span>
-<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    <span class="k">except</span> <span class="n">TempestAgentsError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>  <span class="c1"># invalid_input voice 'pirate' not found</span>
-<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">details</span><span class="p">)</span>  <span class="c1"># {'backend': 'ollama', 'model': 'phonon'}</span>
-<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>
-<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
-<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">InvalidInputError</span><span class="p">,</span> <span class="n">TempestError</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaSpeech</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">refuse</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="k">return</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="s2">"voice 'pirate' not found"</span><span class="p">})</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="n">speech</span> <span class="o">=</span> <span class="n">OllamaSpeech</span><span class="p">(</span><span class="s2">"phonon"</span><span class="p">,</span> <span class="n">transport</span><span class="o">=</span><span class="n">httpx</span><span class="o">.</span><span class="n">MockTransport</span><span class="p">(</span><span class="n">refuse</span><span class="p">))</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>        <span class="k">await</span> <span class="n">speech</span><span class="o">.</span><span class="n">synthesize</span><span class="p">(</span><span class="s2">"Olá"</span><span class="p">,</span> <span class="n">language</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="k">except</span> <span class="n">InvalidInputError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>        <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>  <span class="c1"># InvalidInputError VALIDATION_ERROR 422</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">details</span><span class="p">)</span>  <span class="c1"># {'field': 'language'}</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>        <span class="k">await</span> <span class="n">speech</span><span class="o">.</span><span class="n">synthesize</span><span class="p">(</span><span class="s2">"Olá"</span><span class="p">,</span> <span class="n">voice</span><span class="o">=</span><span class="s2">"pirate"</span><span class="p">)</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    <span class="k">except</span> <span class="n">TempestError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">kind</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>  <span class="c1"># invalid_input voice 'pirate' not found</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">details</span><span class="p">)</span>  <span class="c1"># {'backend': 'ollama', 'model': 'phonon'}</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
-<p>Capturar <code>TempestAgentsError</code> pega qualquer categoria; capturar
+<p>Capturar <code>TempestError</code> pega qualquer categoria; capturar
 <code>InvalidInputError</code> pega só aquela.</p>
 <h2 id="com-registro-a-excecao-do-seu-framework">Com registro: a exceção do seu framework<a class="headerlink" href="#com-registro-a-excecao-do-seu-framework" title="Permanent link">&para;</a></h2>
 <p><code>register_error_factory(categoria, factory)</code> faz o núcleo construir a sua
 exceção no lugar da dele. A factory é qualquer chamável com a forma de
 <code>ErrorFactory</code> — uma classe serve:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorKindEnum</span><span class="p">,</span> <span class="n">make_error</span><span class="p">,</span> <span class="n">register_error_factory</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaSpeech</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">UnprocessableError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">code</span> <span class="ow">or</span> <span class="s2">"UNPROCESSABLE"</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">details</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>    <span class="n">previous</span> <span class="o">=</span> <span class="n">register_error_factory</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="n">UnprocessableError</span><span class="p">)</span>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">previous</span><span class="p">)</span>  <span class="c1"># None</span>
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>        <span class="k">await</span> <span class="n">OllamaSpeech</span><span class="p">(</span><span class="s2">"phonon"</span><span class="p">)</span><span class="o">.</span><span class="n">synthesize</span><span class="p">(</span><span class="s2">"Olá"</span><span class="p">,</span> <span class="n">language</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
-<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>    <span class="k">except</span> <span class="n">UnprocessableError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>        <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">details</span><span class="p">)</span>  <span class="c1"># UnprocessableError UNPROCESSABLE {'field': 'language'}</span>
-<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>
-<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>    <span class="n">built</span> <span class="o">=</span> <span class="n">make_error</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="s2">"bad"</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="s2">"MY_CODE"</span><span class="p">)</span>
-<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">built</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">built</span><span class="p">,</span> <span class="s2">"code"</span><span class="p">))</span>  <span class="c1"># UnprocessableError MY_CODE</span>
-<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a>
-<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a>    <span class="n">register_error_factory</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
-<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">make_error</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="s2">"bad"</span><span class="p">))</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>  <span class="c1"># InvalidInputError</span>
-<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a>
-<a id="__codelineno-2-31" name="__codelineno-2-31" href="#__codelineno-2-31"></a>
-<a id="__codelineno-2-32" name="__codelineno-2-32" href="#__codelineno-2-32"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.errors</span><span class="w"> </span><span class="kn">import</span> <span class="n">ErrorKindEnum</span><span class="p">,</span> <span class="n">make_error</span><span class="p">,</span> <span class="n">register_error_factory</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaSpeech</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">UnprocessableError</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">code</span> <span class="ow">or</span> <span class="s2">"UNPROCESSABLE"</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">details</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">details</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="n">previous</span> <span class="o">=</span> <span class="n">register_error_factory</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="n">UnprocessableError</span><span class="p">)</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">previous</span><span class="p">)</span>  <span class="c1"># None</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>        <span class="k">await</span> <span class="n">OllamaSpeech</span><span class="p">(</span><span class="s2">"phonon"</span><span class="p">)</span><span class="o">.</span><span class="n">synthesize</span><span class="p">(</span><span class="s2">"Olá"</span><span class="p">,</span> <span class="n">language</span><span class="o">=</span><span class="s2">"pt"</span><span class="p">)</span>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="k">except</span> <span class="n">UnprocessableError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>        <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">error</span><span class="o">.</span><span class="n">details</span><span class="p">)</span>  <span class="c1"># UnprocessableError UNPROCESSABLE {'field': 'language'}</span>
+<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>
+<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>    <span class="n">built</span> <span class="o">=</span> <span class="n">make_error</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="s2">"bad"</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="s2">"MY_CODE"</span><span class="p">)</span>
+<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">built</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">built</span><span class="p">,</span> <span class="s2">"code"</span><span class="p">))</span>  <span class="c1"># UnprocessableError MY_CODE</span>
+<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>
+<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>    <span class="n">register_error_factory</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
+<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">make_error</span><span class="p">(</span><span class="n">ErrorKindEnum</span><span class="o">.</span><span class="n">INVALID_INPUT</span><span class="p">,</span> <span class="s2">"bad"</span><span class="p">))</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span>  <span class="c1"># InvalidInputError</span>
+<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>
+<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a>
+<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
 <ul>
 <li>A factory recebe a mensagem (posicional), <code>code</code> e <code>details</code> (nomeados).
@@ -1304,6 +1381,10 @@ exceção no lugar da dele. A factory é qualquer chamável com a forma de
   remove o registro e a exceção do pacote volta.</li>
 <li><code>make_error</code> é o mesmo ponto de construção que o núcleo usa por dentro —
   o seu código pode usá-lo para levantar erro que segue o registro.</li>
+<li>Há também <code>register_error_class(classe, subclasse)</code>, do
+  <code>tempest-common</code>: em vez de uma factory por categoria, registra uma
+  <strong>subclasse</strong> da classe sem framework. Quem captura a classe original
+  continua pegando o erro. Detalhes na documentação do <code>tempest-common</code>.</li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">O registro vale para o processo inteiro</p>
@@ -1323,7 +1404,7 @@ núcleo vir para cá — sem mudar uma linha.</p>
 <h2 id="num-projeto-django">Num projeto Django<a class="headerlink" href="#num-projeto-django" title="Permanent link">&para;</a></h2>
 <p>Duas saídas, e as duas cabem em poucas linhas:</p>
 <ol>
-<li><strong>Capturar <code>TempestAgentsError</code></strong> num middleware e responder com
+<li><strong>Capturar <code>TempestError</code></strong> (ou uma categoria) num middleware e responder com
    <code>JsonResponse(..., status=error.status_code)</code>. Mantém <code>code</code> e <code>details</code>
    na resposta.</li>
 <li><strong>Registrar factories</strong> que devolvem as exceções que o Django já
@@ -1335,9 +1416,11 @@ núcleo vir para cá — sem mudar uma linha.</p>
 <a href="../recipes/django/#erros-viram-resposta-http">receita Django</a>.</p>
 <h2 id="recapitulando">Recapitulando<a class="headerlink" href="#recapitulando" title="Permanent link">&para;</a></h2>
 <ul>
+<li>Os erros são os objetos de <code>tempest_common.errors</code>, reexportados; o
+  registro é um só por processo, e <code>TempestAgentsError</code> é <code>TempestError</code>.</li>
 <li>Sem registro: <code>InvalidInputError</code>, <code>NotFoundError</code>, <code>ForbiddenError</code>,
-  <code>PayloadTooLargeError</code> — todas <code>TempestAgentsError</code>, com <code>code</code>,
-  <code>details</code> e <code>status_code</code>.</li>
+  <code>PayloadTooLargeError</code> (e as categorias 401, 409 e 429) — todas
+  <code>TempestError</code>, com <code>code</code>, <code>details</code> e <code>status_code</code>.</li>
 <li><code>register_error_factory(kind, factory)</code> troca pela exceção do seu
   framework, com a mesma mensagem, <code>code</code> e <code>details</code>.</li>
 <li>Registre uma vez por processo; o retorno é a factory anterior.</li>
