@@ -55,20 +55,23 @@ MIN_WHEEL_PY_FILES: int = 15
 """Fewer ``.py`` files than this means the wheel lost the package."""
 
 SMOKE_CHECK: str = (
+    "import asyncio, sys; "
     f"import {PACKAGE} as m; "
-    f"from {PACKAGE}.schemas import BaseSchema; "
-    f"from {PACKAGE}.enums import BaseStrEnum; "
-    f"from {PACKAGE}.context import request_id_ctx; "
-    f"from {PACKAGE}.http import HTTPClient, RetryPolicy, pin_public_address; "
-    f"from {PACKAGE}.lifecycle import ModelLifecycle; "
-    f"from {PACKAGE}.text import FuzzyIndex; "
-    f"from {PACKAGE}.utils import utcnow; "
-    f"from {PACKAGE}.images import decode_image; "
+    f"from {PACKAGE}.agents import Agent; "
+    f"from {PACKAGE}.agents.testing import ScriptedBackend, replies; "
+    f"from {PACKAGE}.genai import AIChatPipeline, OllamaGenerator; "
+    f"from {PACKAGE}.genai.rag import InMemoryVectorStore, Retriever, chunk_text; "
+    f"from {PACKAGE}.errors import ErrorKindEnum, InvalidInputError, make_error; "
     "assert m.__version__, 'no __version__'; "
-    "assert FuzzyIndex([('Sao Paulo', 1)]).search('sao paolo')[0].value == 1; "
+    "assert isinstance(make_error(ErrorKindEnum.INVALID_INPUT, 'x'), "
+    "InvalidInputError); "
+    "assert asyncio.run(Agent(ScriptedBackend([replies('ok')])).run('go'))"
+    ".output == 'ok'; "
+    "assert not {'fastapi', 'starlette', 'sqlalchemy', 'alembic'} "
+    "& {n.split('.')[0] for n in sys.modules}, 'framework imported'; "
     "print('Smoke OK - version =', m.__version__)"
 )
-"""Base-install smoke: no extra installed, so ``images`` must import without Pillow."""
+"""Base-install smoke: no extra installed, and no framework gets imported."""
 
 _PYPROJECT_VERSION: re.Pattern[str] = re.compile(r'^version = "([^"]+)"', re.MULTILINE)
 _DUNDER_VERSION: re.Pattern[str] = re.compile(
