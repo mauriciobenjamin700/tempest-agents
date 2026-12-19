@@ -46,7 +46,7 @@ from tempest_agents.agents import Agent
 from tempest_agents.genai import OllamaGenerator
 from tempest_agents.genai.rag import InMemoryVectorStore
 
-print(tempest_agents.__version__)  # 0.1.0
+print(tempest_agents.__version__)  # 0.1.1
 print(Agent.__name__, OllamaGenerator.__name__, len(InMemoryVectorStore()))  # Agent OllamaGenerator 0
 ```
 
