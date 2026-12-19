@@ -51,7 +51,7 @@ network. Switching to a real model means replacing that line with an
 | [`tempest_agents.genai`](providers.md) | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `AIChatPipeline`, embeddings, moderation, tokens |
 | [`tempest_agents.genai.rag`](rag.md) | `chunk_text`, `Retriever`, `HybridRetriever`, `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory` |
 | `tempest_agents.genai.audio` | transcription, speech synthesis and diarization (extras `[audio]`, `[tts-coqui]`, `[diarization]`) |
-| [`tempest_agents.errors`](errors.md) | `TempestAgentsError` and the translation point to your framework's exception |
+| [`tempest_agents.errors`](errors.md) | `TempestError` (from `tempest-common`) and the translation point to your framework's exception |
 
 The package root only has `__version__`: every public name comes from its
 subpackage.

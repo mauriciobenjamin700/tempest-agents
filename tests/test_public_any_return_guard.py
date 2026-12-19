@@ -224,7 +224,7 @@ async def probe() -> None:
         if 'Revealed type is "' in line
     ]
     assert revealed == [
-        "tempest_agents.errors.ErrorKindEnum",
+        "tempest_common.errors.base.ErrorKindEnum",
         "BaseException",
         "str",
         "list[tempest_agents.genai.rag.schemas.Chunk]",

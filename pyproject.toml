@@ -28,7 +28,7 @@ classifiers = [
 dependencies = [
     "httpx>=0.28.1",
     "pydantic>=2.13.5",
-    "tempest-common>=0.1.0",
+    "tempest-common>=0.3.0",
 ]
 
 # Each extra mirrors one `[genai*]` extra of tempest-fastapi-sdk, with the
@@ -86,13 +86,13 @@ onnx = [
 vlm = [
     "pillow>=13.0.0",
     "torchvision>=0.29.0",
-    "tempest-common[image]>=0.1.0",
+    "tempest-common[image]>=0.3.0",
 ]
 hub = ["huggingface-hub>=0.36.2"]
 image = [
     "diffusers>=0.39.0",
     "pillow>=13.0.0",
-    "tempest-common[image]>=0.1.0",
+    "tempest-common[image]>=0.3.0",
 ]
 sound = ["diffusers>=0.39.0"]
 # Not [genai*] in the SDK, but read by the core: the hardware probe
@@ -142,7 +142,7 @@ dev = [
     "redis>=8.1.0",
     "sherpa-onnx>=1.13.7",
     "sherpa-onnx-core",
-    "tempest-common[image]>=0.1.0",
+    "tempest-common[image]>=0.3.0",
     "tokenizers>=0.22.2",
     "trafilatura>=2.2.0",
     "pytest>=9.1.1",

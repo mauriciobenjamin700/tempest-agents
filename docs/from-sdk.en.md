@@ -25,7 +25,7 @@ Django project, a worker, a script.
 | the HTTP exceptions the core used to raise (`ValidationException`...) | `tempest_agents.errors` — see [Errors](errors.md) |
 
 The names that moved are the same. The only behavior change is the exceptions:
-here the core raises `TempestAgentsError`, unless a factory is registered —
+here the core raises `TempestError` (from `tempest-common`), unless a factory is registered —
 and registering its own is how the SDK keeps the same HTTP exceptions as
 before.
 

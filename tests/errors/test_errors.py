@@ -1,4 +1,8 @@
-"""``tempest_agents.errors``: the package's own errors and the factory registry."""
+"""``tempest_agents.errors``: the category errors and the factory registry.
+
+The names come from ``tempest_common.errors``; these tests pin the behaviour
+the AI core relies on through its own import path.
+"""
 
 from __future__ import annotations
 
@@ -6,16 +10,22 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from tempest_common.errors import factories as common_factories
 
 from tempest_agents.errors import (
     DEFAULT_ERRORS,
+    ConflictError,
     ErrorKindEnum,
     ForbiddenError,
     InvalidInputError,
     NotFoundError,
     PayloadTooLargeError,
     TempestAgentsError,
+    TempestError,
+    TooManyRequestsError,
+    UnauthorizedError,
     make_error,
+    register_error_class,
     register_error_factory,
 )
 from tempest_agents.genai.audio.decoding import load_audio
@@ -49,11 +59,23 @@ class WebError(Exception):
 
 @pytest.fixture(autouse=True)
 def isolated_registry() -> Iterator[None]:
-    """Leave the process-wide registry as each test found it."""
-    previous = {kind: register_error_factory(kind, None) for kind in ErrorKindEnum}
+    """Run each test on empty ``tempest-common`` registries, then restore them.
+
+    Both registries live in ``tempest_common.errors.factories`` and are one
+    per process: the kind registry (``_FACTORIES``) and the class registry
+    (``_CLASS_FACTORIES``). Snapshotting both keeps a registration made here
+    from leaking into another test, and one made elsewhere (by an installed
+    SDK, say) from changing what these tests see.
+    """
+    kinds = dict(common_factories._FACTORIES)
+    classes = dict(common_factories._CLASS_FACTORIES)
+    common_factories._FACTORIES.clear()
+    common_factories._CLASS_FACTORIES.clear()
     yield
-    for kind, factory in previous.items():
-        register_error_factory(kind, factory)
+    common_factories._FACTORIES.clear()
+    common_factories._FACTORIES.update(kinds)
+    common_factories._CLASS_FACTORIES.clear()
+    common_factories._CLASS_FACTORIES.update(classes)
 
 
 class TestWithoutRegistration:
@@ -64,6 +86,13 @@ class TestWithoutRegistration:
             (ErrorKindEnum.NOT_FOUND, NotFoundError, "NOT_FOUND"),
             (ErrorKindEnum.FORBIDDEN, ForbiddenError, "FORBIDDEN"),
             (ErrorKindEnum.PAYLOAD_TOO_LARGE, PayloadTooLargeError, "FILE_TOO_LARGE"),
+            (ErrorKindEnum.UNAUTHORIZED, UnauthorizedError, "UNAUTHORIZED"),
+            (ErrorKindEnum.CONFLICT, ConflictError, "CONFLICT"),
+            (
+                ErrorKindEnum.TOO_MANY_REQUESTS,
+                TooManyRequestsError,
+                "TOO_MANY_REQUESTS",
+            ),
         ],
     )
     def test_the_package_error_is_built(
@@ -79,6 +108,14 @@ class TestWithoutRegistration:
             {"field": "x"},
         )
         assert str(error) == "nope"
+
+    def test_the_old_base_name_is_the_common_base(self) -> None:
+        """``except TempestAgentsError`` keeps catching every category."""
+        assert TempestAgentsError is TempestError
+        assert TempestError.code == "INTERNAL_SERVER_ERROR"
+        assert all(
+            issubclass(cls, TempestAgentsError) for cls in DEFAULT_ERRORS.values()
+        )
 
     def test_an_explicit_code_wins(self) -> None:
         error = make_error(ErrorKindEnum.NOT_FOUND, "gone", code="VOICE_NOT_FOUND")
@@ -161,6 +198,28 @@ class TestWithAFactory:
         assert caught.value.code == "WEB_DEFAULT"
 
 
+class TestWithARegisteredClass:
+    def test_a_core_raise_site_raises_the_registered_subclass(self) -> None:
+        """``register_error_class`` reaches a kind raised by the core."""
+        import io
+        import wave
+
+        class WebInvalidInputError(InvalidInputError):
+            """A web layer's subclass of the category class."""
+
+        register_error_class(InvalidInputError, WebInvalidInputError)
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as handle:
+            handle.setnchannels(9)
+            handle.setsampwidth(2)
+            handle.setframerate(16000)
+            handle.writeframes(b"\x00\x00" * 9 * 10)
+        with pytest.raises(InvalidInputError) as caught:
+            load_audio(buffer.getvalue(), target_rate=16000)
+        assert type(caught.value) is WebInvalidInputError
+        assert caught.value.code == "VALIDATION_ERROR"
+
+
 class TestIsolation:
     """The autouse fixture restores the registry between tests."""
 
@@ -169,4 +228,14 @@ class TestIsolation:
         assert isinstance(make_error(ErrorKindEnum.NOT_FOUND, "m"), WebError)
 
     def test_second_sees_nothing_registered(self) -> None:
+        assert type(make_error(ErrorKindEnum.NOT_FOUND, "m")) is NotFoundError
+
+    def test_third_registers_a_class(self) -> None:
+        class ReplacementError(NotFoundError):
+            """Subclass registered for one test only."""
+
+        register_error_class(NotFoundError, ReplacementError)
+        assert type(make_error(ErrorKindEnum.NOT_FOUND, "m")) is ReplacementError
+
+    def test_fourth_sees_no_class_registered(self) -> None:
         assert type(make_error(ErrorKindEnum.NOT_FOUND, "m")) is NotFoundError

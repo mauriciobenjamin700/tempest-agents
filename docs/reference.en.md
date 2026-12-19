@@ -14,7 +14,7 @@ the default locale; the links below open it.
 | --- | --- |
 | [`tempest_agents.agents`](../../reference/agents/) | `Agent`, tools, memory, skills, delegation, structured output, loops |
 | [`tempest_agents.agents.testing`](../../reference/testing/) | `ScriptedBackend`, `FailingBackend` and the asserts |
-| [`tempest_agents.errors`](../../reference/errors/) | `TempestAgentsError`, `ErrorKindEnum`, `make_error`, `register_error_factory` |
+| [`tempest_agents.errors`](../../reference/errors/) | `TempestError`, `ErrorKindEnum`, `make_error`, `register_error_factory` (re-exported from `tempest-common`) |
 | [`tempest_agents.genai`](../../reference/genai/) | providers, embeddings, `AIChatPipeline`, moderation, tokens, image, vision, hardware |
 | [`tempest_agents.genai.audio`](../../reference/audio/) | transcription, speech synthesis, diarization |
 | [`tempest_agents.genai.rag`](../../reference/rag/) | `chunk_text`, `Retriever`, `HybridRetriever`, vector stores, chat memory, web search |

@@ -29,7 +29,7 @@ function that needs it.
 | `tempest_agents.genai` | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `AIChatPipeline`, embeddings, moderation, tokens, image and vision |
 | `tempest_agents.genai.rag` | `chunk_text`, `Retriever`, `HybridRetriever`, `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory`, `VectorStore`/`ChatMemoryStore` protocols, web search |
 | `tempest_agents.genai.audio` | transcription, speech synthesis, diarization |
-| `tempest_agents.errors` | `TempestAgentsError` and `register_error_factory`, to raise your framework's exception instead |
+| `tempest_agents.errors` | `TempestError` (re-exported from `tempest-common`) and `register_error_factory`, to raise your framework's exception instead |
 
 The package root only exports `__version__`.
 
