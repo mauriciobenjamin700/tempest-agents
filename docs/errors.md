@@ -1,5 +1,5 @@
 ---
-description: "Use para tratar os erros do núcleo de IA no seu framework; contém TempestAgentsError, ErrorKindEnum, make_error e register_error_factory, e como o SDK e um projeto Django os usam."
+description: "Use para tratar os erros do núcleo de IA no seu framework; contém TempestError (do tempest-common), ErrorKindEnum, make_error e register_error_factory, e o uso no SDK e no Django."
 ---
 
 # Erros
@@ -12,15 +12,53 @@ levanta?**
 Não pode ser a do FastAPI (o pacote não importa FastAPI), nem a do Django.
 A resposta é um ponto de tradução:
 
-- **sem nada registrado**, sai a exceção do próprio pacote — uma subclasse
-  de `TempestAgentsError`;
+- **sem nada registrado**, sai a exceção da categoria — uma subclasse de
+  `TempestError`;
 - **com uma factory registrada** para aquela categoria, sai o que a factory
   devolver, construído com a mesma mensagem, o mesmo `code` e os mesmos
   `details`.
 
 ```python
-from tempest_agents.errors import TempestAgentsError, register_error_factory
+from tempest_agents.errors import TempestError, register_error_factory
 ```
+
+## Os erros vêm do `tempest-common`
+
+Desde a 0.1.1, `tempest_agents.errors` não define nenhuma classe nem
+função: ele reexporta os objetos de `tempest_common.errors`, o pacote base
+sem framework que o `tempest-agents` já instala. O caminho de import não
+muda; o objeto é o mesmo (`is`, não uma cópia):
+
+```python
+import tempest_common.errors
+
+from tempest_agents.errors import (
+    ErrorKindEnum,
+    TempestAgentsError,
+    TempestError,
+    make_error,
+    register_error_factory,
+)
+
+print(make_error is tempest_common.errors.make_error)  # True
+print(register_error_factory is tempest_common.errors.register_error_factory)  # True
+print(TempestAgentsError is TempestError)  # True
+print(TempestError.__module__)  # tempest_common.errors.base
+print(TempestError.code)  # INTERNAL_SERVER_ERROR
+print(len(ErrorKindEnum))  # 7
+```
+
+O que isso muda para você:
+
+- **Um registro só por processo.** Uma factory registrada por
+  `tempest_agents.errors.register_error_factory` vale para todo pacote que
+  constrói erro pelo `tempest-common`, e vice-versa.
+- **`TempestAgentsError` é apelido de `TempestError`**: o
+  `except TempestAgentsError` que você já escreveu continua pegando todas
+  as categorias. Código novo usa `TempestError`.
+- **O `code` da base** passou de `TEMPEST_AGENTS_ERROR` para
+  `INTERNAL_SERVER_ERROR`. Nenhuma categoria mudou de `code`, e o núcleo
+  nunca levanta a base direto.
 
 ## As categorias
 
@@ -32,8 +70,15 @@ Cada erro tem uma categoria (`ErrorKindEnum`), que é a chave do registro:
 | `NOT_FOUND` | `NotFoundError` | `NOT_FOUND` | `404` |
 | `FORBIDDEN` | `ForbiddenError` | `FORBIDDEN` | `403` |
 | `PAYLOAD_TOO_LARGE` | `PayloadTooLargeError` | `FILE_TOO_LARGE` | `413` |
+| `UNAUTHORIZED` | `UnauthorizedError` | `UNAUTHORIZED` | `401` |
+| `CONFLICT` | `ConflictError` | `CONFLICT` | `409` |
+| `TOO_MANY_REQUESTS` | `TooManyRequestsError` | `TOO_MANY_REQUESTS` | `429` |
 
-Toda `TempestAgentsError` carrega `message`, `code`, `details` (um `dict`) e
+As três últimas vieram com o `tempest-common`; o núcleo de IA hoje só
+levanta `INVALID_INPUT` e `PAYLOAD_TOO_LARGE`, mas o seu código pode usar
+qualquer uma pelo `make_error`.
+
+Toda `TempestError` carrega `message`, `code`, `details` (um `dict`) e
 `kind`. O `status_code` é informativo: nada no pacote o lê; ele existe para
 a sua camada web responder com ele.
 
@@ -47,7 +92,7 @@ import asyncio
 
 import httpx
 
-from tempest_agents.errors import InvalidInputError, TempestAgentsError
+from tempest_agents.errors import InvalidInputError, TempestError
 from tempest_agents.genai import OllamaSpeech
 
 
@@ -65,7 +110,7 @@ async def main() -> None:
 
     try:
         await speech.synthesize("Olá", voice="pirate")
-    except TempestAgentsError as error:
+    except TempestError as error:
         print(error.kind, error.message)  # invalid_input voice 'pirate' not found
         print(error.details)  # {'backend': 'ollama', 'model': 'phonon'}
 
@@ -73,7 +118,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Capturar `TempestAgentsError` pega qualquer categoria; capturar
+Capturar `TempestError` pega qualquer categoria; capturar
 `InvalidInputError` pega só aquela.
 
 ## Com registro: a exceção do seu framework
@@ -124,6 +169,10 @@ asyncio.run(main())
   remove o registro e a exceção do pacote volta.
 - `make_error` é o mesmo ponto de construção que o núcleo usa por dentro —
   o seu código pode usá-lo para levantar erro que segue o registro.
+- Há também `register_error_class(classe, subclasse)`, do
+  `tempest-common`: em vez de uma factory por categoria, registra uma
+  **subclasse** da classe sem framework. Quem captura a classe original
+  continua pegando o erro. Detalhes na documentação do `tempest-common`.
 
 !!! warning "O registro vale para o processo inteiro"
     Registre uma vez, no import ou no startup — não por requisição. Num
@@ -145,7 +194,7 @@ núcleo vir para cá — sem mudar uma linha.
 
 Duas saídas, e as duas cabem em poucas linhas:
 
-1. **Capturar `TempestAgentsError`** num middleware e responder com
+1. **Capturar `TempestError`** (ou uma categoria) num middleware e responder com
    `JsonResponse(..., status=error.status_code)`. Mantém `code` e `details`
    na resposta.
 2. **Registrar factories** que devolvem as exceções que o Django já
@@ -158,9 +207,11 @@ O código das duas, testado num projeto Django, está na
 
 ## Recapitulando
 
+- Os erros são os objetos de `tempest_common.errors`, reexportados; o
+  registro é um só por processo, e `TempestAgentsError` é `TempestError`.
 - Sem registro: `InvalidInputError`, `NotFoundError`, `ForbiddenError`,
-  `PayloadTooLargeError` — todas `TempestAgentsError`, com `code`,
-  `details` e `status_code`.
+  `PayloadTooLargeError` (e as categorias 401, 409 e 429) — todas
+  `TempestError`, com `code`, `details` e `status_code`.
 - `register_error_factory(kind, factory)` troca pela exceção do seu
   framework, com a mesma mensagem, `code` e `details`.
 - Registre uma vez por processo; o retorno é a factory anterior.

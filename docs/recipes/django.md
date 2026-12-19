@@ -11,7 +11,7 @@ implementa dois deles com o ORM do Django e liga tudo numa view async:
 - um **`FactStore`** (fatos do agente, por usuário) — quatro métodos;
 - um **`VectorStore`** (os pedaços do RAG) — dois métodos;
 - uma **view async** que monta o agente com os dois;
-- um **middleware** que transforma `TempestAgentsError` em `JsonResponse` 4xx.
+- um **middleware** que transforma `TempestError` em `JsonResponse` 4xx.
 
 !!! warning "Estes blocos não rodam na suíte do pacote"
     Django não é dependência do `tempest-agents`, nem de desenvolvimento.
@@ -324,10 +324,10 @@ urlpatterns = [path("ask/", ask)]
     from asgiref.sync import markcoroutinefunction
     from django.http import HttpRequest, HttpResponseBase, JsonResponse
 
-    from tempest_agents.errors import TempestAgentsError
+    from tempest_agents.errors import TempestError
 
 
-    class TempestAgentsErrorMiddleware:
+    class TempestErrorMiddleware:
         async_capable = True
         sync_capable = False
 
@@ -343,7 +343,7 @@ urlpatterns = [path("ask/", ask)]
         async def process_exception(
             self, request: HttpRequest, exception: Exception
         ) -> JsonResponse | None:
-            if not isinstance(exception, TempestAgentsError):
+            if not isinstance(exception, TempestError):
                 return None
             return JsonResponse(
                 {"code": exception.code, "detail": exception.message, "details": exception.details},
@@ -356,7 +356,7 @@ urlpatterns = [path("ask/", ask)]
     MIDDLEWARE = [
         "django.contrib.sessions.middleware.SessionMiddleware",
         "django.contrib.auth.middleware.AuthenticationMiddleware",
-        "assistant.middleware.TempestAgentsErrorMiddleware",
+        "assistant.middleware.TempestErrorMiddleware",
     ]
     ```
 
@@ -365,6 +365,34 @@ urlpatterns = [path("ask/", ask)]
     ```text
     422 {'code': 'VALIDATION_ERROR', 'detail': 'goal is required', 'details': {'field': 'goal'}}
     ```
+
+    `TempestError` vem do `tempest-common`: `tempest_agents.errors` só o
+    reexporta, então tanto faz importar de um ou de outro — é o mesmo
+    objeto. Ele é a base de todas as categorias, por isso o middleware pega
+    qualquer erro do núcleo. Para tratar **uma categoria só**, troque
+    `TempestError` pela classe dela (`InvalidInputError`,
+    `PayloadTooLargeError`...) no `isinstance`, ou capture-a na view:
+
+    ```python title="assistant/views.py"
+    # docs-example: skip (needs Django)
+    from tempest_agents.errors import InvalidInputError
+
+
+    async def ask_or_hint(request: HttpRequest) -> JsonResponse:
+        try:
+            return await ask(request)
+        except InvalidInputError as error:
+            return JsonResponse({"hint": error.message, "field": error.details.get("field")}, status=400)
+    ```
+
+    Na execução de verificação (Django 6.1.4, `tempest-common` 0.3.0),
+    `POST` com `{"goal": ""}` nessa view respondeu
+    `400 {'hint': 'goal is required', 'field': 'goal'}`; um `NotFoundError`
+    que o teste fez `ask` levantar passou pelo `except` e chegou ao
+    middleware, que respondeu
+    `404 {'code': 'NOT_FOUND', 'detail': 'voice not found', 'details': {}}`.
+    Um projeto que ainda importa `TempestAgentsError` continua igual: o nome
+    é um apelido de `TempestError` (`TempestAgentsError is TempestError`).
 
 === "Factories (exceções nativas do Django)"
 
@@ -418,7 +446,7 @@ urlpatterns = [path("ask/", ask)]
     isso `PAYLOAD_TOO_LARGE` cai em `400` aqui.
 
 Um ou outro, não os dois: com as factories registradas, o núcleo não
-levanta mais `TempestAgentsError` naquelas categorias, e o middleware não tem
+levanta mais `TempestError` naquelas categorias, e o middleware não tem
 o que capturar.
 
 ## Testando sem modelo
@@ -474,5 +502,5 @@ voltou como contexto.
 - `add` substitui por fonte, numa transação via `sync_to_async`.
 - View `async def` monta o agente por requisição e decide o status por
   `run.succeeded`.
-- `TempestAgentsError` vira `JsonResponse` num middleware, ou vira exceção
+- `TempestError` (do `tempest-common`) vira `JsonResponse` num middleware, ou vira exceção
   nativa do Django por `register_error_factory`.

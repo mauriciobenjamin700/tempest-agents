@@ -24,7 +24,7 @@ projeto Django, um worker, um script.
 | as exceções HTTP que o núcleo levantava (`ValidationException`...) | `tempest_agents.errors` — veja [Erros](errors.md) |
 
 Os nomes que vieram são os mesmos. A única troca de comportamento é a das
-exceções: aqui o núcleo levanta `TempestAgentsError`, a não ser que uma
+exceções: aqui o núcleo levanta `TempestError` (do `tempest-common`), a não ser que uma
 factory esteja registrada — e é registrando as dele que o SDK mantém as
 mesmas exceções HTTP de antes.
 

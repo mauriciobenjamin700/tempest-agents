@@ -50,7 +50,7 @@ sem rede. Trocar por um modelo de verdade é trocar essa linha por um
 | [`tempest_agents.genai`](providers.md) | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `AIChatPipeline`, embeddings, moderação, tokens |
 | [`tempest_agents.genai.rag`](rag.md) | `chunk_text`, `Retriever`, `HybridRetriever`, `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory` |
 | `tempest_agents.genai.audio` | transcrição, síntese de voz e diarização (extras `[audio]`, `[tts-coqui]`, `[diarization]`) |
-| [`tempest_agents.errors`](errors.md) | `TempestAgentsError` e o ponto de tradução para a exceção do seu framework |
+| [`tempest_agents.errors`](errors.md) | `TempestError` (do `tempest-common`) e o ponto de tradução para a exceção do seu framework |
 
 A raiz do pacote só tem `__version__`: todo nome público sai do subpacote.
 

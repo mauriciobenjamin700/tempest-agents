@@ -27,8 +27,11 @@ regras de infra).
   `FactStore`, `AgentRunSink`, `VoiceIdentifier`) e as versões em memória.
 - **Erro do núcleo sai por `tempest_agents.errors.make_error`**, nunca por
   classe de framework. O SDK registra as dele com `register_error_factory`;
-  não levante `TempestAgentsError` direto num caminho que o SDK expõe por
-  HTTP, senão o 4xx dele some.
+  não levante `TempestError` (ou o apelido `TempestAgentsError`) direto num
+  caminho que o SDK expõe por HTTP, senão o 4xx dele some. Desde a 0.1.1 o
+  `errors.py` só reexporta `tempest_common.errors` (um registro por
+  processo); classe ou função local ali é defeito. Guard:
+  `tests/test_common_reexport_guard.py`.
 - **`__init__` preguiçosos** (`genai`, `genai.audio`, `agents`) com
   `_LAZY_ATTRIBUTES`; guard `tests/test_lazy_init_guard.py`. A raiz exporta só
   `__version__`.

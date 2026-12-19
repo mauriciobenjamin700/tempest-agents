@@ -6,6 +6,33 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- `tempest_agents.errors` passa a reexportar `tempest_common.errors`
+  (issue #1104 do SDK): `ErrorKindEnum`, `ErrorFactory`,
+  `register_error_factory`, `make_error`, `DEFAULT_ERRORS`,
+  `InvalidInputError`, `NotFoundError`, `ForbiddenError` e
+  `PayloadTooLargeError` são os mesmos objetos do `tempest-common` (`is`).
+  O registro de factories é um só por processo, o do `tempest-common`. Piso
+  novo: `tempest-common>=0.3.0`. Mudanças observáveis:
+  - `TempestAgentsError` vira apelido de `TempestError`
+    (`TempestAgentsError is TempestError`); `except TempestAgentsError`
+    continua pegando todas as categorias.
+  - O `code` da base muda de `TEMPEST_AGENTS_ERROR` para
+    `INTERNAL_SERVER_ERROR`. O `code` das categorias não muda, e o núcleo
+    não levanta a base direto.
+  - O `__module__` das classes e funções passa de `tempest_agents.errors`
+    para `tempest_common.errors.base` / `tempest_common.errors.factories`
+    (aparece em `repr`, em pickle e no que o mypy revela).
+  - `ErrorKindEnum` ganha `UNAUTHORIZED`, `CONFLICT` e `TOO_MANY_REQUESTS`,
+    e `DEFAULT_ERRORS` ganha as três classes delas; quem itera o enum ou o
+    dicionário vê sete entradas em vez de quatro.
+  - `make_error` aceita `message=None` (usa a mensagem padrão da classe) e
+    uma classe no lugar do kind; o construtor das categorias aceita a
+    mensagem omitida; `status_code` deixa de ser `ClassVar`.
+  - Reexporta também `TempestError`, `UnauthorizedError`, `ConflictError`,
+    `TooManyRequestsError` e `register_error_class`.
+
 ## [0.1.0] — 2026-12-19
 
 Primeira versão. O núcleo de IA foi copiado do `tempest-fastapi-sdk` 1.3.0

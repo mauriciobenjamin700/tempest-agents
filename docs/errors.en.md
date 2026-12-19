@@ -1,5 +1,5 @@
 ---
-description: "Use to handle the AI core's errors in your framework; covers TempestAgentsError, ErrorKindEnum, make_error and register_error_factory, and how the SDK and a Django project use them."
+description: "Use to handle the AI core's errors in your framework; covers TempestError (from tempest-common), ErrorKindEnum, make_error and register_error_factory, and their use in the SDK and Django."
 ---
 
 # Errors
@@ -12,15 +12,53 @@ does it raise?**
 It cannot be FastAPI's (the package does not import FastAPI), nor Django's.
 The answer is a translation point:
 
-- **with nothing registered**, the package's own exception comes out — a
-  subclass of `TempestAgentsError`;
+- **with nothing registered**, the category's exception comes out — a
+  subclass of `TempestError`;
 - **with a factory registered** for that category, whatever the factory
   returns comes out, built from the same message, the same `code` and the
   same `details`.
 
 ```python
-from tempest_agents.errors import TempestAgentsError, register_error_factory
+from tempest_agents.errors import TempestError, register_error_factory
 ```
+
+## The errors come from `tempest-common`
+
+Since 0.1.1, `tempest_agents.errors` defines no class or function: it
+re-exports the objects of `tempest_common.errors`, the framework-free base
+package `tempest-agents` already installs. The import path is unchanged;
+the object is the same one (`is`, not a copy):
+
+```python
+import tempest_common.errors
+
+from tempest_agents.errors import (
+    ErrorKindEnum,
+    TempestAgentsError,
+    TempestError,
+    make_error,
+    register_error_factory,
+)
+
+print(make_error is tempest_common.errors.make_error)  # True
+print(register_error_factory is tempest_common.errors.register_error_factory)  # True
+print(TempestAgentsError is TempestError)  # True
+print(TempestError.__module__)  # tempest_common.errors.base
+print(TempestError.code)  # INTERNAL_SERVER_ERROR
+print(len(ErrorKindEnum))  # 7
+```
+
+What that changes for you:
+
+- **One registry per process.** A factory registered through
+  `tempest_agents.errors.register_error_factory` applies to every package
+  that builds its errors through `tempest-common`, and the other way round.
+- **`TempestAgentsError` is an alias of `TempestError`**: the
+  `except TempestAgentsError` you already wrote keeps catching every
+  category. New code uses `TempestError`.
+- **The base's `code`** went from `TEMPEST_AGENTS_ERROR` to
+  `INTERNAL_SERVER_ERROR`. No category changed its `code`, and the core
+  never raises the base directly.
 
 ## The categories
 
@@ -32,8 +70,15 @@ Each error has a category (`ErrorKindEnum`), which is the registry key:
 | `NOT_FOUND` | `NotFoundError` | `NOT_FOUND` | `404` |
 | `FORBIDDEN` | `ForbiddenError` | `FORBIDDEN` | `403` |
 | `PAYLOAD_TOO_LARGE` | `PayloadTooLargeError` | `FILE_TOO_LARGE` | `413` |
+| `UNAUTHORIZED` | `UnauthorizedError` | `UNAUTHORIZED` | `401` |
+| `CONFLICT` | `ConflictError` | `CONFLICT` | `409` |
+| `TOO_MANY_REQUESTS` | `TooManyRequestsError` | `TOO_MANY_REQUESTS` | `429` |
 
-Every `TempestAgentsError` carries `message`, `code`, `details` (a `dict`)
+The last three came with `tempest-common`; the AI core today raises only
+`INVALID_INPUT` and `PAYLOAD_TOO_LARGE`, but your code can use any of them
+through `make_error`.
+
+Every `TempestError` carries `message`, `code`, `details` (a `dict`)
 and `kind`. `status_code` is informational: nothing in the package reads it;
 it exists for your web layer to answer with.
 
@@ -47,7 +92,7 @@ import asyncio
 
 import httpx
 
-from tempest_agents.errors import InvalidInputError, TempestAgentsError
+from tempest_agents.errors import InvalidInputError, TempestError
 from tempest_agents.genai import OllamaSpeech
 
 
@@ -65,7 +110,7 @@ async def main() -> None:
 
     try:
         await speech.synthesize("Hello", voice="pirate")
-    except TempestAgentsError as error:
+    except TempestError as error:
         print(error.kind, error.message)  # invalid_input voice 'pirate' not found
         print(error.details)  # {'backend': 'ollama', 'model': 'phonon'}
 
@@ -73,7 +118,7 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Catching `TempestAgentsError` catches every category; catching
+Catching `TempestError` catches every category; catching
 `InvalidInputError` catches only that one.
 
 ## Registered: your framework's exception
@@ -125,6 +170,10 @@ asyncio.run(main())
   removes the registration and the package's exception comes back.
 - `make_error` is the same construction point the core uses internally —
   your code can use it to raise an error that follows the registry.
+- There is also `register_error_class(cls, subclass)`, from
+  `tempest-common`: instead of one factory per category, it registers a
+  **subclass** of the framework-free class. Code that catches the original
+  class still catches the error. Details in the `tempest-common` docs.
 
 !!! warning "The registry is process-wide"
     Register once, at import or startup — not per request. In a test that
@@ -146,7 +195,7 @@ without changing a line.
 
 Two ways out, both a few lines long:
 
-1. **Catch `TempestAgentsError`** in a middleware and answer with
+1. **Catch `TempestError`** (or one category) in a middleware and answer with
    `JsonResponse(..., status=error.status_code)`. Keeps `code` and
    `details` in the response.
 2. **Register factories** returning the exceptions Django already turns
@@ -159,9 +208,12 @@ The code for both, tested in a Django project, is in the
 
 ## Recap
 
+- The errors are the objects of `tempest_common.errors`, re-exported; the
+  registry is one per process, and `TempestAgentsError` is `TempestError`.
 - Nothing registered: `InvalidInputError`, `NotFoundError`,
-  `ForbiddenError`, `PayloadTooLargeError` — all `TempestAgentsError`, with
-  `code`, `details` and `status_code`.
+  `ForbiddenError`, `PayloadTooLargeError` (and the 401, 409 and 429
+  categories) — all `TempestError`, with `code`, `details` and
+  `status_code`.
 - `register_error_factory(kind, factory)` swaps in your framework's
   exception, with the same message, `code` and `details`.
 - Register once per process; the return value is the previous factory.
