@@ -8,6 +8,13 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- `VisionLocator` (issue #7): localiza em uma imagem o que uma frase descreve
+  e devolve `GroundingResult`, com `BoundingBox` em pixels da imagem já
+  orientada. `BoxFormat` junta a pergunta e o formato da resposta;
+  `QWEN2_VL_BOXES` foi conferido com o `Qwen/Qwen2-VL-2B-Instruct`, e
+  `LOCATE_ANYTHING_BOXES`, só no parser. Caixa ilegível levanta
+  `GroundingFormatError`; resposta sem caixa é `[]`. `parse_boxes` lê uma
+  resposta pronta.
 - `ModerationResult.scores` (issue #5): o score de cada rótulo do
   `ClassifierModerator`, inclusive abaixo do limiar. Fica vazio no
   `RuleModerator`.

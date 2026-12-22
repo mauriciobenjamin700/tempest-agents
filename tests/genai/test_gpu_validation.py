@@ -14,11 +14,13 @@ import pytest
 from pydantic import BaseModel
 
 from tempest_agents.genai import (
+    QWEN2_VL_BOXES,
     ClassifierModerator,
     Embedder,
     GenerationConfig,
     OnnxEmbedder,
     TextGenerator,
+    VisionLocator,
     VisionTextGenerator,
     cosine_similarity,
 )
@@ -162,3 +164,27 @@ class TestOnnxTorchParity:
             cosine_similarity(a, b) for a, b in zip(onnx_vecs, torch_vecs, strict=True)
         ]
         assert min(sims) >= 0.999, f"min cosine {min(sims)}"
+
+
+@pytest.mark.gpu
+class TestQwen2Vl:
+    async def test_locates_a_shape_and_refuses_an_absent_one(self) -> None:
+        from PIL import Image, ImageDraw
+
+        drawing = Image.new("RGB", (800, 500), (235, 235, 235))
+        draw = ImageDraw.Draw(drawing)
+        draw.ellipse((520, 120, 700, 300), fill=(210, 20, 20))
+        draw.rectangle((80, 260, 260, 440), fill=(20, 60, 200))
+        model = VisionTextGenerator("Qwen/Qwen2-VL-2B-Instruct", device="cuda")
+        locator = VisionLocator(model, QWEN2_VL_BOXES)
+        try:
+            circle = await locator.locate(drawing, "the red circle")
+            absent = await locator.locate(drawing, "the green triangle")
+        finally:
+            model.unload()
+
+        (box,) = circle.boxes
+        assert (box.x1, box.y1, box.x2, box.y2) == pytest.approx(
+            (520, 120, 700, 300), abs=20
+        )
+        assert absent.boxes == []
