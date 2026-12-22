@@ -1373,6 +1373,19 @@ modelo responde sem pedir ferramenta, o laço fecha.</p>
 ferramenta. Vale mais cuidado ali que na implementação.</p>
 </div>
 <div class="admonition warning">
+<p class="admonition-title">Um nome, uma ferramenta</p>
+<p>O modelo chama a ferramenta pelo nome, então o nome decide qual handler
+roda. Duas ferramentas <strong>diferentes</strong> com o mesmo nome — nas <code>tools</code>, no
+<code>load_skill</code> ou nas ferramentas de qualquer <code>Skill</code> — fazem o <code>Agent</code>
+levantar <code>ValueError</code> com o nome repetido, já na construção; o mesmo vale
+para duas skills com o mesmo nome e para o <code>AIChatPipeline</code>. A conferência
+se repete a cada turno, então uma ferramenta acrescentada depois em
+<code>agent.tools</code> ou em <code>skill.tools</code> também é recusada. Listar o <strong>mesmo</strong>
+objeto duas vezes (uma ferramenta que duas skills compartilham) não é
+repetição. Ao juntar ferramentas de um servidor MCP com as locais, dê ao
+toolset um <code>prefix</code> (ou um <code>include</code>) para os nomes não colidirem.</p>
+</div>
+<div class="admonition warning">
 <p class="admonition-title"><code>agent.run</code> é corrotina</p>
 <p>Fora de uma função <code>async</code>, use <code>asyncio.run(main())</code>. Numa view Django
 <code>async def</code> ou num endpoint FastAPI você já está em contexto assíncrono:

@@ -1375,6 +1375,18 @@ model answers without asking for a tool, the loop closes.</p>
 the tool. It deserves more care than the implementation.</p>
 </div>
 <div class="admonition warning">
+<p class="admonition-title">One name, one tool</p>
+<p>The model calls a tool by name, so the name decides which handler runs.
+Two <strong>different</strong> tools with the same name — in <code>tools</code>, <code>load_skill</code> or
+any <code>Skill</code>'s tools — make <code>Agent</code> raise <code>ValueError</code> naming it, at
+construction; the same goes for two skills with one name and for
+<code>AIChatPipeline</code>. The check runs again on every turn, so a tool appended
+later to <code>agent.tools</code> or <code>skill.tools</code> is refused too. Listing the
+<strong>same</strong> object twice (a tool two skills share) is not a duplicate. When
+you combine an MCP server's tools with local ones, give the toolset a
+<code>prefix</code> (or an <code>include</code>) so the names cannot collide.</p>
+</div>
+<div class="admonition warning">
 <p class="admonition-title"><code>agent.run</code> is a coroutine</p>
 <p>Outside an <code>async</code> function, use <code>asyncio.run(main())</code>. In an
 <code>async def</code> Django view or a FastAPI endpoint you are already in an async
