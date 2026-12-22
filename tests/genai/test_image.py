@@ -9,6 +9,7 @@ router without a GPU or a multi-gigabyte download.
 from __future__ import annotations
 
 import io
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -360,6 +361,32 @@ class TestEdit:
         call = fake.img2img.calls[0]
         assert call["strength"] == 0.4
         assert call["image"].size == (32, 16)
+
+    @pytest.mark.parametrize("kind", ["path", "bytes", "pil"])
+    async def test_input_photo_is_upright_rgb(
+        self, kind: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """A phone photo stores sideways pixels plus a rotation tag."""
+        fake = _install(monkeypatch)
+        path = tmp_path / "photo.jpg"
+        photo = Image.new("L", (40, 20))
+        exif = photo.getexif()
+        exif[0x0112] = 6
+        photo.save(path, exif=exif)
+        generator = ImageGenerator("org/diffusion", device="cpu")
+
+        with Image.open(path) as opened:
+            sources: dict[str, Any] = {
+                "path": path,
+                "bytes": path.read_bytes(),
+                "pil": opened,
+            }
+            await generator.edit("at night", sources[kind])
+            assert opened.size == (40, 20)
+
+        sent = fake.img2img.calls[0]["image"]
+        assert sent.size == (20, 40)
+        assert sent.mode == "RGB"
 
     @pytest.mark.asyncio
     async def test_rejects_out_of_range_strength(
