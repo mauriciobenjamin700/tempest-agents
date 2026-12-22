@@ -47,7 +47,16 @@ regras de infra).
 
 Igual ao `tempest-common`, local: `make release VERSION=X.Y.Z SUBJECT="..."`
 → `git push origin main && git push origin vX.Y.Z` → `make publish
-VERSION=X.Y.Z` (com `UV_PUBLISH_TOKEN` do projeto `tempest-agents`) →
-`make docs-deploy`. `make publish DRY_RUN=1` ensaia sem token. Sem
+VERSION=X.Y.Z` → `make docs-deploy`. O token do PyPI (do projeto
+`tempest-agents`) entra **por stdin ou pelo prompt oculto, nunca
+exportado**: `grep -oP '^UV_PUBLISH_TOKEN_TEMPEST_ACCOUNT=\K.*'
+~/.config/tempest/pypi.env | make publish VERSION=X.Y.Z`. O script recusa
+começar com `UV_PUBLISH_TOKEN` no ambiente (até com `DRY_RUN=1`), guarda o
+token em memória e o entrega só ao `uv publish`; todo outro filho nasce sem
+ele e com `/dev/null` no stdin, e o smoke instala as dependências de um
+`uv export --locked` com `--require-hashes` (e `--no-config`, senão o
+`torch<2.15` do lock de dev vira requisito sem pin) e a wheel com
+`--no-deps`. Guard: `tests/test_publish_token_guard.py`.
+`make publish DRY_RUN=1` ensaia sem token. Sem
 `.github/workflows/` e sem Dependabot (`tests/test_release_flow_guard.py`);
 o Actions do repo fica ligado só para o `pages-build-deployment` do Pages.

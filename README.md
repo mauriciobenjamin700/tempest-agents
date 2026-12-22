@@ -118,7 +118,10 @@ make smoke        # build the wheel and import it in a clean venv
 ```
 
 Releases run locally (`make release`, `make publish`, `make docs-deploy`);
-nothing in this repository depends on GitHub Actions.
+nothing in this repository depends on GitHub Actions. `make publish` takes
+the PyPI token at a hidden prompt or as one line on stdin
+(`<secret command> | make publish VERSION=X.Y.Z`) and refuses to start with
+`UV_PUBLISH_TOKEN` exported, so only the `uv publish` step ever sees it.
 
 ## License
 
