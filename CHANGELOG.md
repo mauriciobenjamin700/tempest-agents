@@ -6,6 +6,21 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Adicionado
+
+- `OnnxEmbedder`: `intra_op_threads` e `inter_op_threads` (issue #6). Sem
+  eles, vale o padrão do ONNX Runtime.
+- `OnnxEmbedder.active_providers` (issue #2): os providers que a sessão
+  recebeu.
+- Página "Modelos locais" na documentação.
+
+### Alterado
+
+- **`OnnxEmbedder` levanta `RuntimeError` quando um provider pedido não é
+  atribuído à sessão** (issue #2). Antes ele rodava na CPU sem erro. Quem
+  depende dessa queda passa `allow_provider_fallback=True`, que só registra um
+  aviso. `providers=None` não muda.
+
 ## [0.1.1] — 2026-12-19
 
 ### Alterado

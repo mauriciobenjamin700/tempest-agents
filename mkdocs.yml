@@ -70,6 +70,7 @@ plugins:
             - Guide:
               - Agents: agents.md
               - Errors: errors.md
+              - Local models: local-models.md
               - Providers: providers.md
               - RAG: rag.md
               - Testing agents: testing.md
@@ -119,6 +120,7 @@ nav:
   - Guia:
     - Agentes: agents.md
     - Erros: errors.md
+    - Modelos locais: local-models.md
     - Provedores: providers.md
     - RAG: rag.md
     - Testando agentes: testing.md
