@@ -66,10 +66,18 @@ check: lint fmt-check type test ## Run every gate (lint + format check + mypy + 
 #   wheel pins nothing, so a consumer resolves whatever orjson PyPI serves
 #   either way. Drop these IDs as soon as a fixed orjson is published.
 #   PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406
+#
+# pillow 13.0.0 (newest on PyPI on 2026-12-22; no fixed version exists).
+#   INT32_MIN divided by -1 in ImageMath's integer divide/modulo raises SIGFPE.
+#   tempest_agents never calls ImageMath (`grep -rn ImageMath tempest_agents`
+#   finds nothing), and the wheel pins nothing, so a consumer resolves whatever
+#   pillow PyPI serves either way. Drop this ID as soon as a fixed pillow ships.
+#   CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9)
 PIP_AUDIT_VERSION := 2.10.1
 AUDIT_IGNORE := \
 	PYSEC-2026-311 PYSEC-2026-3813 PYSEC-2026-3814 PYSEC-2026-3815 \
-	PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
+	PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406 \
+	CVE-2026-137940
 AUDIT_ARGS ?=
 
 audit: ## Fail on any known advisory in the locked resolution (all extras, pip-audit)
