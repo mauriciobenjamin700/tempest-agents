@@ -34,6 +34,7 @@ import base64
 import contextlib
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, get_args
 from uuid import UUID, uuid4
@@ -49,6 +50,7 @@ from tempest_agents.genai._pipeline_types import (
     StreamModeration as StreamModeration,
 )
 from tempest_agents.genai._pipeline_types import Tool as Tool
+from tempest_agents.genai._tool_arguments import check_tool_arguments
 from tempest_agents.genai.rag.memory import MemoryHit
 from tempest_agents.genai.rag.schemas import SearchResult
 from tempest_agents.genai.text import ChatStreamingBackend
@@ -97,6 +99,8 @@ class AIChatPipeline:
         tools (list[Tool]): Tools available to the model (may be empty).
         base_system_prompt (str): System prompt prepended to every turn.
         max_tool_iterations (int): Upper bound on tool-loop rounds.
+        max_tool_calls (int | None): Upper bound on tool handler runs per
+            turn, across every round; ``None`` for no bound.
         parse_text_tool_calls (bool): Whether a tool call written as JSON in
             the reply text is run like a native one.
     """
@@ -117,6 +121,7 @@ class AIChatPipeline:
         blocked_message: str = "Sorry, I can't help with that request.",
         stream_moderation: StreamModeration = "incremental",
         parse_text_tool_calls: bool = True,
+        max_tool_calls: int | None = 10,
     ) -> None:
         """Configure the pipeline.
 
@@ -158,15 +163,29 @@ class AIChatPipeline:
                 the JSON becomes the reply. Turn it off when a legitimate
                 reply can be a JSON object whose ``name`` matches a tool
                 name.
+            max_tool_calls (int | None): How many tool handlers one turn
+                may run, counted across every round of :meth:`respond` and
+                :meth:`stream`. ``max_tool_iterations`` bounds rounds, and
+                one round can carry any number of calls, so without this a
+                single request runs as many side effects as the model
+                writes. A call past the cap is not run: the model reads an
+                error result for it. Calls rejected before the handler
+                (unknown tool, invalid arguments) do not count. ``None``
+                removes the cap, leaving only ``max_tool_iterations``.
 
         Raises:
             ValueError: When ``stream_moderation`` is not one of the
-                :data:`StreamModeration` values.
+                :data:`StreamModeration` values, or ``max_tool_calls`` is
+                below 1.
         """
         if stream_moderation not in get_args(StreamModeration):
             raise ValueError(
                 f"stream_moderation must be one of {get_args(StreamModeration)}, "
                 f"got {stream_moderation!r}",
+            )
+        if max_tool_calls is not None and max_tool_calls < 1:
+            raise ValueError(
+                f"max_tool_calls must be at least 1 or None, got {max_tool_calls!r}",
             )
         self.generator = generator
         self.memory = memory
@@ -181,6 +200,7 @@ class AIChatPipeline:
         self.blocked_message = blocked_message
         self.stream_moderation: StreamModeration = stream_moderation
         self.parse_text_tool_calls = parse_text_tool_calls
+        self.max_tool_calls = max_tool_calls
 
     async def _is_flagged(self, text: str) -> bool:
         """Return whether the configured moderator flags ``text``.
@@ -542,7 +562,8 @@ class AIChatPipeline:
         assistant echo carries the call in ``tool_calls`` with empty
         ``content`` — the shape a native call has. Unknown
         tool names append an error result rather than crashing. The loop
-        runs at most ``max_tool_iterations`` times.
+        runs at most ``max_tool_iterations`` times, and runs at most
+        ``max_tool_calls`` handlers in total.
 
         Args:
             generator (ToolCallingBackend): The pipeline's backend, already
@@ -559,6 +580,7 @@ class AIChatPipeline:
 
         reply = ""
         names: list[str] = []
+        budget = _ToolBudget(self.max_tool_calls)
         for _ in range(self.max_tool_iterations):
             message: dict[str, Any] = await generator.chat_with_tools(messages, specs)
             reply = str(message.get("content", ""))
@@ -576,6 +598,7 @@ class AIChatPipeline:
                     "" if from_text else str(message.get("content", "")),
                     tool_calls,
                     tool_by_name,
+                    budget,
                 )
             )
         return reply, names
@@ -586,13 +609,19 @@ class AIChatPipeline:
         content: str,
         tool_calls: list[dict[str, Any]],
         tool_by_name: dict[str, Tool],
+        budget: _ToolBudget,
     ) -> list[str]:
         """Echo the assistant's tool calls and append each tool's result.
 
         Shared by the non-streamed loop and the single-pass stream, so both
         run tools the same way. ``arguments`` may be a dict (Ollama) or a
-        JSON string (the OpenAI wire); malformed arguments and unknown tool
-        names become an error result for the model to read, never a crash.
+        JSON string (the OpenAI wire). Unknown tool names, malformed
+        arguments, arguments that break the tool's ``parameters`` (unless
+        the tool sets ``validate_arguments=False``), a call past the turn's
+        ``max_tool_calls`` and a handler that raises all become an error
+        result for the model to read, never a crash. The handler only runs
+        for a call that passed every check, and each run spends one unit of
+        ``budget``.
 
         Args:
             messages (list[dict[str, Any]]): The running message list,
@@ -600,6 +629,7 @@ class AIChatPipeline:
             content (str): The assistant text that came with the calls.
             tool_calls (list[dict[str, Any]]): The calls the model made.
             tool_by_name (dict[str, Tool]): The registered tools.
+            budget (_ToolBudget): Handler runs left for this turn.
 
         Returns:
             list[str]: The invoked tool names, in order.
@@ -616,12 +646,45 @@ class AIChatPipeline:
             tool = tool_by_name.get(name)
             if tool is None:
                 result = f"Error: unknown tool '{name}'."
-            elif problem is not None:
-                result = f"Error: invalid arguments for tool '{name}': {problem}."
             else:
-                result = await tool.handler(arguments)
+                if problem is None and tool.validate_arguments:
+                    problem = check_tool_arguments(arguments, tool.parameters)
+                if problem is not None:
+                    result = f"Error: invalid arguments for tool '{name}': {problem}."
+                elif not budget.take():
+                    result = (
+                        f"Error: tool-call limit for this turn reached "
+                        f"({self.max_tool_calls}); tool '{name}' was not run."
+                    )
+                else:
+                    result = await self._run_handler(tool, arguments)
             messages.append({"role": "tool", "content": result})
         return names
+
+    async def _run_handler(self, tool: Tool, arguments: dict[str, Any]) -> str:
+        """Run one tool handler, turning an exception into an error result.
+
+        The exception is logged with its traceback on the
+        ``tempest_agents.genai.pipeline`` logger; the model reads only the
+        exception's class name, never its message, which may carry data the
+        handler did not mean to show.
+
+        Args:
+            tool (Tool): The tool to run.
+            arguments (dict[str, Any]): Its checked arguments.
+
+        Returns:
+            str: The handler's result, or the error result.
+        """
+        try:
+            return await tool.handler(arguments)
+        except Exception as exc:
+            _LOGGER.warning(
+                "AIChatPipeline: tool %s failed",
+                tool.name,
+                exc_info=True,
+            )
+            return f"Error: tool '{tool.name}' failed: {type(exc).__name__}."
 
     async def _stream_with_tools(
         self,
@@ -639,7 +702,8 @@ class AIChatPipeline:
         step without tool calls ends the turn. After
         ``max_tool_iterations`` steps that all asked for tools, one last
         generation without tools answers (``stream_chat``, when the backend
-        has it), as the resolve-then-stream path does.
+        has it), as the resolve-then-stream path does. The turn's
+        ``max_tool_calls`` budget is shared by every step.
 
         Args:
             generator (ToolStreamingBackend): The pipeline's backend.
@@ -651,6 +715,7 @@ class AIChatPipeline:
         """
         tool_by_name: dict[str, Tool] = {tool.name: tool for tool in self.tools}
         specs: list[dict[str, Any]] = [tool.to_spec() for tool in self.tools]
+        budget = _ToolBudget(self.max_tool_calls)
         for _ in range(self.max_tool_iterations):
             calls: list[dict[str, Any]] = []
             step_text = ""
@@ -684,7 +749,11 @@ class AIChatPipeline:
             if not calls:
                 return
             await self._dispatch_tool_calls(
-                messages, "" if from_text else step_text, calls, tool_by_name
+                messages,
+                "" if from_text else step_text,
+                calls,
+                tool_by_name,
+                budget,
             )
         if isinstance(generator, ChatStreamingBackend):
             final = generator.stream_chat(messages)
@@ -734,6 +803,30 @@ class AIChatPipeline:
                     chat_id,
                     exc_info=True,
                 )
+
+
+@dataclass
+class _ToolBudget:
+    """How many tool handlers one turn may still run.
+
+    Attributes:
+        remaining (int | None): Runs left; ``None`` means unbounded.
+    """
+
+    remaining: int | None
+
+    def take(self) -> bool:
+        """Spend one run when any is left.
+
+        Returns:
+            bool: ``True`` when the call may run.
+        """
+        if self.remaining is None:
+            return True
+        if self.remaining <= 0:
+            return False
+        self.remaining -= 1
+        return True
 
 
 def _closing(

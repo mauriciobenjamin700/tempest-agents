@@ -342,6 +342,130 @@ asyncio.run(main())
 - The pipeline also takes `web_search=`, `tools=`, `tts=` and `moderator=`;
   only what you pass is wired.
 
+### Tools: checked arguments and a per-turn cap
+
+With `tools=` and a model that has `chat_with_tools`, the pipeline runs the
+tools the model asks for. Whoever writes the prompt (and the web-search text,
+with `use_web_search=True`) can push the model toward any argument, so the
+pipeline makes two checks before each handler:
+
+- **The arguments must fit the `Tool`'s `parameters`.** A missing required
+  key, a wrong type, a value outside the `enum`, outside
+  `minimum`/`maximum`, or an extra key under `additionalProperties: false`
+  becomes an error result for the model, and the handler does not run.
+- **`max_tool_calls` (default `10`) caps the handlers one turn runs**,
+  across every round. `max_tool_iterations` caps rounds, and one round can
+  carry as many calls as the model writes. A call past the cap also becomes
+  an error result.
+
+A handler that raises does not break `respond`: the model reads
+`Error: tool '<name>' failed: <Class>.` and the exception goes to the
+`tempest_agents.genai.pipeline` logger, with its traceback.
+
+```python
+import asyncio
+from collections.abc import AsyncIterator
+from typing import Any
+
+from tempest_agents.genai import AIChatPipeline, GenerationConfig, Tool
+
+
+class TransferModel:
+    def __init__(self) -> None:
+        self.rounds: list[list[dict[str, Any]]] = []
+
+    async def generate(
+        self, prompt: str, *, config: GenerationConfig | None = None, **kwargs: Any
+    ) -> str:
+        return prompt
+
+    async def chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> str:
+        return "sem ferramentas"
+
+    async def stream(
+        self, prompt: str, *, config: GenerationConfig | None = None, **kwargs: Any
+    ) -> AsyncIterator[str]:
+        yield prompt
+
+    async def chat_with_tools(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        self.rounds.append(list(messages))
+        if len(self.rounds) > 1:
+            return {"role": "assistant", "content": "Pronto."}
+        calls = [
+            {"amount": -5, "pocket": "savings"},
+            {"amount": 5, "pocket": "savings"},
+            {"amount": 7, "pocket": "checking"},
+        ]
+        return {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {"function": {"name": "transfer", "arguments": args}} for args in calls
+            ],
+        }
+
+
+async def move(arguments: dict[str, Any]) -> str:
+    return f"moved {arguments['amount']} to {arguments['pocket']}"
+
+
+TRANSFER = Tool(
+    name="transfer",
+    description="Move money between the user's pockets.",
+    parameters={
+        "type": "object",
+        "properties": {
+            "amount": {"type": "integer", "minimum": 1, "maximum": 100},
+            "pocket": {"type": "string", "enum": ["savings", "checking"]},
+        },
+        "required": ["amount", "pocket"],
+        "additionalProperties": False,
+    },
+    handler=move,
+)
+
+
+async def main() -> None:
+    model = TransferModel()
+    pipeline = AIChatPipeline(model, tools=[TRANSFER], max_tool_calls=1)
+    result = await pipeline.respond(user_id=None, chat_id="c1", content="Transfira")
+    print(result.reply)  # Pronto.
+    tool_results = [m["content"] for m in model.rounds[1] if m["role"] == "tool"]
+    print(tool_results[0])  # Error: invalid arguments for tool 'transfer': arguments.amount must be >= 1.
+    print(tool_results[1])  # moved 5 to savings
+    print(tool_results[2])  # Error: tool-call limit for this turn reached (1); tool 'transfer' was not run.
+
+
+asyncio.run(main())
+```
+
+- The first `transfer` asked for `amount: -5`, below `minimum: 1`: the
+  handler did not run.
+- The second fit and ran; the third fit too, but the turn had already spent
+  `max_tool_calls=1`.
+
+The validator covers the JSON Schema subset tools use: `type`, `enum`,
+`const`, `properties`, `required`, `additionalProperties`, `minimum`,
+`maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`,
+`pattern`, `items`, `minItems`, `maxItems`, `allOf`, `anyOf` and `oneOf`.
+
+!!! warning "A keyword outside the list is not checked"
+    `$ref`, `format`, `not`, `if`/`then` and the rest are ignored: a rule
+    that depends on them does not protect the handler. Check in the handler
+    itself what the schema cannot express with the keywords above.
+
+To get the raw object, as before, pass `Tool(..., validate_arguments=False)`;
+to lift the cap, `AIChatPipeline(..., max_tool_calls=None)` — only
+`max_tool_iterations` remains.
+
 ## Recap
 
 - `chunk_text` → `Retriever(embedder, store).index(...)` → `search` or
@@ -350,4 +474,6 @@ asyncio.run(main())
 - `retrieve_tool` connects RAG to an agent; `HybridRetriever` adds BM25.
 - `VectorStore` and `ChatMemoryStore` are `Protocol`s: the store can be your
   database.
+- In `AIChatPipeline`, a `Tool` handler only gets arguments that fit its
+  `parameters`, and `max_tool_calls` caps the handlers per turn.
 - Next step: [Providers](providers.md).
