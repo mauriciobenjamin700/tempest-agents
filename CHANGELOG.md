@@ -6,6 +6,42 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Adicionado
+
+- `VisionLocator` (issue #7): localiza em uma imagem o que uma frase descreve
+  e devolve `GroundingResult`, com `BoundingBox` em pixels da imagem já
+  orientada. `BoxFormat` junta a pergunta e o formato da resposta;
+  `QWEN2_VL_BOXES` foi conferido com o `Qwen/Qwen2-VL-2B-Instruct`, e
+  `LOCATE_ANYTHING_BOXES`, só no parser. Caixa ilegível levanta
+  `GroundingFormatError`; resposta sem caixa é `[]`. `parse_boxes` lê uma
+  resposta pronta.
+- `ModerationResult.scores` (issue #5): o score de cada rótulo do
+  `ClassifierModerator`, inclusive abaixo do limiar. Fica vazio no
+  `RuleModerator`.
+- `choose_threshold` e `ThresholdChoice` (issue #5): escolhem o limiar a
+  partir de exemplos marcados e de uma sensibilidade alvo.
+- `skip_special_tokens` em `VisionTextGenerator.generate` e `chat` (issue #3).
+  O padrão, `True`, mantém a saída de antes; `False` preserva as caixas que
+  modelos de localização escrevem com tokens especiais.
+- `OnnxEmbedder`: `intra_op_threads` e `inter_op_threads` (issue #6). Sem
+  eles, vale o padrão do ONNX Runtime.
+- `OnnxEmbedder.active_providers` (issue #2): os providers que a sessão
+  recebeu.
+- Página "Modelos locais" na documentação.
+
+### Alterado
+
+- **`OnnxEmbedder` levanta `RuntimeError` quando um provider pedido não é
+  atribuído à sessão** (issue #2). Antes ele rodava na CPU sem erro. Quem
+  depende dessa queda passa `allow_provider_fallback=True`, que só registra um
+  aviso. `providers=None` não muda.
+
+### Corrigido
+
+- `VisionTextGenerator` aplica a rotação EXIF e converte toda imagem para RGB
+  (issue #4). Antes, foto de celular podia chegar deitada ao modelo, e um
+  `PIL.Image` RGBA ou em tons de cinza passava sem conversão.
+
 ### Segurança
 
 - `AIChatPipeline` confere os argumentos de cada chamada de ferramenta

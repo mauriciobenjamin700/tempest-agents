@@ -49,6 +49,7 @@ network. Switching to a real model means replacing that line with an
 | [`tempest_agents.agents`](agents.md) | `Agent`, typed tools, memory, structured output, delegation between agents |
 | [`tempest_agents.agents.testing`](testing.md) | `ScriptedBackend`, `FailingBackend` and asserts to test an agent without a model |
 | [`tempest_agents.genai`](providers.md) | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `AIChatPipeline`, embeddings, moderation, tokens |
+| [`tempest_agents.genai` on this machine](local-models.md) | `VisionTextGenerator`, `VisionLocator`, `OnnxEmbedder`, `ClassifierModerator`, `choose_threshold` |
 | [`tempest_agents.genai.rag`](rag.md) | `chunk_text`, `Retriever`, `HybridRetriever`, `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory` |
 | `tempest_agents.genai.audio` | transcription, speech synthesis and diarization (extras `[audio]`, `[tts-coqui]`, `[diarization]`) |
 | [`tempest_agents.errors`](errors.md) | `TempestError` (from `tempest-common`) and the translation point to your framework's exception |

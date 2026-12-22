@@ -20,12 +20,15 @@ is a dot product. Needs the ``[onnx]`` extra.
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any, Literal
 
 from tempest_common.lifecycle import ModelLifecycle
 
 from tempest_agents.genai.embeddings import _l2_normalize
 from tempest_agents.genai.hub import ModelRef
+
+_LOGGER: logging.Logger = logging.getLogger(__name__)
 
 _Pooling = Literal["mean", "cls"]
 """How token embeddings become one sentence vector."""
@@ -172,6 +175,31 @@ def _select_output(session: Any, outputs: list[Any]) -> Any:
     return outputs[0]
 
 
+def _provider_fallback(requested: list[str], assigned: list[str]) -> str:
+    """Describe the providers ONNX Runtime dropped, if it dropped any.
+
+    ONNX Runtime does not raise when a provider cannot be loaded: it builds
+    the session with the next one. ``get_available_providers()`` does not
+    predict it either, since it lists what the wheel was compiled with.
+    Only the built session tells.
+
+    Args:
+        requested (list[str]): Providers the caller asked for.
+        assigned (list[str]): Providers the session reports.
+
+    Returns:
+        str: The explanation, or ``""`` when every provider was assigned.
+    """
+    missing = [name for name in requested if name not in assigned]
+    if not missing:
+        return ""
+    return (
+        f"ONNX Runtime did not assign {missing}; the session runs on {assigned}. "
+        "The installed onnxruntime wheel lacks the provider, or its native "
+        "library does not load on this host."
+    )
+
+
 class OnnxEmbedder:
     """Torch-free text embedder over ONNX Runtime.
 
@@ -190,6 +218,10 @@ class OnnxEmbedder:
         normalize (bool): Whether embeddings are L2-normalized.
         max_length (int): Max tokens per text.
         pooling (Literal["mean", "cls"]): ``"mean"`` or ``"cls"``.
+        allow_provider_fallback (bool): Whether a requested provider that
+            does not load is a warning instead of an error.
+        intra_op_threads (int | None): Threads inside one operator.
+        inter_op_threads (int | None): Operators run at the same time.
         idle_unload_seconds (float | None): Idle threshold for
             :meth:`unload_if_idle`.
     """
@@ -204,6 +236,9 @@ class OnnxEmbedder:
         normalize: bool = False,
         max_length: int = 512,
         providers: list[str] | None = None,
+        allow_provider_fallback: bool = False,
+        intra_op_threads: int | None = None,
+        inter_op_threads: int | None = None,
         pooling: Literal["mean", "cls"] = "mean",
         idle_unload_seconds: float | None = None,
     ) -> None:
@@ -227,7 +262,22 @@ class OnnxEmbedder:
             normalize (bool): L2-normalize the output vectors.
             max_length (int): Truncate/pad tokenization to this length.
             providers (list[str] | None): ONNX Runtime execution providers;
-                ``None`` uses the runtime default (CPU).
+                ``None`` uses the runtime default (CPU). Every provider
+                named here must be assigned to the session, otherwise
+                :meth:`load` raises.
+            allow_provider_fallback (bool): Accept a session that lost a
+                requested provider: :meth:`load` logs a warning and goes on
+                with what ONNX Runtime assigned. Read
+                :attr:`active_providers` to know what that was.
+            intra_op_threads (int | None): CPU threads one operator may use.
+                ``None`` keeps ONNX Runtime's default, which sizes the pool
+                from the host's cores. More is not always faster: measure on
+                the target machine, above all in a container with a CPU
+                quota or with several models in one process.
+            inter_op_threads (int | None): Operators that may run at the
+                same time. ONNX Runtime reads it only in parallel execution
+                mode, so a value above ``1`` switches the session to that
+                mode. ``None`` keeps the default (sequential).
             pooling (Literal["mean", "cls"]): How token embeddings become a sentence
                 vector — ``"mean"`` (masked mean, what sentence-transformers
                 models such as MiniLM are trained with) or ``"cls"`` (the
@@ -240,10 +290,17 @@ class OnnxEmbedder:
                 like the torch loaders.
 
         Raises:
-            ValueError: When ``pooling`` is not ``"mean"`` or ``"cls"``.
+            ValueError: When ``pooling`` is not ``"mean"`` or ``"cls"``, or
+                a thread count is below ``1``.
         """
         if pooling not in ("mean", "cls"):
             raise ValueError("pooling must be 'mean' or 'cls'")
+        for name, threads in (
+            ("intra_op_threads", intra_op_threads),
+            ("inter_op_threads", inter_op_threads),
+        ):
+            if threads is not None and threads < 1:
+                raise ValueError(f"{name} must be >= 1, got {threads}")
         self.model_path = model_path
         self.tokenizer_ref = tokenizer
         self.tokenizer_source = ModelRef(
@@ -254,6 +311,9 @@ class OnnxEmbedder:
         self.normalize = normalize
         self.max_length = max_length
         self.providers = providers
+        self.allow_provider_fallback = allow_provider_fallback
+        self.intra_op_threads = intra_op_threads
+        self.inter_op_threads = inter_op_threads
         self.pooling: Literal["mean", "cls"] = pooling
         self.idle_unload_seconds = idle_unload_seconds
         self._session: Any = None
@@ -268,6 +328,19 @@ class OnnxEmbedder:
     def is_loaded(self) -> bool:
         """Return ``True`` once the session and tokenizer are ready."""
         return self._session is not None
+
+    @property
+    def active_providers(self) -> list[str]:
+        """Return the execution providers the loaded session really got.
+
+        :attr:`providers` is what was asked for; this is what ONNX Runtime
+        assigned, in priority order.
+
+        Returns:
+            list[str]: Provider names; empty while not loaded.
+        """
+        session = self._session
+        return [] if session is None else list(session.get_providers())
 
     @property
     def seconds_idle(self) -> float:
@@ -308,11 +381,22 @@ class OnnxEmbedder:
         return self._lifecycle.unload_if_idle(self.idle_unload_seconds)
 
     def load(self) -> None:
-        """Load the ONNX session and tokenizer. Idempotent and thread-safe."""
+        """Load the ONNX session and tokenizer. Idempotent and thread-safe.
+
+        Raises:
+            ImportError: When the ``[onnx]`` extra is not installed.
+            RuntimeError: When a provider in ``providers`` was not assigned
+                to the session and ``allow_provider_fallback`` is off.
+        """
         self._lifecycle.load()
 
     def _build(self) -> None:  # pragma: no cover - needs onnxruntime + a real model
-        """Create the session and tokenizer; called once, under the load lock."""
+        """Create the session and tokenizer; called once, under the load lock.
+
+        Raises:
+            RuntimeError: When a requested provider was dropped and
+                ``allow_provider_fallback`` is off.
+        """
         onnxruntime, tokenizer_cls = _require_onnx()
         if self.tokenizer_ref.endswith(".json"):
             tokenizer = tokenizer_cls.from_file(self.tokenizer_ref)
@@ -323,11 +407,42 @@ class OnnxEmbedder:
             )
         tokenizer.enable_truncation(max_length=self.max_length)
         _configure_padding(tokenizer)
-        self._tokenizer = tokenizer
-        self._session = onnxruntime.InferenceSession(
+        session = onnxruntime.InferenceSession(
             self.model_path,
             providers=self.providers,
+            **self._session_kwargs(onnxruntime),
         )
+        if self.providers:
+            dropped = _provider_fallback(self.providers, session.get_providers())
+            if dropped and not self.allow_provider_fallback:
+                raise RuntimeError(
+                    f"{dropped} Pass allow_provider_fallback=True to accept it.",
+                )
+            if dropped:
+                _LOGGER.warning("%s", dropped)
+        self._tokenizer = tokenizer
+        self._session = session
+
+    def _session_kwargs(self, onnxruntime: Any) -> dict[str, Any]:
+        """Return the session options argument, only when a count was set.
+
+        Args:
+            onnxruntime (Any): The runtime module.
+
+        Returns:
+            dict[str, Any]: ``sess_options`` or nothing, so an unconfigured
+            embedder gets exactly the runtime's defaults.
+        """
+        if self.intra_op_threads is None and self.inter_op_threads is None:
+            return {}
+        options = onnxruntime.SessionOptions()
+        if self.intra_op_threads is not None:
+            options.intra_op_num_threads = self.intra_op_threads
+        if self.inter_op_threads is not None:
+            options.inter_op_num_threads = self.inter_op_threads
+            if self.inter_op_threads > 1:
+                options.execution_mode = onnxruntime.ExecutionMode.ORT_PARALLEL
+        return {"sess_options": options}
 
     async def embed(
         self,

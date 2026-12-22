@@ -56,6 +56,8 @@ if TYPE_CHECKING:
         SupportsAudioGeneration as SupportsAudioGeneration,
     )
     from tempest_agents.genai.batching import BatchScheduler as BatchScheduler
+    from tempest_agents.genai.calibration import ThresholdChoice as ThresholdChoice
+    from tempest_agents.genai.calibration import choose_threshold as choose_threshold
     from tempest_agents.genai.catalog import (
         EmbeddingModelEnum as EmbeddingModelEnum,
     )
@@ -136,6 +138,19 @@ if TYPE_CHECKING:
     from tempest_agents.genai.generation_cache import (
         make_generation_key as make_generation_key,
     )
+    from tempest_agents.genai.grounding import (
+        LOCATE_ANYTHING_BOXES as LOCATE_ANYTHING_BOXES,
+    )
+    from tempest_agents.genai.grounding import QWEN2_VL_BOXES as QWEN2_VL_BOXES
+    from tempest_agents.genai.grounding import BoundingBox as BoundingBox
+    from tempest_agents.genai.grounding import BoxFormat as BoxFormat
+    from tempest_agents.genai.grounding import (
+        GroundingFormatError as GroundingFormatError,
+    )
+    from tempest_agents.genai.grounding import GroundingResult as GroundingResult
+    from tempest_agents.genai.grounding import SupportsVisionChat as SupportsVisionChat
+    from tempest_agents.genai.grounding import VisionLocator as VisionLocator
+    from tempest_agents.genai.grounding import parse_boxes as parse_boxes
     from tempest_agents.genai.hardware import (
         bytes_per_param as bytes_per_param,
     )
@@ -417,6 +432,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "AudioPipelineOutput": "tempest_agents.genai.audio_generation",
     "auto_dtype_name": "tempest_agents.genai.text",
     "BatchScheduler": "tempest_agents.genai.batching",
+    "BoundingBox": "tempest_agents.genai.grounding",
+    "BoxFormat": "tempest_agents.genai.grounding",
     "build_prefix_allowed_tokens_fn": "tempest_agents.genai.structured",
     "build_structured_completion": "tempest_agents.genai.completion",
     "bytes_per_param": "tempest_agents.genai.hardware",
@@ -429,6 +446,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ChatStreamEvent": "tempest_agents.genai.tool_streaming",
     "ChatStreamingBackend": "tempest_agents.genai.text",
     "ClassifierModerator": "tempest_agents.genai.moderation",
+    "choose_threshold": "tempest_agents.genai.calibration",
     "cosine_similarity": "tempest_agents.genai.embeddings",
     "count_message_tokens": "tempest_agents.genai.tokens",
     "count_tokens": "tempest_agents.genai.tokens",
@@ -467,6 +485,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "GenerationStoppedError": "tempest_agents.genai.text",
     "GOOGLE_EFFORT_VALUES": "tempest_agents.genai.providers",
     "GPUInfo": "tempest_agents.genai.schemas",
+    "GroundingFormatError": "tempest_agents.genai.grounding",
+    "GroundingResult": "tempest_agents.genai.grounding",
     "HardwareInfo": "tempest_agents.genai.schemas",
     "hosted_generator": "tempest_agents.genai.providers",
     "HOSTED_PROVIDERS": "tempest_agents.genai.providers",
@@ -488,6 +508,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "is_document_part": "tempest_agents.genai.completion",
     "list_cached_models": "tempest_agents.genai.hub",
     "LoadedModel": "tempest_agents.genai.inventory",
+    "LOCATE_ANYTHING_BOXES": "tempest_agents.genai.grounding",
     "make_generation_key": "tempest_agents.genai.generation_cache",
     "model_disk_bytes": "tempest_agents.genai.hub",
     "MODEL_PREFIXES": "tempest_agents.genai.providers",
@@ -507,6 +528,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "OllamaFormatIgnoredError": "tempest_agents.genai.ollama",
     "OllamaGenerator": "tempest_agents.genai.ollama",
     "OllamaSpeech": "tempest_agents.genai.ollama_speech",
+    "parse_boxes": "tempest_agents.genai.grounding",
     "PrimedSpeechStream": "tempest_agents.genai.ollama_speech",
     "OllamaThinkingUnsupportedError": "tempest_agents.genai.ollama",
     "OnnxEmbedder": "tempest_agents.genai.onnx_embed",
@@ -520,6 +542,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "PDF_MEDIA_TYPE": "tempest_agents.genai.completion",
     "PrefixAllowedTokensFn": "tempest_agents.genai.structured",
     "probe_hardware": "tempest_agents.genai.hardware",
+    "QWEN2_VL_BOXES": "tempest_agents.genai.grounding",
     "recommend": "tempest_agents.genai.hardware",
     "RedisEmbeddingCache": "tempest_agents.genai.embeddings",
     "RedisGenerationCache": "tempest_agents.genai.generation_cache",
@@ -547,6 +570,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "StructuredTokenizer": "tempest_agents.genai.structured",
     "supports_documents": "tempest_agents.genai.providers",
     "SupportsAudioGeneration": "tempest_agents.genai.audio_generation",
+    "SupportsVisionChat": "tempest_agents.genai.grounding",
     "TextBackend": "tempest_agents.genai.text",
     "TextGenerator": "tempest_agents.genai.text",
     "TextModelEnum": "tempest_agents.genai.catalog",
@@ -554,6 +578,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ThinkLevel": "tempest_agents.genai.ollama",
     "to_anthropic_document": "tempest_agents.genai.anthropic",
     "to_anthropic_image": "tempest_agents.genai.anthropic",
+    "ThresholdChoice": "tempest_agents.genai.calibration",
     "TokenEncoder": "tempest_agents.genai.tokens",
     "TokenIdSequence": "tempest_agents.genai.structured",
     "TokenUsage": "tempest_agents.genai.tokens",
@@ -561,6 +586,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ToolStreamingBackend": "tempest_agents.genai.tool_streaming",
     "TRANSCRIPTION_RESPONSE_FORMAT": "tempest_agents.genai.openai_compat_speech",
     "truncate_messages": "tempest_agents.genai.tokens",
+    "VisionLocator": "tempest_agents.genai.grounding",
     "VisionModelEnum": "tempest_agents.genai.catalog",
     "VisionTextGenerator": "tempest_agents.genai.vision_text",
 }
@@ -616,12 +642,14 @@ __all__: list[str] = [
     "DOCUMENT_PROVIDERS",
     "GOOGLE_EFFORT_VALUES",
     "HOSTED_PROVIDERS",
+    "LOCATE_ANYTHING_BOXES",
     "MODEL_PREFIXES",
     "MULTILINGUAL_E5_PREFIXES",
     "NOMIC_EMBED_TEXT_PREFIXES",
     "OPENAI_FINISH_REASONS",
     "OPENAI_MAX_TOKENS_FIELD",
     "PDF_MEDIA_TYPE",
+    "QWEN2_VL_BOXES",
     "SPEECH_RESPONSE_FORMAT",
     "STREAM_FORMAT",
     "STREAM_RESPONSE_FORMAT",
@@ -636,6 +664,8 @@ __all__: list[str] = [
     "AudioGenerator",
     "AudioPipelineOutput",
     "BatchScheduler",
+    "BoundingBox",
+    "BoxFormat",
     "CachedModel",
     "CachedRevision",
     "CapacityReport",
@@ -655,6 +685,8 @@ __all__: list[str] = [
     "GenerationCache",
     "GenerationConfig",
     "GenerationStoppedError",
+    "GroundingFormatError",
+    "GroundingResult",
     "HardwareInfo",
     "HostedAPIError",
     "HostedAuthenticationError",
@@ -708,16 +740,19 @@ __all__: list[str] = [
     "StructuredTextBackend",
     "StructuredTokenizer",
     "SupportsAudioGeneration",
+    "SupportsVisionChat",
     "TextBackend",
     "TextGenerator",
     "TextModelEnum",
     "TextToSpeechModelEnum",
     "ThinkLevel",
+    "ThresholdChoice",
     "TokenEncoder",
     "TokenIdSequence",
     "TokenUsage",
     "Tool",
     "ToolStreamingBackend",
+    "VisionLocator",
     "VisionModelEnum",
     "VisionTextGenerator",
     "auto_dtype_name",
@@ -727,6 +762,7 @@ __all__: list[str] = [
     "cache_size_bytes",
     "cached_generate",
     "can_run",
+    "choose_threshold",
     "cosine_similarity",
     "count_message_tokens",
     "count_tokens",
@@ -746,6 +782,7 @@ __all__: list[str] = [
     "list_cached_models",
     "make_generation_key",
     "model_disk_bytes",
+    "parse_boxes",
     "parse_structured",
     "parse_structured_list",
     "probe_hardware",

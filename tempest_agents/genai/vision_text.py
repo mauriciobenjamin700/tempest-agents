@@ -70,8 +70,21 @@ def _require_pillow() -> Any:
     return Image
 
 
+_EXIF_ORIENTATION: int = 0x0112
+"""EXIF tag that says how to rotate the stored pixels for display."""
+
+_EXIF_UPRIGHT: int = 1
+"""Orientation value meaning the pixels are stored as displayed."""
+
+
 def _load_image(source: Any) -> Any:
-    """Normalize an image source to a ``PIL.Image``.
+    """Normalize an image source to an upright RGB ``PIL.Image``.
+
+    A phone photo usually stores sideways pixels plus an EXIF orientation
+    tag. The rotation is applied here, so the model sees the photo as a
+    person does and any coordinate it answers is in that same frame. An
+    image that is already upright RGB is returned as is; the caller's image
+    is never modified.
 
     Args:
         source (Any): A file path (``str`` / :class:`~pathlib.Path`), raw
@@ -90,15 +103,23 @@ def _load_image(source: Any) -> Any:
     """
     image_mod = _require_pillow()
     if isinstance(source, image_mod.Image):
-        return source
-    if isinstance(source, str | Path | bytes | bytearray):
-        return decode_image(source if isinstance(source, str | Path) else bytes(source))
-    if source.__class__.__module__ == "numpy":
-        return image_mod.fromarray(source)
-    raise TypeError(
-        f"unsupported image source type: {type(source).__name__!r} "
-        "(expected path, bytes, PIL.Image or numpy.ndarray)",
-    )
+        image = source
+    elif isinstance(source, str | Path | bytes | bytearray):
+        image = decode_image(
+            source if isinstance(source, str | Path) else bytes(source)
+        )
+    elif source.__class__.__module__ == "numpy":
+        image = image_mod.fromarray(source)
+    else:
+        raise TypeError(
+            f"unsupported image source type: {type(source).__name__!r} "
+            "(expected path, bytes, PIL.Image or numpy.ndarray)",
+        )
+    if image.getexif().get(_EXIF_ORIENTATION, _EXIF_UPRIGHT) != _EXIF_UPRIGHT:
+        from PIL import ImageOps
+
+        image = ImageOps.exif_transpose(image)
+    return image if image.mode == "RGB" else image.convert("RGB")
 
 
 class VisionTextGenerator:
@@ -308,6 +329,7 @@ class VisionTextGenerator:
         images: list[Any] | None = None,
         config: GenerationConfig | None = None,
         stop_event: threading.Event | None = None,
+        skip_special_tokens: bool = True,
         **kwargs: Any,
     ) -> str:
         """Generate a completion for ``prompt`` conditioned on ``images``.
@@ -327,6 +349,11 @@ class VisionTextGenerator:
             stop_event (threading.Event | None): Set it to stop decoding
                 at the next token. Cancelling the call sets it too, so a
                 timeout stops the model instead of only the wait.
+            skip_special_tokens (bool): Drop the tokenizer's special tokens
+                from the text. Pass ``False`` for a model that writes its
+                answer with them: grounding models encode boxes that way
+                (``<box><350>...``), and dropping them loses the boxes. The
+                end-of-turn token then stays in the text too.
             **kwargs (Any): Generation overrides (win over ``config``);
                 ``seed`` and ``stop`` are applied as above, the rest go to
                 ``model.generate``.
@@ -338,7 +365,9 @@ class VisionTextGenerator:
             GenerationStoppedError: When ``stop_event`` was set mid-flight.
         """
         return await _decode_in_thread(
-            lambda event: self._generate_sync(prompt, images, config, kwargs, event),
+            lambda event: self._generate_sync(
+                prompt, images, config, kwargs, skip_special_tokens, event
+            ),
             stop_event,
             executor=self._executor,
         )
@@ -349,6 +378,7 @@ class VisionTextGenerator:
         images: list[Any] | None,
         config: GenerationConfig | None,
         overrides: dict[str, Any],
+        skip_special_tokens: bool,
         stop_event: threading.Event | None = None,
     ) -> str:
         """Run blocking multimodal generation and return the completion.
@@ -392,7 +422,10 @@ class VisionTextGenerator:
                     f"generation with {self.model_id} was stopped",
                 )
             generated = output[0][inputs["input_ids"].shape[1] :]
-            text = self._processor.decode(generated, skip_special_tokens=True)
+            text = self._processor.decode(
+                generated,
+                skip_special_tokens=skip_special_tokens,
+            )
             return str(text)
 
     async def chat(
@@ -402,6 +435,7 @@ class VisionTextGenerator:
         images: list[Any] | None = None,
         config: GenerationConfig | None = None,
         stop_event: threading.Event | None = None,
+        skip_special_tokens: bool = True,
         **kwargs: Any,
     ) -> str:
         """Generate a reply for a chat ``messages`` list with optional images.
@@ -416,6 +450,7 @@ class VisionTextGenerator:
             config (GenerationConfig | None): Typed generation parameters.
             stop_event (threading.Event | None): Set it to stop decoding
                 at the next token. Cancelling the call sets it too.
+            skip_special_tokens (bool): As in :meth:`generate`.
             **kwargs (Any): Generation overrides (win over ``config``),
                 handled as in :meth:`generate`.
 
@@ -426,7 +461,9 @@ class VisionTextGenerator:
             GenerationStoppedError: When ``stop_event`` was set mid-flight.
         """
         return await _decode_in_thread(
-            lambda event: self._chat_sync(messages, images, config, kwargs, event),
+            lambda event: self._chat_sync(
+                messages, images, config, kwargs, skip_special_tokens, event
+            ),
             stop_event,
             executor=self._executor,
         )
@@ -437,6 +474,7 @@ class VisionTextGenerator:
         images: list[Any] | None,
         config: GenerationConfig | None,
         overrides: dict[str, Any],
+        skip_special_tokens: bool,
         stop_event: threading.Event | None = None,
     ) -> str:
         """Blocking multimodal chat generation via the processor template."""
@@ -451,6 +489,7 @@ class VisionTextGenerator:
                 images,
                 config,
                 overrides,
+                skip_special_tokens,
                 stop_event,
             )
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import pytest
 
@@ -53,6 +54,49 @@ class TestLoadImage:
         img = _load_image(array)
         assert isinstance(img, Image.Image)
         assert img.size == (5, 5)
+
+    @pytest.mark.parametrize("kind", ["path", "bytes", "pil"])
+    def test_exif_orientation_is_applied(self, kind: str, tmp_path: Path) -> None:
+        """A phone photo stores sideways pixels plus a rotation tag."""
+        from PIL import Image
+
+        path = tmp_path / "photo.jpg"
+        photo = Image.new("RGB", (40, 20))
+        exif = photo.getexif()
+        exif[0x0112] = 6
+        photo.save(path, exif=exif)
+        with Image.open(path) as opened:
+            source = {"path": path, "bytes": path.read_bytes(), "pil": opened}[kind]
+
+            assert _load_image(source).size == (20, 40)
+            assert opened.size == (40, 20)
+
+    @pytest.mark.parametrize("mode", ["RGBA", "L", "P", "CMYK"])
+    def test_pil_image_comes_out_rgb(self, mode: str) -> None:
+        from PIL import Image
+
+        source = Image.new(mode, (2, 2))
+        assert _load_image(source).mode == "RGB"
+        assert source.mode == mode
+
+    def test_encoded_image_comes_out_rgb(self, tmp_path: Path) -> None:
+        from PIL import Image
+
+        path = tmp_path / "x.png"
+        Image.new("RGBA", (2, 2)).save(path)
+        assert _load_image(path).mode == "RGB"
+
+    def test_grayscale_ndarray_comes_out_rgb(self) -> None:
+        np = pytest.importorskip("numpy")
+        assert _load_image(np.zeros((5, 5), dtype=np.uint8)).mode == "RGB"
+
+    def test_truncated_file_still_raises(self, tmp_path: Path) -> None:
+        from PIL import Image
+
+        path = tmp_path / "cut.jpg"
+        Image.effect_noise((64, 64), 80).convert("RGB").save(path)
+        with pytest.raises(OSError):
+            _load_image(path.read_bytes()[:-400])
 
     def test_unsupported_type_raises(self) -> None:
         with pytest.raises(TypeError, match="unsupported image source"):

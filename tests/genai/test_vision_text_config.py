@@ -244,6 +244,67 @@ class TestVisionTextStop:
         assert stopped.split() == full[:2]
 
 
+class ChatProcessor(TokenizerAsProcessor):
+    """Processor stand-in whose chat template returns the last message."""
+
+    def apply_chat_template(
+        self, messages: list[dict[str, Any]], **_kwargs: Any
+    ) -> str:
+        """Return the last message's text as the prompt.
+
+        Args:
+            messages (list[dict[str, Any]]): The chat turns.
+            **_kwargs (Any): Template options, ignored.
+
+        Returns:
+            str: The prompt.
+        """
+        return str(messages[-1]["content"])
+
+
+@pytest.fixture
+def special_word(vlm: VisionTextGenerator, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Mark a word the greedy completion emits as a special token.
+
+    Grounding models write their boxes with special tokens; this gives the
+    tiny model one it is guaranteed to generate.
+
+    Args:
+        vlm (VisionTextGenerator): The generator under test.
+        monkeypatch (pytest.MonkeyPatch): Restores the processor afterwards.
+
+    Returns:
+        str: The special word.
+    """
+    tokenizer = _tokenizer()
+    inputs = tokenizer(PROMPT, return_tensors="pt")
+    output = vlm._model.generate(**inputs, max_new_tokens=NEW_TOKENS, do_sample=False)
+    word = str(tokenizer.decode(output[0][-1:]))
+    tokenizer.add_special_tokens({"additional_special_tokens": [word]})
+    monkeypatch.setattr(vlm, "_processor", ChatProcessor(tokenizer))
+    return word
+
+
+class TestVisionTextSpecialTokens:
+    @pytest.mark.parametrize("method", ["generate", "chat"])
+    async def test_kept_on_request_and_dropped_by_default(
+        self,
+        method: str,
+        vlm: VisionTextGenerator,
+        special_word: str,
+        spy: GenerateSpy,
+    ) -> None:
+        call = getattr(vlm, method)
+        prompt = PROMPT if method == "generate" else [{"content": PROMPT}]
+
+        default = await call(prompt, config=_greedy())
+        kept = await call(prompt, config=_greedy(), skip_special_tokens=False)
+
+        assert special_word not in default.split()
+        assert special_word in kept.split()
+        assert all("skip_special_tokens" not in kwargs for kwargs in spy.calls)
+
+
 class TestVisionTextStopEvent:
     async def test_set_event_raises_stopped(self, vlm: VisionTextGenerator) -> None:
         event = threading.Event()
