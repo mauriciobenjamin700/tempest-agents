@@ -90,11 +90,17 @@ class ModerationResult(BaseSchema):
         flagged (bool): Whether the text violates policy.
         categories (list[str]): Matched category labels (empty when clean).
         score (float): Confidence of the strongest match in ``0..1``.
+        scores (dict[str, float]): Score of every label the backend rated,
+            including the ones under the threshold. This is what a threshold
+            is chosen from (see :func:`~tempest_agents.genai.choose_threshold`).
+            Empty for a backend that does not score labels, such as
+            :class:`RuleModerator`.
     """
 
     flagged: bool
     categories: list[str] = Field(default_factory=list)
     score: float = 0.0
+    scores: dict[str, float] = Field(default_factory=dict)
 
 
 @runtime_checkable
@@ -547,12 +553,19 @@ class ClassifierModerator:
         id2label = self._model.config.id2label
         flagged: list[str] = []
         best = 0.0
+        label_scores: dict[str, float] = {}
         for index, score in enumerate(best_scores.tolist()):
             label = id2label[index]
+            label_scores[label] = float(score)
             if self._is_flagged_label(label) and score >= self.threshold:
                 flagged.append(label)
                 best = max(best, float(score))
-        return ModerationResult(flagged=bool(flagged), categories=flagged, score=best)
+        return ModerationResult(
+            flagged=bool(flagged),
+            categories=flagged,
+            score=best,
+            scores=label_scores,
+        )
 
 
 __all__: list[str] = [

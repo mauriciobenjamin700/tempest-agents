@@ -86,3 +86,36 @@ visão** que medimos na CPU:
 O melhor valor depende do modelo e da máquina, e não medimos embedder de
 texto. Meça no destino, principalmente em contêiner com cota de CPU ou com
 vários modelos no mesmo processo.
+
+## Calibrar a moderação
+
+O `ClassifierModerator` (extra `[local]`) marca um texto quando o score de um
+rótulo chega a `threshold`, que vale `0.5` por padrão. Um corte bom em um tipo
+de texto pode ser ruim em outro. Para escolher o seu:
+
+1. Junte textos **do seu domínio** e marque quais deveriam ser sinalizados.
+2. Rode `check` em cada um e guarde `result.scores["toxic"]`. O `scores` traz
+   todos os rótulos, inclusive os que ficaram abaixo do limiar.
+3. Passe scores e marcações para `choose_threshold`.
+
+```python
+from tempest_agents.genai import choose_threshold
+
+scores = [0.91, 0.62, 0.44, 0.38, 0.41, 0.12, 0.05]
+should_flag = [True, True, True, True, False, False, False]
+
+choice = choose_threshold(scores, should_flag, target_sensitivity=0.75)
+print(choice.threshold)  # 0.44
+print(choice.sensitivity, choice.specificity)  # 0.75 1.0
+print(choice.positives, choice.negatives)  # 4 3
+```
+
+Ele devolve o **maior** corte que ainda sinaliza a fração pedida dos
+positivos: aqui, 3 de 4. Use-o em
+`ClassifierModerator(..., threshold=choice.threshold)`.
+
+!!! warning "Poucos exemplos estimam, não garantem"
+    `sensitivity` e `specificity` descrevem **os seus exemplos**, não os
+    textos que virão. Mesmo um corte que pega todos os `n` positivos só
+    sustenta "sensibilidade de pelo menos 0,90" com confiança `1 - 0,9ⁿ`: com
+    5 positivos são 41%; para 90%, são precisos 22.

@@ -85,3 +85,36 @@ measured on the CPU:
 The best value depends on the model and the machine, and we did not measure a
 text embedder. Measure on the target, above all in a container with a CPU
 quota or with several models in one process.
+
+## Calibrating moderation
+
+`ClassifierModerator` (extra `[local]`) flags a text when a label's score
+reaches `threshold`, `0.5` by default. A good cut for one kind of text can be a
+bad one for another. To choose yours:
+
+1. Gather texts **from your domain** and mark which should be flagged.
+2. Run `check` on each and keep `result.scores["toxic"]`. `scores` has every
+   label, including the ones under the threshold.
+3. Hand the scores and the marks to `choose_threshold`.
+
+```python
+from tempest_agents.genai import choose_threshold
+
+scores = [0.91, 0.62, 0.44, 0.38, 0.41, 0.12, 0.05]
+should_flag = [True, True, True, True, False, False, False]
+
+choice = choose_threshold(scores, should_flag, target_sensitivity=0.75)
+print(choice.threshold)  # 0.44
+print(choice.sensitivity, choice.specificity)  # 0.75 1.0
+print(choice.positives, choice.negatives)  # 4 3
+```
+
+It returns the **highest** cut that still flags the requested fraction of the
+positives: here, 3 of 4. Use it as
+`ClassifierModerator(..., threshold=choice.threshold)`.
+
+!!! warning "A few examples estimate, they do not guarantee"
+    `sensitivity` and `specificity` describe **your examples**, not the texts to
+    come. Even a cut that catches all `n` positives only supports "sensitivity
+    of at least 0.90" with confidence `1 - 0.9ⁿ`: 5 positives give 41%; 90%
+    takes 22.

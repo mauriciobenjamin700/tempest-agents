@@ -8,6 +8,11 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- `ModerationResult.scores` (issue #5): o score de cada rótulo do
+  `ClassifierModerator`, inclusive abaixo do limiar. Fica vazio no
+  `RuleModerator`.
+- `choose_threshold` e `ThresholdChoice` (issue #5): escolhem o limiar a
+  partir de exemplos marcados e de uma sensibilidade alvo.
 - `skip_special_tokens` em `VisionTextGenerator.generate` e `chat` (issue #3).
   O padrão, `True`, mantém a saída de antes; `False` preserva as caixas que
   modelos de localização escrevem com tokens especiais.

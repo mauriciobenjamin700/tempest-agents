@@ -296,6 +296,32 @@ class TestClassifierModeratorActivation:
             ClassifierModerator("m", activation="relu")  # type: ignore[arg-type]
 
 
+class TestClassifierModeratorScores:
+    """Every label's score is reported, flagged or not."""
+
+    async def test_scores_below_the_threshold_are_reported(
+        self, tmp_path: Path
+    ) -> None:
+        pytest.importorskip("torch")
+        tokenizer = _make_tokenizer(tmp_path)
+        model = _KeywordModel(
+            bad_id=tokenizer.convert_tokens_to_ids("bad"),
+            base=[0.0, -20.0, -20.0, -20.0, 20.0, -20.0],
+            problem_type="multi_label_classification",
+        )
+        mod = ClassifierModerator("m", flagged_labels=["toxic"], threshold=0.9)
+        _loaded(mod, tokenizer, model)
+
+        result = await mod.check("good")
+
+        assert result.flagged is False
+        assert result.score == 0.0
+        assert set(result.scores) == set(TOXIC_BERT_LABELS.values())
+        assert result.scores["toxic"] == pytest.approx(0.5)
+        assert result.scores["insult"] == pytest.approx(1.0)
+        assert result.scores["threat"] == pytest.approx(0.0, abs=1e-6)
+
+
 class TestClassifierModeratorWindows:
     """Text past the model's context is classified, not dropped (#316)."""
 
@@ -441,6 +467,7 @@ class TestClassifierModeratorSpecialFrame:
 class TestModerationResult:
     def test_defaults(self) -> None:
         result = ModerationResult(flagged=False)
+        assert result.scores == {}
         assert result.categories == []
         assert result.score == 0.0
 

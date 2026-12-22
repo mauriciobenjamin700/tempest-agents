@@ -56,6 +56,8 @@ if TYPE_CHECKING:
         SupportsAudioGeneration as SupportsAudioGeneration,
     )
     from tempest_agents.genai.batching import BatchScheduler as BatchScheduler
+    from tempest_agents.genai.calibration import ThresholdChoice as ThresholdChoice
+    from tempest_agents.genai.calibration import choose_threshold as choose_threshold
     from tempest_agents.genai.catalog import (
         EmbeddingModelEnum as EmbeddingModelEnum,
     )
@@ -429,6 +431,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ChatStreamEvent": "tempest_agents.genai.tool_streaming",
     "ChatStreamingBackend": "tempest_agents.genai.text",
     "ClassifierModerator": "tempest_agents.genai.moderation",
+    "choose_threshold": "tempest_agents.genai.calibration",
     "cosine_similarity": "tempest_agents.genai.embeddings",
     "count_message_tokens": "tempest_agents.genai.tokens",
     "count_tokens": "tempest_agents.genai.tokens",
@@ -554,6 +557,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ThinkLevel": "tempest_agents.genai.ollama",
     "to_anthropic_document": "tempest_agents.genai.anthropic",
     "to_anthropic_image": "tempest_agents.genai.anthropic",
+    "ThresholdChoice": "tempest_agents.genai.calibration",
     "TokenEncoder": "tempest_agents.genai.tokens",
     "TokenIdSequence": "tempest_agents.genai.structured",
     "TokenUsage": "tempest_agents.genai.tokens",
@@ -713,6 +717,7 @@ __all__: list[str] = [
     "TextModelEnum",
     "TextToSpeechModelEnum",
     "ThinkLevel",
+    "ThresholdChoice",
     "TokenEncoder",
     "TokenIdSequence",
     "TokenUsage",
@@ -727,6 +732,7 @@ __all__: list[str] = [
     "cache_size_bytes",
     "cached_generate",
     "can_run",
+    "choose_threshold",
     "cosine_similarity",
     "count_message_tokens",
     "count_tokens",
