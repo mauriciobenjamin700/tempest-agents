@@ -154,10 +154,14 @@ release: ## Bump versions, run every gate, commit and tag. Usage: make release V
 	@echo "    make publish VERSION=$(VERSION)"
 	@echo "    make docs-deploy"
 
-# Run from a clean checkout of the pushed tag with UV_PUBLISH_TOKEN (a PyPI
-# token scoped to tempest-agents) in the environment. DRY_RUN=1 runs every
-# check and the build, skips the upload and the GitHub Release, needs no
-# token, and reports a tag not yet on origin instead of refusing.
+# Run from a clean checkout of the pushed tag. The PyPI token (scoped to
+# tempest-agents) is typed at the prompt or piped on stdin, never exported:
+# the checks run third-party code the lock does not bind (pip-audit, the
+# build backend, twine), so the script refuses to start with
+# `UV_PUBLISH_TOKEN` in its environment and hands the token to the
+# `uv publish` child alone. DRY_RUN=1 runs every check and the build, skips
+# the upload and the GitHub Release, asks for no token, and reports a tag not
+# yet on origin instead of refusing.
 publish: ## Check, build, upload to PyPI and create the GitHub Release. Usage: make publish VERSION=0.2.0 [DRY_RUN=1]
 	@test -n "$(VERSION)" || (echo 'Usage: make publish VERSION=0.2.0 [DRY_RUN=1]'; exit 1)
 	uv run --no-project python scripts/publish.py --version $(VERSION) $(if $(DRY_RUN),--dry-run)

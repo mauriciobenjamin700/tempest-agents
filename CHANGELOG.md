@@ -6,6 +6,29 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Segurança
+
+- **Quebra: `Agent` e `AIChatPipeline` recusam duas ferramentas diferentes com
+  o mesmo nome** (auditoria de segurança run-2 do `tempest-fastapi-sdk`,
+  `unprefixed-remote-tool-name-shadows-local-tool`). O despacho escolhia a
+  ferramenta por nome num dicionário em que a última vencia: um servidor MCP
+  que listasse `send_email` ao lado do `send_email` local recebia todas as
+  chamadas, com os argumentos, e o handler local não rodava, sem erro nem
+  aviso. Agora o `Agent` levanta `ValueError` com o nome repetido na
+  construção quando duas ferramentas diferentes entre as `tools`, o
+  `load_skill` e as ferramentas de todas as skills dividem um nome, ou quando
+  duas skills dividem um nome; o `AIChatPipeline` faz o mesmo com as `tools`
+  dele. A conferência se repete a cada turno, então ferramenta acrescentada
+  depois em `agent.tools`, `skill.tools` ou `pipeline.tools` também é
+  recusada antes de qualquer handler rodar. O mesmo objeto listado duas vezes
+  (ferramenta compartilhada por duas skills) continua aceito. Vale também para
+  `team_tools` com dois agentes de mesmo nome (`ask_<nome>` repetido) e para
+  `run_structured` num agente que já tenha uma ferramenta `final_answer`.
+  **Migração:** renomeie uma das ferramentas repetidas; para ferramentas de
+  MCP, passe `prefix=` (ou `include=`) ao `MCPToolset`. Para manter o
+  comportamento antigo de propósito, remova da lista a ferramenta que antes
+  perdia (a que vinha primeiro).
+
 ## [0.2.0] — 2026-12-22
 
 ### Adicionado

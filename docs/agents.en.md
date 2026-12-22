@@ -84,6 +84,17 @@ model answers without asking for a tool, the loop closes.
     The model chooses by `description` — it is the only text it reads about
     the tool. It deserves more care than the implementation.
 
+!!! warning "One name, one tool"
+    The model calls a tool by name, so the name decides which handler runs.
+    Two **different** tools with the same name — in `tools`, `load_skill` or
+    any `Skill`'s tools — make `Agent` raise `ValueError` naming it, at
+    construction; the same goes for two skills with one name and for
+    `AIChatPipeline`. The check runs again on every turn, so a tool appended
+    later to `agent.tools` or `skill.tools` is refused too. Listing the
+    **same** object twice (a tool two skills share) is not a duplicate. When
+    you combine an MCP server's tools with local ones, give the toolset a
+    `prefix` (or an `include`) so the names cannot collide.
+
 !!! warning "`agent.run` is a coroutine"
     Outside an `async` function, use `asyncio.run(main())`. In an
     `async def` Django view or a FastAPI endpoint you are already in an async
