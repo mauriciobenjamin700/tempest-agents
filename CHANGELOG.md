@@ -8,6 +8,9 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- `skip_special_tokens` em `VisionTextGenerator.generate` e `chat` (issue #3).
+  O padrão, `True`, mantém a saída de antes; `False` preserva as caixas que
+  modelos de localização escrevem com tokens especiais.
 - `OnnxEmbedder`: `intra_op_threads` e `inter_op_threads` (issue #6). Sem
   eles, vale o padrão do ONNX Runtime.
 - `OnnxEmbedder.active_providers` (issue #2): os providers que a sessão
@@ -20,6 +23,12 @@ o [SemVer](https://semver.org/lang/pt-BR/).
   atribuído à sessão** (issue #2). Antes ele rodava na CPU sem erro. Quem
   depende dessa queda passa `allow_provider_fallback=True`, que só registra um
   aviso. `providers=None` não muda.
+
+### Corrigido
+
+- `VisionTextGenerator` aplica a rotação EXIF e converte toda imagem para RGB
+  (issue #4). Antes, foto de celular podia chegar deitada ao modelo, e um
+  `PIL.Image` RGBA ou em tons de cinza passava sem conversão.
 
 ## [0.1.1] — 2026-12-19
 

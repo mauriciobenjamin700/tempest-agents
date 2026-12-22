@@ -8,6 +8,30 @@ This page is about the models that run **on your hardware**, with no API and
 no daemon: vision, embeddings on ONNX Runtime and moderation classifiers.
 Each one needs an extra — see [Installation](installation.md).
 
+## Vision
+
+`VisionTextGenerator` answers text about one or more images (extras `[vlm]`
+and `[local]`):
+
+```python
+# docs-example: skip (downloads a 4.4 GB model)
+from tempest_agents.genai import VisionTextGenerator
+
+model = VisionTextGenerator("Qwen/Qwen2-VL-2B-Instruct")
+content = [{"type": "image"}, {"type": "text", "text": "Describe the photo."}]
+text = await model.chat([{"role": "user", "content": content}], images=["photo.jpg"])
+```
+
+An image can be a path, `bytes`, a `PIL.Image` or an `ndarray`. It reaches the
+model in RGB and **the way a person sees it**: a phone photo usually stores
+sideways pixels and keeps the rotation in EXIF, and that rotation is applied
+first.
+
+!!! tip "Does the model write with special tokens?"
+    They are dropped from the text by default. A grounding model writes its
+    boxes with them (`<box><350>...`), so the text comes back with no box at
+    all. Pass `skip_special_tokens=False` to `generate` or `chat` to keep them.
+
 ## Embeddings on ONNX Runtime
 
 `OnnxEmbedder` computes embeddings without `torch` (extra `[onnx]`):
