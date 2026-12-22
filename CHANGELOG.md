@@ -6,6 +6,19 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- `AIChatPipeline` põe a memória recuperada ("Relevant memory") e o contexto
+  da web ("Web context") na mensagem do usuário, antes da pergunta. Antes
+  iam no system prompt, na frente do histórico, e mudavam a cada volta: o
+  servidor do modelo perdia o prompt-cache e reprocessava o histórico
+  inteiro. O system prompt agora é só o `base_system_prompt`; sem ele, não
+  há mensagem `system`. Quem lia esses blocos em `messages[0]` passa a ler em
+  `messages[-1]`.
+- `build_context` (e o `retrieve` de `Retriever`, `HybridRetriever` e
+  `WebSearch`) põe a pergunta depois das fontes, não antes, para várias
+  perguntas sobre as mesmas fontes reaproveitarem o prompt-cache.
+
 ## [0.4.0] — 2026-12-23
 
 ### Adicionado

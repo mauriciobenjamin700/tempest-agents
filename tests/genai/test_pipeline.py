@@ -157,12 +157,10 @@ class TestRespond:
         result = await pipeline.respond(user_id="u1", chat_id="c1", content="q?")
 
         assert result.memory_hits == [_hit("past fact")]
-        # system message carries the base prompt + the recalled memory
-        system = gen.chat_calls[0][0]
-        assert system["role"] == "system"
-        assert "You are X." in system["content"]
-        assert "Relevant memory:" in system["content"]
-        assert "past fact" in system["content"]
+        assert gen.chat_calls[0] == [
+            {"role": "system", "content": "You are X."},
+            {"role": "user", "content": "Relevant memory:\n- past fact\n\nq?"},
+        ]
         # both sides of the turn were indexed
         assert [i["role"] for i in memory.indexed] == ["user", "assistant"]
         assert memory.indexed[0]["content"] == "q?"
@@ -185,9 +183,38 @@ class TestRespond:
         assert web.searched == ["pix?"]
         assert len(result.sources) == 1
         assert result.sources[0].url == "http://x"
-        system = gen.chat_calls[0][0]
-        assert "Web context:" in system["content"]
-        assert "CTX for pix?" in system["content"]
+        assert gen.chat_calls[0] == [
+            {"role": "user", "content": "Web context:\nCTX for pix?\n\npix?"},
+        ]
+
+    async def test_retrieved_context_leaves_the_prefix_unchanged(self) -> None:
+        """Different recall and web context per turn keep the same prefix."""
+        history = [
+            {"role": "user", "content": "first"},
+            {"role": "assistant", "content": "reply"},
+        ]
+        gen = FakeGenerator()
+        memory = FakeMemory(hits=[_hit("fact one")])
+        pipeline = AIChatPipeline(
+            gen,
+            memory=memory,
+            web_search=FakeWebSearch(),
+            base_system_prompt="You are X.",
+        )
+        for content, fact in (("a?", "fact one"), ("b?", "fact two")):
+            memory.hits = [_hit(fact)]
+            await pipeline.respond(
+                user_id="u1",
+                chat_id="c1",
+                content=content,
+                history=history,
+                use_web_search=True,
+            )
+        first, second = gen.chat_calls
+        assert first[:-1] == second[:-1]
+        assert first[:-1] == [{"role": "system", "content": "You are X."}, *history]
+        assert first[-1]["content"].endswith("\n\na?")
+        assert second[-1]["content"].endswith("\n\nb?")
 
     async def test_web_search_disabled_by_default(self) -> None:
         gen = FakeGenerator()

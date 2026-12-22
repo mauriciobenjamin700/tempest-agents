@@ -45,9 +45,12 @@ def build_context(
 ) -> str:
     """Render retrieved sources into a single context string for an LLM.
 
+    The question goes after the sources, so several questions over the same
+    sources share the prompt prefix a model server can reuse.
+
     Args:
-        question (str): The user's question, echoed at the top so the model
-            has the task in view.
+        question (str): The user's question, echoed after the sources so
+            the model has the task in view.
         sources (Sequence[SearchResult | Chunk]): Web results and/or PDF
             chunks, in the order they should appear.
         long_text (bool): When ``True`` (default), include each source's
@@ -64,11 +67,9 @@ def build_context(
         return f"Question: {question}\n\nNo sources were retrieved for this question."
 
     parts: list[str] = [
-        f"Question: {question}",
-        "",
         f"Below are {len(sources)} sources retrieved to answer this question. "
         "Each is delimited by `---`. Use them as ground truth; cite the "
-        "source when relevant.",
+        "source when relevant. The question comes after them.",
         "",
     ]
     for index, source in enumerate(sources, start=1):
@@ -76,7 +77,7 @@ def build_context(
         parts.append(f"[{index}] {_label(source)}")
         parts.append(_body(source, long_text=long_text, max_chars=max_chars))
         parts.append("")
-    parts.append("---")
+    parts.extend(["---", "", f"Question: {question}"])
     return "\n".join(parts)
 
 
