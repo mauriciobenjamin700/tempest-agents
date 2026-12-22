@@ -6,6 +6,36 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Segurança
+
+- `AIChatPipeline` confere os argumentos de cada chamada de ferramenta
+  contra o `parameters` da `Tool` antes de chamar o handler (auditoria de
+  segurança run-2 do `tempest-fastapi-sdk` 1.6.1). Antes, o handler recebia
+  o objeto que o modelo escrevesse — valor negativo num `minimum: 1`, valor
+  fora do `enum`, chave a mais com `additionalProperties: false`, tipo
+  errado, chave obrigatória faltando —, e um handler que indexasse a chave
+  faltando fazia o `respond` levantar a exceção. Agora a chamada inválida vira o resultado
+  `Error: invalid arguments for tool '<nome>': <motivo>.` para o modelo e o
+  handler não roda. O validador cobre `type`, `enum`, `const`,
+  `properties`, `required`, `additionalProperties`, `minimum`, `maximum`,
+  `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`,
+  `pattern`, `items`, `minItems`, `maxItems`, `allOf`, `anyOf` e `oneOf`;
+  outras palavras-chave (`$ref`, `format`...) não são conferidas. Um
+  handler que levanta exceção também deixa de escapar do `respond`/`stream`:
+  o modelo lê `Error: tool '<nome>' failed: <Classe>.` e a exceção vai para
+  o log `tempest_agents.genai.pipeline`.
+  **Opt-out:** `Tool(..., validate_arguments=False)` (campo novo,
+  keyword-only) devolve o objeto cru ao handler.
+- `AIChatPipeline(max_tool_calls=10)`: teto novo de handlers de ferramenta
+  por volta, somando as rodadas de `respond` e de `stream`. O
+  `max_tool_iterations` limitava rodadas, não chamadas: uma resposta com 50
+  chamadas rodava o handler 50 vezes por rodada, 250 numa requisição. A
+  chamada além do teto vira o resultado
+  `Error: tool-call limit for this turn reached (<n>); tool '<nome>' was not run.`.
+  Chamadas recusadas antes do handler (ferramenta desconhecida, argumento
+  inválido) não contam. Valor abaixo de 1 levanta `ValueError`.
+  **Opt-out:** `max_tool_calls=None` volta ao limite só por rodada.
+
 ## [0.1.1] — 2026-12-19
 
 ### Alterado

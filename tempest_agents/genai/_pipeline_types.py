@@ -8,7 +8,7 @@ module can use them without importing the pipeline itself.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from pydantic import Field
@@ -42,12 +42,25 @@ class Tool:
         handler (Callable[[dict[str, Any]], Awaitable[str]]): Async
             function invoked with the parsed arguments; returns the tool
             result as a string fed back to the model.
+        validate_arguments (bool): Keyword-only. When ``True`` (default),
+            :class:`AIChatPipeline` checks the model's arguments against
+            ``parameters`` before calling ``handler`` and answers the model
+            with an error instead of calling it when they do not fit. The
+            enforced keywords are ``type``, ``enum``, ``const``,
+            ``properties``, ``required``, ``additionalProperties``,
+            ``minimum``, ``maximum``, ``exclusiveMinimum``,
+            ``exclusiveMaximum``, ``minLength``, ``maxLength``,
+            ``pattern``, ``items``, ``minItems``, ``maxItems``, ``allOf``,
+            ``anyOf`` and ``oneOf``; any other keyword (``$ref``,
+            ``format``...) is not enforced. ``False`` hands the handler
+            the raw parsed object, unchecked.
     """
 
     name: str
     description: str
     parameters: dict[str, Any]
     handler: Callable[[dict[str, Any]], Awaitable[str]]
+    validate_arguments: bool = field(default=True, kw_only=True)
 
     def to_spec(self) -> dict[str, Any]:
         """Render the tool as an OpenAI / Ollama function specification.
