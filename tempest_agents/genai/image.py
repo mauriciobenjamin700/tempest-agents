@@ -30,9 +30,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
-from tempest_common.images import decode_image
 from tempest_common.lifecycle import ModelLifecycle
 
+from tempest_agents.genai._images import load_upright_rgb
 from tempest_agents.genai.hub import ModelRef
 from tempest_agents.genai.metrics import GenAIMetrics
 from tempest_agents.genai.schemas import (
@@ -112,34 +112,20 @@ def _require_pillow() -> Any:
 
 
 def _load_image(source: Any) -> Any:
-    """Normalize an image source to a ``PIL.Image``.
+    """Load the image to edit, naming ``[image]`` when Pillow is missing.
 
     Args:
-        source (Any): A file path (``str`` / :class:`~pathlib.Path`), raw
-            ``bytes``, a NumPy ``ndarray`` (HxWxC), or an already-loaded
-            ``PIL.Image``.
+        source (Any): See :func:`~tempest_agents.genai._images.load_upright_rgb`.
 
     Returns:
-        PIL.Image.Image: The loaded image.
+        PIL.Image.Image: The upright RGB image.
 
     Raises:
         ImportError: When Pillow is missing.
         TypeError: When ``source`` is not a supported type.
-        OSError: When a path or bytes source is not a decodable image, or
-            is truncated — decoded here, so a cut file raises even when
-            ``PIL.ImageFile.LOAD_TRUNCATED_IMAGES`` is on (#868).
+        OSError: When the image cannot be decoded or is truncated.
     """
-    image_mod = _require_pillow()
-    if isinstance(source, image_mod.Image):
-        return source
-    if isinstance(source, str | Path | bytes | bytearray):
-        return decode_image(source if isinstance(source, str | Path) else bytes(source))
-    if source.__class__.__module__ == "numpy":
-        return image_mod.fromarray(source)
-    raise TypeError(
-        f"unsupported image source type: {type(source).__name__!r} "
-        "(expected path, bytes, PIL.Image or numpy.ndarray)",
-    )
+    return load_upright_rgb(source, _require_pillow())
 
 
 def _encode(image: Any, image_format: str) -> bytes:
@@ -434,7 +420,7 @@ class ImageGenerator:
                 pipeline = self._pipeline
             else:
                 pipeline = self._load_edit_pipeline()
-                kwargs = {**kwargs, "image": _load_image(edit_source).convert("RGB")}
+                kwargs = {**kwargs, "image": _load_image(edit_source)}
             generator = torch.Generator(device=self.device).manual_seed(seed)
             result = pipeline(generator=generator, **kwargs)
             return [

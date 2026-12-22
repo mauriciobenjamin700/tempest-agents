@@ -43,6 +43,8 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 - `VisionTextGenerator` aplica a rotação EXIF e converte toda imagem para RGB
   (issue #4). Antes, foto de celular podia chegar deitada ao modelo, e um
   `PIL.Image` RGBA ou em tons de cinza passava sem conversão.
+- `ImageGenerator.edit` aplica a rotação EXIF da imagem de entrada (issue
+  #10). Antes, a edição de uma foto de celular podia partir da imagem deitada.
 
 ### Segurança
 

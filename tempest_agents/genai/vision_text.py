@@ -24,12 +24,11 @@ Qwen2-VL; other families may need a thin adapter.
 from __future__ import annotations
 
 import threading
-from pathlib import Path
 from typing import Any
 
-from tempest_common.images import decode_image
 from tempest_common.lifecycle import ModelLifecycle
 
+from tempest_agents.genai._images import load_upright_rgb
 from tempest_agents.genai.hub import ModelRef
 from tempest_agents.genai.schemas import (
     GenerationConfig,
@@ -70,56 +69,21 @@ def _require_pillow() -> Any:
     return Image
 
 
-_EXIF_ORIENTATION: int = 0x0112
-"""EXIF tag that says how to rotate the stored pixels for display."""
-
-_EXIF_UPRIGHT: int = 1
-"""Orientation value meaning the pixels are stored as displayed."""
-
-
 def _load_image(source: Any) -> Any:
-    """Normalize an image source to an upright RGB ``PIL.Image``.
-
-    A phone photo usually stores sideways pixels plus an EXIF orientation
-    tag. The rotation is applied here, so the model sees the photo as a
-    person does and any coordinate it answers is in that same frame. An
-    image that is already upright RGB is returned as is; the caller's image
-    is never modified.
+    """Load an image for the processor, naming ``[vlm]`` when Pillow is missing.
 
     Args:
-        source (Any): A file path (``str`` / :class:`~pathlib.Path`), raw
-            ``bytes``, a NumPy ``ndarray`` (HxWxC), or an already-loaded
-            ``PIL.Image``.
+        source (Any): See :func:`~tempest_agents.genai._images.load_upright_rgb`.
 
     Returns:
-        PIL.Image.Image: The loaded RGB image.
+        PIL.Image.Image: The upright RGB image.
 
     Raises:
         ImportError: When the ``[vlm]`` extra is missing.
         TypeError: When ``source`` is not a supported type.
-        OSError: When a path or bytes source is not a decodable image, or
-            is truncated — decoded here, so a cut file raises even when
-            ``PIL.ImageFile.LOAD_TRUNCATED_IMAGES`` is on (#868).
+        OSError: When the image cannot be decoded or is truncated.
     """
-    image_mod = _require_pillow()
-    if isinstance(source, image_mod.Image):
-        image = source
-    elif isinstance(source, str | Path | bytes | bytearray):
-        image = decode_image(
-            source if isinstance(source, str | Path) else bytes(source)
-        )
-    elif source.__class__.__module__ == "numpy":
-        image = image_mod.fromarray(source)
-    else:
-        raise TypeError(
-            f"unsupported image source type: {type(source).__name__!r} "
-            "(expected path, bytes, PIL.Image or numpy.ndarray)",
-        )
-    if image.getexif().get(_EXIF_ORIENTATION, _EXIF_UPRIGHT) != _EXIF_UPRIGHT:
-        from PIL import ImageOps
-
-        image = ImageOps.exif_transpose(image)
-    return image if image.mode == "RGB" else image.convert("RGB")
+    return load_upright_rgb(source, _require_pillow())
 
 
 class VisionTextGenerator:
