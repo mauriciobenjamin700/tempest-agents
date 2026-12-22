@@ -6,6 +6,8 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-22
+
 ### Adicionado
 
 - `VisionLocator` (issue #7): localiza em uma imagem o que uma frase descreve
