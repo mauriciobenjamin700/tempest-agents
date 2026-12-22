@@ -84,6 +84,18 @@ modelo responde sem pedir ferramenta, o laço fecha.
     O modelo escolhe pela `description` — é o único texto que ele lê sobre a
     ferramenta. Vale mais cuidado ali que na implementação.
 
+!!! warning "Um nome, uma ferramenta"
+    O modelo chama a ferramenta pelo nome, então o nome decide qual handler
+    roda. Duas ferramentas **diferentes** com o mesmo nome — nas `tools`, no
+    `load_skill` ou nas ferramentas de qualquer `Skill` — fazem o `Agent`
+    levantar `ValueError` com o nome repetido, já na construção; o mesmo vale
+    para duas skills com o mesmo nome e para o `AIChatPipeline`. A conferência
+    se repete a cada turno, então uma ferramenta acrescentada depois em
+    `agent.tools` ou em `skill.tools` também é recusada. Listar o **mesmo**
+    objeto duas vezes (uma ferramenta que duas skills compartilham) não é
+    repetição. Ao juntar ferramentas de um servidor MCP com as locais, dê ao
+    toolset um `prefix` (ou um `include`) para os nomes não colidirem.
+
 !!! warning "`agent.run` é corrotina"
     Fora de uma função `async`, use `asyncio.run(main())`. Numa view Django
     `async def` ou num endpoint FastAPI você já está em contexto assíncrono:

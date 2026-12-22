@@ -62,6 +62,7 @@ from tempest_agents.agents.skills import (
     skills_prompt,
 )
 from tempest_agents.agents.tools import AgentContext, AgentTool, AgentToolError
+from tempest_agents.genai._tool_names import index_by_name
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -301,6 +302,12 @@ class Agent:
                 without this the JSON becomes the run's answer. Turn it off
                 when a legitimate answer can be a JSON object whose ``name``
                 matches a tool name.
+
+        Raises:
+            ValueError: When two skills, or two different tools among the
+                base tools, ``load_skill`` and every skill's tools, share a
+                name: dispatch is by name, so list order would pick the
+                handler. One object listed twice is one tool.
         """
         self.generator = generator
         self.tools = list(tools)
@@ -308,6 +315,8 @@ class Agent:
         if self.skills:
             self.tools.append(load_skill_tool(self.skills))
             system_prompt = system_prompt + skills_prompt(self.skills)
+        index_by_name(self.skills, kind="skill")
+        index_by_name([*self.tools, *(t for sk in self.skills for t in sk.tools)])
         self.system_prompt = system_prompt
         self.budget = budget or AgentBudget()
         self.moderator = moderator
@@ -339,18 +348,15 @@ class Agent:
 
         Returns:
             list[AgentTool]: Base tools plus the tools of every loaded
-            skill.
+            skill, each object once.
+
+        Raises:
+            ValueError: When two different tools share a name; rechecked
+                here because ``tools`` and ``Skill.tools`` stay mutable.
         """
-        if not self.skills:
-            return self.tools
         opened = context.opened_skills
-        extra = [
-            tool
-            for skill in self.skills
-            if skill.name in opened
-            for tool in skill.tools
-        ]
-        return [*self.tools, *extra]
+        extra = [t for sk in self.skills if sk.name in opened for t in sk.tools]
+        return list(index_by_name([*self.tools, *extra]).values())
 
     def _specs(self, context: AgentContext) -> list[dict[str, Any]]:
         """Return the tool specifications passed to the backend.

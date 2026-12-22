@@ -51,6 +51,7 @@ from tempest_agents.genai._pipeline_types import (
 )
 from tempest_agents.genai._pipeline_types import Tool as Tool
 from tempest_agents.genai._tool_arguments import check_tool_arguments
+from tempest_agents.genai._tool_names import index_by_name
 from tempest_agents.genai.rag.memory import MemoryHit
 from tempest_agents.genai.rag.schemas import SearchResult
 from tempest_agents.genai.text import ChatStreamingBackend
@@ -192,6 +193,7 @@ class AIChatPipeline:
         self.web_search = web_search
         self.tts = tts
         self.tools: list[Tool] = list(tools or [])
+        index_by_name(self.tools)
         self.base_system_prompt = base_system_prompt
         self.max_tool_iterations = max_tool_iterations
         self.tokenizer = tokenizer
@@ -575,8 +577,8 @@ class AIChatPipeline:
             tuple[str, list[str]]: The final reply text and the ordered
             list of invoked tool names.
         """
-        tool_by_name: dict[str, Tool] = {tool.name: tool for tool in self.tools}
-        specs: list[dict[str, Any]] = [tool.to_spec() for tool in self.tools]
+        tool_by_name: dict[str, Tool] = index_by_name(self.tools)
+        specs: list[dict[str, Any]] = [tool.to_spec() for tool in tool_by_name.values()]
 
         reply = ""
         names: list[str] = []
@@ -713,8 +715,8 @@ class AIChatPipeline:
         Yields:
             str: Reply text pieces.
         """
-        tool_by_name: dict[str, Tool] = {tool.name: tool for tool in self.tools}
-        specs: list[dict[str, Any]] = [tool.to_spec() for tool in self.tools]
+        tool_by_name: dict[str, Tool] = index_by_name(self.tools)
+        specs: list[dict[str, Any]] = [tool.to_spec() for tool in tool_by_name.values()]
         budget = _ToolBudget(self.max_tool_calls)
         for _ in range(self.max_tool_iterations):
             calls: list[dict[str, Any]] = []
