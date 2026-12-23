@@ -20,6 +20,12 @@ from typing import TYPE_CHECKING, Any
 from tempest_agents._lazy import load_lazy_attribute
 
 if TYPE_CHECKING:
+    from tempest_agents.decisions.agent import DEFAULT_AUDIENCE as DEFAULT_AUDIENCE
+    from tempest_agents.decisions.agent import (
+        build_explanation_prompt as build_explanation_prompt,
+    )
+    from tempest_agents.decisions.agent import decision_tool as decision_tool
+    from tempest_agents.decisions.agent import explain_decision as explain_decision
     from tempest_agents.decisions.errors import (
         DecisionBackendError as DecisionBackendError,
     )
@@ -94,6 +100,10 @@ if TYPE_CHECKING:
     )
 
 _LAZY_ATTRIBUTES: dict[str, str] = {
+    "DEFAULT_AUDIENCE": "tempest_agents.decisions.agent",
+    "build_explanation_prompt": "tempest_agents.decisions.agent",
+    "decision_tool": "tempest_agents.decisions.agent",
+    "explain_decision": "tempest_agents.decisions.agent",
     "CalibrationBin": "tempest_agents.decisions.evaluation",
     "ClassificationEvaluation": "tempest_agents.decisions.evaluation",
     "Evaluation": "tempest_agents.decisions.evaluation",
@@ -175,6 +185,7 @@ def __dir__() -> list[str]:
 
 
 __all__: list[str] = [
+    "DEFAULT_AUDIENCE",
     "MANIFEST_METADATA_KEY",
     "Answer",
     "CalibrationBin",
@@ -216,7 +227,10 @@ __all__: list[str] = [
     "TabularManifest",
     "Verdict",
     "VisionDecisionModel",
+    "build_explanation_prompt",
     "decision_model_sha256",
+    "decision_tool",
     "evaluate_decisions",
+    "explain_decision",
     "write_decision_manifest",
 ]
