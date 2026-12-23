@@ -101,7 +101,7 @@ class SystemOneHTTPDecisionModel:
                 (or the class registered for ``INVALID_INPUT``).
             DecisionBackendError: When the server cannot be reached, answers
                 with a status outside 2xx, or returns a body that does not
-                answer the questions.
+                answer the questions or is nested too deeply to read.
         """
         body = await asyncio.to_thread(request.to_wire)
         if self.model is not None:
@@ -114,12 +114,16 @@ class SystemOneHTTPDecisionModel:
             )
         try:
             payload = response.json()
-        except ValueError:
+        except (ValueError, RecursionError):
             raise DecisionBackendError("the response is not JSON") from None
         if not isinstance(payload, dict):
             raise DecisionBackendError("the response is not a JSON object")
         try:
             return DecisionResponse.from_wire(self._scrub(payload), request)
+        except RecursionError:
+            raise DecisionBackendError(
+                "the response is nested too deeply to read"
+            ) from None
         except DecisionBackendError as exc:
             raise DecisionBackendError(self._safe_text(str(exc))) from None
 

@@ -1,10 +1,10 @@
 """Adapter from an already loaded ``system-one`` judge to :class:`DecisionModel`.
 
-The models published for decisions come with one of two Python entry points:
-``judge(request)``, as in FRIDA-Decisions ``OnnxJudge``, or
-``system_one(state, questions)``, as in the laya and ``transformers``
-models. Load the judge with whatever library its card asks for and hand the
-object to :class:`JudgeDecisionModel`; this module imports none of them.
+Decision model cards describe one of two Python entry points:
+``judge(request)``, taking the whole wire request, or
+``system_one(state, questions)``. Load the judge with whatever library its
+card asks for and hand the object to :class:`JudgeDecisionModel`; this module
+imports none of them.
 """
 
 from __future__ import annotations

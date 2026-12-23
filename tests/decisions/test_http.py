@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import traceback
 from collections.abc import Callable
 
@@ -351,3 +352,21 @@ async def test_transport_error_traceback_does_not_contain_the_key() -> None:
     with pytest.raises(DecisionBackendError, match="LocalProtocolError") as caught:
         await backend.decide(_request())
     _assert_no_leak(caught.value, SECRET)
+
+
+@pytest.mark.parametrize(
+    "depth", [sys.getrecursionlimit() + 100, 100_000], ids=["scrub", "decode"]
+)
+async def test_deeply_nested_body_is_a_backend_error(depth: int) -> None:
+    """A hostile body nested past the recursion limit is not a raw RecursionError.
+
+    Just past the interpreter's recursion limit the JSON decodes but the
+    credential scrub overflows; at 100 000 levels the decoder itself does.
+    """
+    body = '{"answers": {"spam": {"noul": 0.9}}, "extra": ' + "[" * depth
+    body += "]" * depth + "}"
+    backend = SystemOneHTTPDecisionModel(
+        "http://host", client=_client(Recorder(httpx.Response(200, text=body)))
+    )
+    with pytest.raises(DecisionBackendError):
+        await backend.decide(_request())

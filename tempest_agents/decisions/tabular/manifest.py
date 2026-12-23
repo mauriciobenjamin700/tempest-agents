@@ -269,8 +269,11 @@ class TabularManifest(BaseSchema):
             Integer-class models are always mapped by position, even when
             labels look like class values (``["1", "2"]`` for ``0``/``1``).
             A string-class model whose labels are its own class names in
-            another order is refused at prediction: that is almost
-            certainly a manifest mistake that would swap every answer.
+            another order (almost certainly a manifest mistake that would
+            swap every answer) is caught only partly, at prediction: with
+            ZipMap on it is refused; with ZipMap off only when a misplaced
+            class is the predicted one (``["a", "c", "b"]`` over ``a``/``b``/
+            ``c`` passes while the input predicts ``"a"``).
         unit (str | None): Unit of the predicted value (regression).
         input_layout (Literal["matrix", "columns"]): One ``[n, k]`` input
             with the features in order, or one input per feature named after

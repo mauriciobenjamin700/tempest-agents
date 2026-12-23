@@ -177,3 +177,65 @@ async def test_digit_labels_over_integer_classes_are_positional(
         assert answer.choice == labels[int(predicted[index])]
         seen.add(str(answer.choice))
     assert seen == set(labels)
+
+
+def _three_string_classes(tmp_path: Path) -> Path:
+    """Export a ZipMap-off logistic regression over string classes a/b/c."""
+    import warnings
+
+    from skl2onnx import to_onnx
+    from sklearn.linear_model import LogisticRegression
+
+    rng = numpy.random.default_rng(0)
+    x = rng.normal(size=(300, 2)).astype(numpy.float32)
+    y = numpy.where(x[:, 0] > 0.5, "a", numpy.where(x[:, 0] < -0.5, "c", "b"))
+    estimator = LogisticRegression().fit(x, y)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        onnx_model = to_onnx(
+            estimator, x[:1], options={id(estimator): {"zipmap": False}}
+        )
+    path = tmp_path / "model.onnx"
+    path.write_bytes(onnx_model.SerializeToString())
+    return path
+
+
+@pytest.mark.parametrize(
+    ("labels", "refused"),
+    [(["a", "c", "b"], False), (["b", "a", "c"], True)],
+)
+async def test_zipmap_off_order_check_sees_only_the_predicted_class(
+    tmp_path: Path, labels: list[str], refused: bool
+) -> None:
+    """With ZipMap off a permutation is caught only when it moves the prediction.
+
+    The input predicts ``"a"``. ``["a", "c", "b"]`` keeps ``"a"`` in its
+    column, so the swap of ``b``/``c`` passes; ``["b", "a", "c"]`` moves it
+    and is refused.
+    """
+    from tempest_agents.decisions import FeatureSpec, TabularManifest
+
+    path = _three_string_classes(tmp_path)
+    manifest = TabularManifest(
+        task="classification",
+        question="q",
+        instructions="Which class?",
+        features=[
+            FeatureSpec(name="f0", type="number"),
+            FeatureSpec(name="f1", type="number"),
+        ],
+        labels=labels,
+        input_layout="matrix",
+        model_sha256=decision_model_sha256(path),
+    )
+    (tmp_path / "model.decision.json").write_text(
+        manifest.model_dump_json(), encoding="utf-8"
+    )
+    model = TabularDecisionModel.load(path)
+    if refused:
+        with pytest.raises(DecisionBackendError, match="class order"):
+            await model.predict({"f0": 2.0, "f1": 0.0})
+    else:
+        answer = await model.predict({"f0": 2.0, "f1": 0.0})
+        assert isinstance(answer, ChoiceAnswer)
+        assert answer.choice == "a"

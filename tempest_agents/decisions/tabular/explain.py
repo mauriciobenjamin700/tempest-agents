@@ -4,7 +4,8 @@ For each feature with a ``typical`` value, the model is run again with that
 one feature set to it and every other feature unchanged. The difference
 between the prediction and the prediction at the typical value says how much
 that feature, as it is now, pulls the answer. All rows go through the model
-in one batch of ``k + 1`` rows: the original and one per explained feature.
+in one batch of ``k + 1`` rows: the original and one per explained feature
+(one call per row when the model's batch dimension is fixed at 1).
 
 It is an approximation: one feature moves at a time, so interactions between
 features are not seen, and it is not SHAP.

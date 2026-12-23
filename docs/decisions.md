@@ -376,11 +376,11 @@ from tempest_agents.decisions import (
 from tempest_agents.errors import TempestError
 
 rng = numpy.random.default_rng(7)
-sales = rng.uniform(0, 200, 400)
-stock = rng.uniform(0, 300, 400)
-lead = rng.integers(1, 15, 400).astype(float)
+sales = rng.uniform(0, 200, 200)
+stock = rng.uniform(0, 300, 200)
+lead = rng.integers(1, 15, 200).astype(float)
 pressure = 0.03 * sales - 0.02 * stock + 0.2 * lead - 1.0
-went_down = (pressure + rng.normal(0, 0.5, 400) > 0).astype(int)
+went_down = (pressure + rng.normal(0, 0.5, 200) > 0).astype(int)
 x = numpy.column_stack([sales, stock, lead]).astype(numpy.float32)
 
 estimator = LogisticRegression(max_iter=1000).fit(x, went_down)
@@ -437,7 +437,7 @@ async def main() -> None:
     response = await model.decide(request)
     answer = response.answers["stock_trend"]
     assert isinstance(answer, ChoiceAnswer) and answer.explanation is not None
-    print(answer.choice, round(answer.probabilities["down"], 3))  # down 0.895
+    print(answer.choice, round(answer.probabilities["down"], 3))  # down 0.859
     for effect in answer.explanation.effects:
         print(effect.feature, effect.typical, round(effect.delta, 3))
 
@@ -463,8 +463,8 @@ asyncio.run(main())
 A saída das features:
 
 ```text
-stock_level 150.0 0.395
-sales_last_4_weeks 100.0 -0.066
+stock_level 150.0 0.412
+sales_last_4_weeks 100.0 -0.087
 lead_time_days 7 0.0
 ```
 
@@ -485,8 +485,9 @@ mesmo quando os rótulos parecem valores de classe (`["1", "2"]` para `0`/`1`).
     rede de proteção, heurística: num modelo de classes **texto**, rótulos que
     são os próprios nomes das classes em outra ordem são recusados na
     predição — quase sempre é um manifesto errado que trocaria todas as
-    respostas. Com ZipMap desligado ela é parcial: pode deixar passar a troca
-    quando a classe fora do lugar não é a prevista.
+    respostas. Com ZipMap ligado a recusa é garantida; com ZipMap desligado,
+    só quando a classe fora do lugar é a prevista: `["a", "c", "b"]` sobre
+    as classes `a`/`b`/`c` passa enquanto a entrada prevê `"a"`.
 
 ### Integridade: fixe o `expected_sha256`
 
@@ -534,9 +535,10 @@ Cada feature com `typical` ganha uma linha na explicação: o modelo roda de
 novo com **só aquela feature** trocada pelo valor típico, e `delta` é a
 predição de agora menos a predição no típico. Numa classificação, `delta`
 está em probabilidade da classe escolhida (0,10 são 10 pontos percentuais).
-Acima, o estoque em 120 contra o típico de 150 empurra a queda em +39,5 p.p.;
+Acima, o estoque em 120 contra o típico de 150 empurra a queda em +41,2 p.p.;
 `lead_time_days` já está no típico, então o efeito é 0. Todas as linhas
-rodam num lote só, de `k + 1` linhas. É uma aproximação: uma feature se
+rodam num lote só, de `k + 1` linhas (uma chamada por linha quando a
+dimensão de lote do modelo é fixa em 1). É uma aproximação: uma feature se
 move por vez, interações entre features não aparecem, e não é SHAP. Feature
 sem `typical` fica fora da explicação.
 
@@ -574,12 +576,14 @@ from tempest_agents.decisions import (
 )
 
 rng = numpy.random.default_rng(3)
-price = rng.uniform(5, 50, 600)
-promotion = rng.integers(0, 2, 600).astype(float)
-temperature = rng.uniform(10, 38, 600)
-demand = 400 - 6 * price + 80 * promotion + 3 * temperature + rng.normal(0, 10, 600)
+price = rng.uniform(5, 50, 300)
+promotion = rng.integers(0, 2, 300).astype(float)
+temperature = rng.uniform(10, 38, 300)
+demand = 400 - 6 * price + 80 * promotion + 3 * temperature + rng.normal(0, 10, 300)
 x = numpy.column_stack([price, promotion, temperature]).astype(numpy.float32)
-estimator = HistGradientBoostingRegressor(max_iter=60, random_state=0).fit(x, demand)
+estimator = HistGradientBoostingRegressor(
+    max_iter=20, max_leaf_nodes=8, random_state=0
+).fit(x, demand)
 
 manifest = TabularManifest(
     task="regression",
@@ -607,7 +611,7 @@ async def main() -> None:
     )
     answer = (await model.decide(request)).answers["demand"]
     assert isinstance(answer, NumberAnswer) and answer.explanation is not None
-    print(round(answer.number))  # 507
+    print(round(answer.number))  # 472
     for effect in answer.explanation.effects:
         print(effect.feature, round(effect.delta))
 
@@ -616,12 +620,12 @@ asyncio.run(main())
 ```
 
 ```text
-on_promotion 76
-price 70
-temperature 24
+price 74
+on_promotion 70
+temperature 12
 ```
 
-Na regressão, `delta` está na unidade do alvo: a promoção soma 76 unidades à
+Na regressão, `delta` está na unidade do alvo: a promoção soma 70 unidades à
 previsão, comparada com a mesma linha sem promoção. O `NumberAnswer` de um
 modelo tabular não traz `interval` — então uma política com
 `max_interval_width` manda toda resposta dele para revisão.
@@ -940,6 +944,8 @@ O que conta como erro, e o que não conta:
   `threshold`, 0,5 por padrão); o índice ou o nome do nível num score; um
   número finito numa `NumberQuestion`. `concurrency` (4 por padrão) limita as
   chamadas simultâneas.
+- Uma multi-label é julgada pelas opções que o modelo devolveu em
+  `choices`; as `probabilities` dela não entram na conta.
 
 ## Como ferramenta de agente
 
@@ -1114,7 +1120,7 @@ response = DecisionResponse(
     answers={
         "stock_trend": ChoiceAnswer(
             choice="down",
-            probabilities={"up": 0.105, "down": 0.895},
+            probabilities={"up": 0.141, "down": 0.859},
             explanation=DecisionExplanation(
                 method="typical_value",
                 note="Approximate.",
@@ -1123,7 +1129,7 @@ response = DecisionResponse(
                         feature="stock_level",
                         typical=150.0,
                         prediction_at_typical=0.5,
-                        delta=0.395,
+                        delta=0.412,
                     )
                 ],
             ),
@@ -1160,11 +1166,11 @@ State (features):
 
 Question "stock_trend": "Will the stock go down or up next week?" (choice)
 Answer: "down"
-Probabilities: "up" 10.5%; "down" 89.5%
+Probabilities: "up" 14.1%; "down" 85.9%
 Accepted outcome: none
 Human review (revisão humana): REQUIRED
 Drivers (approximate: each feature was compared alone with its typical value; interactions between features are not seen):
-- "stock_level": +39.5 p.p. compared with its typical value 150.0
+- "stock_level": +41.2 p.p. compared with its typical value 150.0
 </decision-data>
 ```
 
