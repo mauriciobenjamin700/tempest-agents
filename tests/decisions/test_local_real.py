@@ -12,10 +12,10 @@ import pytest
 from tempest_agents.decisions import (
     ChoiceAnswer,
     ChoiceQuestion,
-    DecisionBackendError,
     DecisionRequest,
     NoulAnswer,
     NoulQuestion,
+    ScoreAnswer,
     ScoreQuestion,
     TransformersDecisionModel,
 )
@@ -56,15 +56,8 @@ async def test_kai_answers_choice_and_noul() -> None:
     assert response.model == "Decision-2.0-Kai-0.6B"
 
 
-async def test_kai_score_answer_is_refused_by_the_score_schema() -> None:
-    """Kai answers a score with the expected level and per-level maps.
-
-    Its ``score`` is a float (the expected level), and ``probabilities`` and
-    ``legend`` are objects keyed ``"0"``..``"K-1"``, where
-    :class:`ScoreAnswer` takes an int index and lists. The answer is refused
-    as untrusted instead of being misread; this test flips when the schema
-    learns that shape.
-    """
+async def test_kai_score_answer_parses() -> None:
+    """Kai sends the expected level and per-level objects; both are read."""
     model = TransformersDecisionModel.from_pretrained(REPO, revision=REVIEWED_COMMIT)
     request = DecisionRequest(
         state=STATE,
@@ -75,5 +68,10 @@ async def test_kai_score_answer_is_refused_by_the_score_schema() -> None:
             )
         },
     )
-    with pytest.raises(DecisionBackendError, match="urgency"):
-        await model.decide(request)
+    response = await model.decide(request)
+    urgency = response.answers["urgency"]
+    assert isinstance(urgency, ScoreAnswer)
+    assert urgency.score == 2
+    assert urgency.expected is not None
+    assert 1.0 < urgency.expected < 2.0
+    assert urgency.legend == ["Routine", "Soon", "Today"]

@@ -78,12 +78,12 @@ diarization = [
 ollama = ["httpx>=0.28.1"]
 hosted = ["httpx>=0.28.1"]
 decision-http = ["httpx>=0.28.1"]
-# Same floors as [local]. A model's own remote code can ask for more:
-# vllm-sr/Decision-2.0-Kai-0.6B says transformers>=5.17 on its card.
+# transformers>=5.17 is what vllm-sr/Decision-2.0-Kai-0.6B asks on its card;
+# transformers 5.17 itself requires huggingface-hub>=1.5.0.
 decision-local = [
-    "transformers>=4.57.6",
+    "transformers>=5.17.0",
     "torch>=2.14.0",
-    "huggingface-hub>=0.36.2",
+    "huggingface-hub>=1.5.0",
     "safetensors>=0.8.0",
 ]
 decision-tabular = [

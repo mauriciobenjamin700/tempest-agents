@@ -14,10 +14,11 @@ loader narrows that to code someone can review once and trust afterwards:
 - The same commit is passed as ``revision`` and ``code_revision``, so config,
   code and weights come from one snapshot.
 - Weights load with ``use_safetensors=True``; a repository without a
-  ``.safetensors`` file is refused. A repository with remote code that also
-  ships a pickle-based weight file (``.bin``, ``.pt``, ``.pth``, ``.pkl``,
-  ``.ckpt``) is refused too, because its own loader may ignore
-  ``use_safetensors``.
+  ``.safetensors`` file is refused. A remote-code loader may ignore
+  ``use_safetensors`` (the Decision 2.0 loader drops it and reads its weights
+  itself), so the guard is the file list at the pinned commit: a repository
+  with remote code that also ships a pickle-based weight file (``.bin``,
+  ``.pt``, ``.pth``, ``.pkl``, ``.ckpt``) is refused.
 
 None of this replaces reading the remote code at that commit before pinning
 it. ``torch``, ``transformers`` and ``huggingface_hub`` come from the
@@ -239,9 +240,11 @@ class TransformersDecisionModel:
                 ``"vllm-sr/Decision-2.0-Kai-0.6B"``.
             revision (str): The 40-hex commit hash whose code was reviewed.
             device (str): Passed as ``device_map``.
-            dtype (str | None): Passed as ``dtype`` when given; some
-                models fix their own numerics and accept only ``None`` or
-                ``"auto"``.
+            dtype (str | None): Passed as ``dtype`` when given. A
+                remote-code model may fix its own numerics and accept only
+                ``None`` or ``"auto"`` (``vllm-sr/Decision-2.0-Kai-0.6B``
+                does); another value then fails inside its loader and comes
+                back as :class:`DecisionBackendError`.
 
         Returns:
             Self: The loaded model.

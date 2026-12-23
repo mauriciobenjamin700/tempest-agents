@@ -17,7 +17,7 @@ import io
 import math
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Literal, Self, cast
 
 from pydantic import (
     ConfigDict,
@@ -533,6 +533,10 @@ class ScoreAnswer(BaseSchema):
         probabilities (list[float]): Probability per level, lowest first.
         confidence (float | None): Confidence reported by the model.
         legend (list[str]): The level labels.
+        expected (float | None): The expected level, between ``0`` and the
+            last index, when the backend sent one instead of a level (the
+            Decision 2.0 models do); ``score`` is then the most probable
+            level.
         explanation (DecisionExplanation | None): Why, when the backend can
             tell.
     """
@@ -541,6 +545,7 @@ class ScoreAnswer(BaseSchema):
     probabilities: list[float]
     confidence: float | None = None
     legend: list[str] = Field(default_factory=list)
+    expected: float | None = None
     explanation: DecisionExplanation | None = None
 
     @model_validator(mode="after")
@@ -556,6 +561,12 @@ class ScoreAnswer(BaseSchema):
         _check_probabilities(self.probabilities, exclusive=True)
         if not 0 <= self.score < len(self.probabilities):
             raise DecisionBackendError(f"score {self.score} is not one of the levels")
+        if self.expected is not None and not (
+            0.0 <= self.expected <= len(self.probabilities) - 1
+        ):
+            raise DecisionBackendError(
+                f"expected level {self.expected} is outside the scale"
+            )
         if self.confidence is not None:
             _check_unit_interval("confidence", self.confidence)
         return self
@@ -603,6 +614,73 @@ _ANSWER_TYPES: dict[str, type[Answer]] = {
     "score": ScoreAnswer,
     "number": NumberAnswer,
 }
+
+
+def _by_level(value: JsonValue, levels: int, field: str) -> JsonValue:
+    """Turn an object keyed by level index into a list, lowest level first.
+
+    Args:
+        value (JsonValue): A list (returned as is) or an object keyed
+            ``"0"`` to ``"K-1"``.
+        levels (int): How many levels the question has.
+        field (str): The field name, for the error.
+
+    Returns:
+        JsonValue: The values in level order.
+
+    Raises:
+        DecisionBackendError: When the keys are not exactly the level
+            indices.
+    """
+    if not isinstance(value, dict):
+        return value
+    expected = [str(index) for index in range(levels)]
+    if sorted(value) != sorted(expected):
+        raise DecisionBackendError(
+            f"{field} keys {sorted(value)} are not the level indices {expected}"
+        )
+    return [value[key] for key in expected]
+
+
+def _score_wire(raw: JsonValue, levels: int) -> JsonValue:
+    """Bring a score answer to the shape of :class:`ScoreAnswer`.
+
+    ``probabilities`` and ``legend`` may come as objects keyed by level
+    index, and ``score`` as the expected level (a float). The expected level
+    moves to ``expected`` and ``score`` becomes the most probable level, the
+    first one on a tie.
+
+    Args:
+        raw (JsonValue): The answer as received.
+        levels (int): How many levels the question has.
+
+    Returns:
+        JsonValue: The answer ready for validation.
+
+    Raises:
+        DecisionBackendError: When level keys are wrong or the expected
+            level is not a finite number on the scale.
+    """
+    if not isinstance(raw, dict):
+        return raw
+    answer = dict(raw)
+    for field in ("probabilities", "legend"):
+        if field in answer:
+            answer[field] = _by_level(answer[field], levels, field)
+    score = answer.get("score")
+    if isinstance(score, float):
+        if not (math.isfinite(score) and 0.0 <= score <= levels - 1):
+            raise DecisionBackendError(f"expected level {score} is outside the scale")
+        probabilities = answer.get("probabilities")
+        if isinstance(probabilities, list) and all(
+            isinstance(value, int | float) and not isinstance(value, bool)
+            for value in probabilities
+        ):
+            numbers = [float(cast("float", value)) for value in probabilities]
+            if numbers:
+                answer["expected"] = score
+                answer["score"] = numbers.index(max(numbers))
+    return answer
 
 
 def _mismatch(question: Question, answer: Answer) -> str | None:
@@ -688,7 +766,10 @@ class DecisionResponse(BaseSchema):
             if name not in raw:
                 raise DecisionBackendError(f"no answer for question {name!r}")
             try:
-                answer = _ANSWER_TYPES[question.type].model_validate(raw[name])
+                received = raw[name]
+                if isinstance(question, ScoreQuestion):
+                    received = _score_wire(received, len(question.criteria))
+                answer = _ANSWER_TYPES[question.type].model_validate(received)
             except (ValidationError, DecisionBackendError) as exc:
                 raise DecisionBackendError(
                     f"invalid answer for question {name!r}: {exc}"
