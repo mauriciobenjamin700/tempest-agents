@@ -164,6 +164,54 @@ Question = Annotated[
 """Any question, discriminated by ``type``."""
 
 
+def _encode_png(source: ImageSource) -> bytes:
+    """Encode a Pillow image or a NumPy array as PNG.
+
+    An array has to be ``(height, width)`` or ``(height, width, channels)``
+    with one, three or four channels.
+
+    Args:
+        source (ImageSource): A ``PIL.Image`` or an ``ndarray``.
+
+    Returns:
+        bytes: The PNG file.
+
+    Raises:
+        InvalidInputError: When the array is not shaped like an image or
+            Pillow cannot convert it (or the class registered for
+            ``INVALID_INPUT``).
+        ImportError: When Pillow is not installed.
+    """
+    from PIL import Image
+
+    from tempest_agents.genai._images import load_upright_rgb
+
+    shape: tuple[int, ...] | None = getattr(source, "shape", None)
+    if shape is not None:
+        if not (len(shape) == 2 or (len(shape) == 3 and shape[2] in (1, 3, 4))):
+            raise make_error(
+                ErrorKindEnum.INVALID_INPUT,
+                f"an array of shape {shape} is not an image",
+                code="DECISION_MEDIA",
+            )
+        if len(shape) == 3 and shape[2] == 1:
+            import numpy
+
+            source = numpy.asarray(source)[:, :, 0]
+    buffer = io.BytesIO()
+    try:
+        load_upright_rgb(source, Image).save(buffer, format="PNG")
+    except ImportError:
+        raise
+    except Exception as exc:
+        raise make_error(
+            ErrorKindEnum.INVALID_INPUT,
+            f"cannot encode the image: {exc}",
+            code="DECISION_MEDIA",
+        ) from exc
+    return buffer.getvalue()
+
+
 def _image_part(source: ImageSource) -> dict[str, str]:
     """Turn one image source into the media entry sent on the wire.
 
@@ -197,13 +245,7 @@ def _image_part(source: ImageSource) -> dict[str, str]:
     elif isinstance(source, bytes | bytearray):
         data = bytes(source)
     else:
-        from PIL import Image
-
-        from tempest_agents.genai._images import load_upright_rgb
-
-        buffer = io.BytesIO()
-        load_upright_rgb(source, Image).save(buffer, format="PNG")
-        data = buffer.getvalue()
+        data = _encode_png(source)
     mime = sniff_mime(data)
     if mime is None or not mime.startswith("image/"):
         raise make_error(
@@ -545,6 +587,38 @@ _ANSWER_TYPES: dict[str, type[Answer]] = {
 }
 
 
+def _mismatch(question: Question, answer: Answer) -> str | None:
+    """Say how an answer disagrees with the question it answers.
+
+    Args:
+        question (Question): What was asked.
+        answer (Answer): What came back, already of the matching type.
+
+    Returns:
+        str | None: The disagreement, or ``None`` when there is none.
+    """
+    if isinstance(question, ChoiceQuestion) and isinstance(answer, ChoiceAnswer):
+        if not question.multiple:
+            if answer.choice is None:
+                return "no choice"
+            if answer.choice not in answer.probabilities:
+                return f"choice {answer.choice!r} has no probability"
+        options = set(question.criteria)
+        named = [*answer.probabilities, *answer.choices]
+        if answer.choice is not None:
+            named.append(answer.choice)
+        unknown = sorted(set(named) - options)
+        if unknown:
+            return f"not among the options: {unknown}"
+    if isinstance(question, ScoreQuestion) and isinstance(answer, ScoreAnswer):
+        levels = len(question.criteria)
+        if len(answer.probabilities) != levels:
+            return f"{len(answer.probabilities)} probabilities for {levels} levels"
+        if answer.legend and len(answer.legend) != levels:
+            return f"{len(answer.legend)} legend entries for {levels} levels"
+    return None
+
+
 class DecisionUsage(BaseSchema):
     """Token counts reported by a backend.
 
@@ -601,13 +675,11 @@ class DecisionResponse(BaseSchema):
                 raise DecisionBackendError(
                     f"invalid answer for question {name!r}: {exc}"
                 ) from exc
-            if (
-                isinstance(question, ChoiceQuestion)
-                and not question.multiple
-                and isinstance(answer, ChoiceAnswer)
-                and answer.choice is None
-            ):
-                raise DecisionBackendError(f"no choice for question {name!r}")
+            problem = _mismatch(question, answer)
+            if problem is not None:
+                raise DecisionBackendError(
+                    f"invalid answer for question {name!r}: {problem}"
+                )
             answers[name] = answer
         try:
             return cls.model_validate(

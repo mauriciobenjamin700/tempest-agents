@@ -129,7 +129,9 @@ def test_from_wire_types_number_and_multiple_choice() -> None:
     request = DecisionRequest(
         state="x",
         questions={
-            "tags": ChoiceQuestion(instructions="t", criteria=["a"], multiple=True),
+            "tags": ChoiceQuestion(
+                instructions="t", criteria=["a", "b"], multiple=True
+            ),
             "demand": NumberQuestion(instructions="d"),
         },
     )
@@ -286,3 +288,92 @@ def test_from_wire_rejects_malformed_usage() -> None:
     payload["usage"] = "14"
     with pytest.raises(DecisionBackendError, match="usage"):
         DecisionResponse.from_wire(payload, card_request())
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        {"choice": "zzz", "probabilities": {"billing": 1.0}},
+        {"choice": "billing", "probabilities": {"billing": 0.5, "q": 0.5}},
+        {"choice": "billing", "probabilities": {"technical": 1.0}},
+        {
+            "choice": "billing",
+            "choices": ["billing", "zzz"],
+            "probabilities": {"billing": 1.0},
+        },
+    ],
+)
+def test_from_wire_rejects_a_choice_outside_the_options(
+    route: dict[str, object],
+) -> None:
+    payload = json.loads(CARD_RESPONSE)
+    payload["answers"]["route"] = route
+    with pytest.raises(DecisionBackendError, match="route"):
+        DecisionResponse.from_wire(payload, card_request())
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"choices": ["zzz"], "probabilities": {"a": 0.9}},
+        {"choices": ["a"], "probabilities": {"a": 0.9, "zzz": 0.1}},
+    ],
+)
+def test_from_wire_checks_multiple_choice_against_list_criteria(
+    answer: dict[str, object],
+) -> None:
+    request = DecisionRequest(
+        state="x",
+        questions={
+            "tags": ChoiceQuestion(instructions="t", criteria=["a", "b"], multiple=True)
+        },
+    )
+    with pytest.raises(DecisionBackendError, match="tags"):
+        DecisionResponse.from_wire({"answers": {"tags": answer}}, request)
+
+
+@pytest.mark.parametrize(
+    "severity",
+    [
+        {"score": 1, "probabilities": [0.5, 0.5]},
+        {"score": 1, "probabilities": [0.2, 0.7, 0.1], "legend": ["x"]},
+    ],
+)
+def test_from_wire_rejects_a_scale_of_another_size(
+    severity: dict[str, object],
+) -> None:
+    payload = json.loads(CARD_RESPONSE)
+    payload["answers"]["severity"] = severity
+    with pytest.raises(DecisionBackendError, match="severity"):
+        DecisionResponse.from_wire(payload, card_request())
+
+
+@pytest.mark.parametrize(
+    "shape,dtype",
+    [
+        (None, "float64"),
+        ((4,), "uint8"),
+        ((2, 2, 7), "uint8"),
+        ((2, 2, 2), "uint8"),
+        ((0, 0), "uint8"),
+        ((2, 2, 3), "float64"),
+    ],
+)
+def test_array_that_is_not_an_image_is_invalid_input(
+    shape: tuple[int, ...] | None, dtype: str
+) -> None:
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("PIL.Image")
+    source = numpy.float64(1.0) if shape is None else numpy.zeros(shape, dtype)
+    request = DecisionRequest(state="x", questions={}, media=[source])
+    with pytest.raises(InvalidInputError):
+        request.to_wire()
+
+
+@pytest.mark.parametrize("shape", [(2, 2), (2, 2, 1), (2, 2, 4)])
+def test_image_shaped_arrays_are_encoded(shape: tuple[int, ...]) -> None:
+    numpy = pytest.importorskip("numpy")
+    pytest.importorskip("PIL.Image")
+    source = numpy.zeros(shape, numpy.uint8)
+    request = DecisionRequest(state="x", questions={}, media=[source])
+    assert request.to_wire()["media"][0]["url"].startswith("data:image/png")
