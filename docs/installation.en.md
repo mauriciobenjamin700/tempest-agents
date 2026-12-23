@@ -69,6 +69,10 @@ only.)
 | `[audio]` | transcription (`SpeechToText`) | `faster-whisper`, `torch` |
 | `[cache]` | embedding and generation cache in Redis | `redis` |
 | `[chroma]` | `ChromaVectorStore` and `ChatMemory` | `chromadb` |
+| `[decision-http]` | a decision model behind a `/v1/systemone` server (`SystemOneHTTPDecisionModel`) | `httpx` (already in the base) |
+| `[decision-local]` | a Hugging Face decision model in this process, pinned to a commit (`TransformersDecisionModel`) | `transformers>=5.17.0`, `torch`, `huggingface-hub>=1.5.0`, `safetensors`, `accelerate` |
+| `[decision-tabular]` | a tabular model exported to ONNX (`TabularDecisionModel`, `write_decision_manifest`) | `ort-vision-sdk`, `onnx` |
+| `[decision-vision]` | a classifier and a detector as decision models (`VisionDecisionModel`, `DetectionDecisionModel`) | `ort-vision-sdk` |
 | `[diarization]` | who spoke when (`SpeakerDiarizer`) | `sherpa-onnx`, `sherpa-onnx-core`, `numpy` |
 | `[hosted]` | `AnthropicGenerator`, `OpenAICompatGenerator`, `hosted_generator` | `httpx` (already in the base) |
 | `[hub]` | download and list Hugging Face models | `huggingface-hub` |
@@ -86,14 +90,15 @@ only.)
 | `[tts-coqui]` | speech synthesis with Coqui XTTS | `coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six` |
 | `[vlm]` | vision models (`VisionTextGenerator`) | `pillow`, `torchvision`, `tempest-common[image]` |
 
-!!! tip "`[ollama]` and `[hosted]` bring nothing new today"
-    Both only declare `httpx`, which is already in the base. Declare them
+!!! tip "`[ollama]`, `[hosted]` and `[decision-http]` bring nothing new today"
+    All three only declare `httpx`, which is already in the base. Declare them
     anyway: if the client ever needs another package, it goes into the extra
     and your `pyproject.toml` stays right.
 
-!!! warning "`torch` only through three paths"
-    `[local]`, `[audio]` and `[tts-coqui]` bring `torch` (hundreds of MB).
-    An agent over Ollama or a hosted API needs none of them.
+!!! warning "`torch` only through four paths"
+    `[local]`, `[decision-local]`, `[audio]` and `[tts-coqui]` bring `torch`
+    (hundreds of MB). An agent over Ollama or a hosted API needs none of them,
+    and neither do the HTTP, tabular and vision decision models.
 
 ## Coming from `tempest-fastapi-sdk`
 

@@ -47,6 +47,7 @@ sem rede. Trocar por um modelo de verdade é trocar essa linha por um
 | --- | --- |
 | [`tempest_agents.agents`](agents.md) | `Agent`, ferramentas tipadas, memória, saída estruturada, delegação entre agentes |
 | [`tempest_agents.agents.testing`](testing.md) | `ScriptedBackend`, `FailingBackend` e asserts para testar agente sem modelo |
+| [`tempest_agents.decisions`](decisions.md) | modelos de decisão: perguntas tipadas, probabilidades de volta, política, avaliação e ferramenta de agente |
 | [`tempest_agents.genai`](providers.md) | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `AIChatPipeline`, embeddings, moderação, tokens |
 | [`tempest_agents.genai` nesta máquina](local-models.md) | `VisionTextGenerator`, `VisionLocator`, `OnnxEmbedder`, `ClassifierModerator`, `choose_threshold` |
 | [`tempest_agents.genai.rag`](rag.md) | `chunk_text`, `Retriever`, `HybridRetriever`, `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory` |

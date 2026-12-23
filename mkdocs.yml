@@ -69,6 +69,7 @@ plugins:
             - Installation: installation.md
             - Guide:
               - Agents: agents.md
+              - Decision models: decisions.md
               - Errors: errors.md
               - Local models: local-models.md
               - Providers: providers.md
@@ -76,11 +77,14 @@ plugins:
               - Testing agents: testing.md
             - Recipes:
               - Django: recipes/django.md
+              - Ticket triage: recipes/ticket-triage.md
+              - Visual inspection: recipes/visual-inspection.md
             - Coming from tempest-fastapi-sdk: from-sdk.md
             - Reference:
               - Index: reference.md
               - agents: reference/agents.md
               - agents.testing: reference/testing.md
+              - decisions: reference/decisions.md
               - errors: reference/errors.md
               - genai: reference/genai.md
               - genai.audio: reference/audio.md
@@ -120,17 +124,21 @@ nav:
   - Guia:
     - Agentes: agents.md
     - Erros: errors.md
+    - Modelos de decisão: decisions.md
     - Modelos locais: local-models.md
     - Provedores: providers.md
     - RAG: rag.md
     - Testando agentes: testing.md
   - Receitas:
     - Django: recipes/django.md
+    - Inspeção visual: recipes/visual-inspection.md
+    - Triagem de chamados: recipes/ticket-triage.md
   - Vindo do tempest-fastapi-sdk: from-sdk.md
   - Referência:
     - Índice: reference.md
     - agents: reference/agents.md
     - agents.testing: reference/testing.md
+    - decisions: reference/decisions.md
     - errors: reference/errors.md
     - genai: reference/genai.md
     - genai.audio: reference/audio.md

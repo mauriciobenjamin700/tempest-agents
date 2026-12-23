@@ -252,6 +252,8 @@ module = [
     "diffusers", "diffusers.*", "sherpa_onnx", "sherpa_onnx.*", "av", "av.*",
     "redis", "redis.*", "opentelemetry", "opentelemetry.*",
     "prometheus_client", "prometheus_client.*",
+    # Used only by the docs examples that train and export a tabular model.
+    "sklearn", "sklearn.*", "skl2onnx", "skl2onnx.*",
     # Not installed here on purpose: OllamaSpeech.speech_response imports it
     # inside the method, for FastAPI callers (the framework-free guard
     # proves the module imports without it).
