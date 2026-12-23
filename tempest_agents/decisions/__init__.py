@@ -23,6 +23,23 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.errors import (
         DecisionBackendError as DecisionBackendError,
     )
+    from tempest_agents.decisions.evaluation import CalibrationBin as CalibrationBin
+    from tempest_agents.decisions.evaluation import (
+        ClassificationEvaluation as ClassificationEvaluation,
+    )
+    from tempest_agents.decisions.evaluation import Evaluation as Evaluation
+    from tempest_agents.decisions.evaluation import EvaluationError as EvaluationError
+    from tempest_agents.decisions.evaluation import LabeledDecision as LabeledDecision
+    from tempest_agents.decisions.evaluation import (
+        MultiLabelEvaluation as MultiLabelEvaluation,
+    )
+    from tempest_agents.decisions.evaluation import (
+        RegressionEvaluation as RegressionEvaluation,
+    )
+    from tempest_agents.decisions.evaluation import ScoreEvaluation as ScoreEvaluation
+    from tempest_agents.decisions.evaluation import (
+        evaluate_decisions as evaluate_decisions,
+    )
     from tempest_agents.decisions.http import (
         SystemOneHTTPDecisionModel as SystemOneHTTPDecisionModel,
     )
@@ -77,6 +94,15 @@ if TYPE_CHECKING:
     )
 
 _LAZY_ATTRIBUTES: dict[str, str] = {
+    "CalibrationBin": "tempest_agents.decisions.evaluation",
+    "ClassificationEvaluation": "tempest_agents.decisions.evaluation",
+    "Evaluation": "tempest_agents.decisions.evaluation",
+    "EvaluationError": "tempest_agents.decisions.evaluation",
+    "LabeledDecision": "tempest_agents.decisions.evaluation",
+    "MultiLabelEvaluation": "tempest_agents.decisions.evaluation",
+    "RegressionEvaluation": "tempest_agents.decisions.evaluation",
+    "ScoreEvaluation": "tempest_agents.decisions.evaluation",
+    "evaluate_decisions": "tempest_agents.decisions.evaluation",
     "Answer": "tempest_agents.decisions.schemas",
     "ChoiceAnswer": "tempest_agents.decisions.schemas",
     "ChoiceQuestion": "tempest_agents.decisions.schemas",
@@ -151,8 +177,10 @@ def __dir__() -> list[str]:
 __all__: list[str] = [
     "MANIFEST_METADATA_KEY",
     "Answer",
+    "CalibrationBin",
     "ChoiceAnswer",
     "ChoiceQuestion",
+    "ClassificationEvaluation",
     "DecisionBackendError",
     "DecisionExplanation",
     "DecisionModel",
@@ -162,10 +190,14 @@ __all__: list[str] = [
     "DecisionUsage",
     "DetectionDecisionModel",
     "DetectionQuestion",
+    "Evaluation",
+    "EvaluationError",
     "FeatureEffect",
     "FeatureSpec",
     "JudgeCallable",
     "JudgeDecisionModel",
+    "LabeledDecision",
+    "MultiLabelEvaluation",
     "NoulAnswer",
     "NoulCriteria",
     "NoulQuestion",
@@ -173,7 +205,9 @@ __all__: list[str] = [
     "NumberQuestion",
     "Question",
     "QuestionPolicy",
+    "RegressionEvaluation",
     "ScoreAnswer",
+    "ScoreEvaluation",
     "ScoreQuestion",
     "SystemOneCallable",
     "SystemOneHTTPDecisionModel",
@@ -183,5 +217,6 @@ __all__: list[str] = [
     "Verdict",
     "VisionDecisionModel",
     "decision_model_sha256",
+    "evaluate_decisions",
     "write_decision_manifest",
 ]
