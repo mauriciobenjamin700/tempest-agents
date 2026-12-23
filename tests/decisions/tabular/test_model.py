@@ -22,6 +22,7 @@ from tempest_agents.decisions import (
     NumberQuestion,
     ScoreQuestion,
     TabularDecisionModel,
+    decision_model_sha256,
 )
 from tests.decisions.tabular.conftest import ExportedModel
 
@@ -150,8 +151,11 @@ async def test_embedded_and_sidecar_manifest_load(
     )
     sidecar = TabularDecisionModel.load(stock_classifier.copy_to(sidecar_dir))
     both_path = stock_classifier.copy_to(both_dir, sidecar=False)
+    pinned = stock_classifier.manifest.model_copy(
+        update={"model_sha256": decision_model_sha256(both_path)}
+    )
     (both_dir / "model.decision.json").write_text(
-        stock_classifier.manifest.model_dump_json(), encoding="utf-8"
+        pinned.model_dump_json(), encoding="utf-8"
     )
     both = TabularDecisionModel.load(both_path)
     explicit_path = stock_classifier.copy_to(explicit_dir)
@@ -161,14 +165,19 @@ async def test_embedded_and_sidecar_manifest_load(
     row = _features(stock_classifier.rows[0])
     answers = [await m.predict(row) for m in (embedded, sidecar, both, explicit)]
     assert all(answer == answers[0] for answer in answers)
-    assert embedded.manifest == sidecar.manifest == stock_classifier.manifest
+    assert sidecar.manifest == stock_classifier.manifest
+    assert embedded.manifest == stock_classifier.manifest.model_copy(
+        update={"model_sha256": None}
+    )
 
 
 def test_divergent_manifests_refused(
     stock_classifier: ExportedModel, tmp_path: Path
 ) -> None:
     path = stock_classifier.copy_to(tmp_path, sidecar=False)
-    other = stock_classifier.manifest.model_copy(update={"instructions": "other"})
+    other = stock_classifier.manifest.model_copy(
+        update={"instructions": "other", "model_sha256": decision_model_sha256(path)}
+    )
     (tmp_path / "model.decision.json").write_text(
         other.model_dump_json(), encoding="utf-8"
     )
@@ -221,16 +230,64 @@ def test_wrong_sha_refused_before_session(
     session.assert_not_called()
 
 
-def test_tampered_embedded_model_refused(
+def test_wrong_expected_sha_refused_before_session(
     stock_classifier: ExportedModel, tmp_path: Path
 ) -> None:
     path = stock_classifier.copy_to(tmp_path, sidecar=False)
+    with (
+        patch("ort_vision_sdk.OrtSession") as session,
+        pytest.raises(InvalidInputError) as info,
+    ):
+        TabularDecisionModel.load(path, expected_sha256="0" * 64)
+    assert info.value.code == "DECISION_MODEL_SHA256"
+    assert "expected_sha256" in str(info.value)
+    session.assert_not_called()
+
+
+def test_tampered_embedded_model_refused_by_the_pin(
+    stock_classifier: ExportedModel, tmp_path: Path
+) -> None:
+    path = stock_classifier.copy_to(tmp_path, sidecar=False)
+    pin = decision_model_sha256(path)
+    assert TabularDecisionModel.load(path, expected_sha256=pin) is not None
     data = bytearray(path.read_bytes())
-    data[40] ^= 0x01
+    data[-1] ^= 0x01
     path.write_bytes(bytes(data))
     with pytest.raises(InvalidInputError) as info:
+        TabularDecisionModel.load(path, expected_sha256=pin)
+    assert info.value.code == "DECISION_MODEL_SHA256"
+
+
+def test_embedded_digest_is_ignored(
+    stock_classifier: ExportedModel, tmp_path: Path
+) -> None:
+    import onnx
+
+    from tempest_agents.decisions import MANIFEST_METADATA_KEY
+
+    path = tmp_path / "model.onnx"
+    model = onnx.load(str(stock_classifier.path))
+    item = model.metadata_props.add()
+    item.key = MANIFEST_METADATA_KEY
+    item.value = stock_classifier.manifest.model_copy(
+        update={"model_sha256": "e" * 64}
+    ).model_dump_json()
+    path.write_bytes(model.SerializeToString())
+    loaded = TabularDecisionModel.load(path)
+    assert loaded.manifest.model_sha256 == "e" * 64
+
+
+def test_sidecar_without_digest_refused(
+    stock_classifier: ExportedModel, tmp_path: Path
+) -> None:
+    path = stock_classifier.copy_to(tmp_path)
+    unpinned = stock_classifier.manifest.model_copy(update={"model_sha256": None})
+    (tmp_path / "model.decision.json").write_text(
+        unpinned.model_dump_json(), encoding="utf-8"
+    )
+    with pytest.raises(InvalidInputError) as info:
         TabularDecisionModel.load(path)
-    assert info.value.code in {"DECISION_MODEL_SHA256", "DECISION_MODEL_FILE"}
+    assert info.value.code == "DECISION_MANIFEST"
 
 
 def test_manifest_that_does_not_fit_the_model_refused(

@@ -143,8 +143,9 @@ async def test_explanation_costs_one_batched_run(
     assert calls == [len(stock_classifier.manifest.features) + 1]
 
 
+@pytest.mark.parametrize("zipmap", [False, True])
 async def test_fixed_batch_of_one_runs_row_by_row(
-    stock_classifier: ExportedModel, tmp_path: Path
+    stock_classifier: ExportedModel, tmp_path: Path, zipmap: bool
 ) -> None:
     import warnings
 
@@ -159,7 +160,7 @@ async def test_fixed_batch_of_one_runs_row_by_row(
         onnx_model = to_onnx(
             estimator,
             initial_types=[("X", FloatTensorType([1, 3]))],
-            options={id(estimator): {"zipmap": False}},
+            options={id(estimator): {"zipmap": zipmap}},
         )
     path = tmp_path / "model.onnx"
     path.write_bytes(onnx_model.SerializeToString())
@@ -170,6 +171,8 @@ async def test_fixed_batch_of_one_runs_row_by_row(
         manifest.model_dump_json(), encoding="utf-8"
     )
     model = TabularDecisionModel.load(path)
+    output_types = [output.type for output in model._session.raw.get_outputs()]
+    assert ("seq(map(string,tensor(float)))" in output_types) is zipmap
     calls: list[int] = []
     original = model._session.run
 

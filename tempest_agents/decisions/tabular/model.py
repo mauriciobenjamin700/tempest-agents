@@ -33,10 +33,11 @@ from tempest_agents.decisions.tabular.explain import (
     typical_value_rows,
 )
 from tempest_agents.decisions.tabular.manifest import (
+    MANIFEST_METADATA_KEY,
     SIDECAR_SUFFIX,
     FeatureValue,
     TabularManifest,
-    scan_decision_model,
+    decision_model_sha256,
 )
 
 if TYPE_CHECKING:
@@ -332,13 +333,26 @@ class TabularDecisionModel:
         *,
         manifest_path: Path | None = None,
         providers: list[ProviderSpec] | None = None,
+        expected_sha256: str | None = None,
     ) -> Self:
         """Check and open an exported model.
 
-        The manifest comes from the ONNX file, from ``manifest_path``, or
-        from ``<name>.decision.json`` next to the model. The file's digest
-        (:func:`~tempest_agents.decisions.decision_model_sha256`) is
-        compared with ``model_sha256`` before ONNX Runtime reads the file.
+        Integrity: pass ``expected_sha256`` (the
+        :func:`~tempest_agents.decisions.decision_model_sha256` of the final
+        file, kept outside it, e.g. in configuration) — the recommended
+        check. A sidecar manifest's ``model_sha256`` is checked too. Both are
+        compared with the SHA-256 of the whole file, streamed, before ONNX
+        Runtime opens it; the ``model_sha256`` of an embedded manifest is
+        ignored. ONNX Runtime then reopens the file by path, so a file
+        swapped between the check and the open is not detected.
+
+        The manifest is the sidecar (``manifest_path``, or
+        ``<name>.decision.json`` next to the model when it exists) and/or
+        the one embedded in the ONNX metadata; when both exist they must be
+        equal, ``model_sha256`` aside.
+
+        Synchronous: hashing and opening the session block, so call it at
+        startup or through ``asyncio.to_thread``.
 
         Args:
             onnx_path (Path): The ``.onnx`` file.
@@ -346,6 +360,7 @@ class TabularDecisionModel:
                 the sidecar next to the model, when it exists.
             providers (list[ProviderSpec] | None): ONNX Runtime execution
                 providers; ``None`` lets ``ort_vision_sdk`` pick.
+            expected_sha256 (str | None): SHA-256 the whole file must have.
 
         Returns:
             Self: The loaded model.
@@ -353,9 +368,10 @@ class TabularDecisionModel:
         Raises:
             InvalidInputError: With code ``DECISION_MODEL_FILE`` when the
                 file is missing or not ONNX, ``DECISION_MANIFEST`` when there
-                is no manifest, it is invalid, the embedded and the file
-                manifests differ or it does not fit the model, and
-                ``DECISION_MODEL_SHA256`` when the digest does not match (or
+                is no manifest, it is invalid, a sidecar has no
+                ``model_sha256``, the embedded and the sidecar manifests
+                differ or it does not fit the model, and
+                ``DECISION_MODEL_SHA256`` when a digest does not match (or
                 the class registered for ``INVALID_INPUT``).
             ImportError: When ``ort_vision_sdk`` is not installed (extra
                 ``decision-tabular``).
@@ -369,36 +385,29 @@ class TabularDecisionModel:
                 f"model file not found: {onnx_path}",
                 code="DECISION_MODEL_FILE",
             )
-        scan = scan_decision_model(onnx_path)
-        if len(scan.values) > 1:
-            raise _manifest_error(f"{onnx_path} embeds more than one manifest")
-        embedded = (
-            _parse_manifest(scan.values[0], f"{onnx_path} metadata")
-            if scan.values
-            else None
-        )
         sidecar_path = manifest_path
         if sidecar_path is None:
             candidate = onnx_path.with_suffix(SIDECAR_SUFFIX)
             sidecar_path = candidate if candidate.exists() else None
         sidecar = _read_sidecar(sidecar_path) if sidecar_path is not None else None
-        if embedded is not None and sidecar is not None and embedded != sidecar:
+        if sidecar is not None and sidecar.model_sha256 is None:
             raise _manifest_error(
-                f"the manifest embedded in {onnx_path} and {sidecar_path} differ"
+                f"the manifest {sidecar_path} has no model_sha256; a sidecar "
+                "manifest must pin the model file"
             )
-        manifest = embedded or sidecar
-        if manifest is None:
-            raise _manifest_error(
-                f"no manifest: {onnx_path} embeds none and "
-                f"{onnx_path.with_suffix(SIDECAR_SUFFIX)} does not exist"
-            )
-        if scan.sha256 != manifest.model_sha256:
-            raise make_error(
-                ErrorKindEnum.INVALID_INPUT,
-                f"{onnx_path} has SHA-256 {scan.sha256}; the manifest expects "
-                f"{manifest.model_sha256}",
-                code="DECISION_MODEL_SHA256",
-            )
+        pins = [
+            ("expected_sha256", expected_sha256),
+            ("the manifest's model_sha256", sidecar.model_sha256 if sidecar else None),
+        ]
+        if any(pin is not None for _, pin in pins):
+            actual = decision_model_sha256(onnx_path)
+            for source, pin in pins:
+                if pin is not None and pin.lower() != actual:
+                    raise make_error(
+                        ErrorKindEnum.INVALID_INPUT,
+                        f"{onnx_path} has SHA-256 {actual}; {source} is {pin}",
+                        code="DECISION_MODEL_SHA256",
+                    )
         try:
             session = OrtSession(onnx_path, providers=providers)
         except ModelLoadError as exc:
@@ -407,6 +416,25 @@ class TabularDecisionModel:
                 f"ONNX Runtime cannot load {onnx_path}: {exc}",
                 code="DECISION_MODEL_FILE",
             ) from exc
+        text = session.metadata.get(MANIFEST_METADATA_KEY)
+        embedded = (
+            _parse_manifest(text, f"{onnx_path} metadata") if text is not None else None
+        )
+        if (
+            embedded is not None
+            and sidecar is not None
+            and embedded.model_copy(update={"model_sha256": None})
+            != sidecar.model_copy(update={"model_sha256": None})
+        ):
+            raise _manifest_error(
+                f"the manifest embedded in {onnx_path} and {sidecar_path} differ"
+            )
+        manifest = sidecar or embedded
+        if manifest is None:
+            raise _manifest_error(
+                f"no manifest: {onnx_path} embeds none and "
+                f"{onnx_path.with_suffix(SIDECAR_SUFFIX)} does not exist"
+            )
         return cls(session, manifest)
 
     async def decide(self, request: DecisionRequest, /) -> DecisionResponse:

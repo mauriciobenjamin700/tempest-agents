@@ -127,15 +127,7 @@ def test_sha_of_a_plain_file_is_its_sha256(stock_classifier: ExportedModel) -> N
     assert decision_model_sha256(stock_classifier.path) == expected
 
 
-def test_embedding_keeps_the_model_digest(
-    stock_classifier: ExportedModel, tmp_path: Path
-) -> None:
-    path = stock_classifier.copy_to(tmp_path, sidecar=False)
-    assert path.read_bytes() != stock_classifier.path.read_bytes()
-    assert decision_model_sha256(path) == stock_classifier.manifest.model_sha256
-
-
-def test_embedded_manifest_is_onnx_metadata(
+def test_embedded_manifest_is_onnx_metadata_without_digest(
     stock_classifier: ExportedModel, tmp_path: Path
 ) -> None:
     import onnx
@@ -143,7 +135,8 @@ def test_embedded_manifest_is_onnx_metadata(
     path = stock_classifier.copy_to(tmp_path, sidecar=False)
     props = {p.key: p.value for p in onnx.load(str(path)).metadata_props}
     stored = TabularManifest.model_validate_json(props[MANIFEST_METADATA_KEY])
-    assert stored == stock_classifier.manifest
+    assert stored.model_sha256 is None
+    assert stored == stock_classifier.manifest.model_copy(update={"model_sha256": None})
 
 
 def test_rewriting_replaces_the_embedded_manifest(
@@ -158,25 +151,27 @@ def test_rewriting_replaces_the_embedded_manifest(
         p for p in onnx.load(str(path)).metadata_props if p.key == MANIFEST_METADATA_KEY
     ]
     assert len(entries) == 1
-    assert TabularManifest.model_validate_json(entries[0].value) == changed
-    assert decision_model_sha256(path) == changed.model_sha256
+    stored = TabularManifest.model_validate_json(entries[0].value)
+    assert stored == changed.model_copy(update={"model_sha256": None})
 
 
-def test_writing_a_manifest_for_another_file_is_refused(
+def test_writing_into_a_non_onnx_file_is_refused(
     stock_classifier: ExportedModel, tmp_path: Path
 ) -> None:
-    path = stock_classifier.copy_to(tmp_path, sidecar=False)
-    wrong = stock_classifier.manifest.model_copy(update={"model_sha256": "1" * 64})
-    before = path.read_bytes()
-    with pytest.raises(InvalidInputError) as info:
-        write_decision_manifest(path, wrong)
-    assert info.value.code == "DECISION_MODEL_SHA256"
-    assert path.read_bytes() == before
-
-
-def test_not_an_onnx_file_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "model.onnx"
     path.write_bytes(b"\xff\xff\xff")
     with pytest.raises(InvalidInputError) as info:
-        decision_model_sha256(path)
+        write_decision_manifest(path, stock_classifier.manifest)
     assert info.value.code == "DECISION_MODEL_FILE"
+    assert path.read_bytes() == b"\xff\xff\xff"
+
+
+def test_digest_of_a_missing_file_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(InvalidInputError) as info:
+        decision_model_sha256(tmp_path / "absent.onnx")
+    assert info.value.code == "DECISION_MODEL_FILE"
+
+
+def test_manifest_digest_is_optional() -> None:
+    manifest = TabularManifest.model_validate(_manifest(model_sha256=None))
+    assert manifest.model_sha256 is None

@@ -17,6 +17,7 @@ read too, at the cost of building one dictionary per row.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import os
 import re
@@ -31,12 +32,6 @@ from tempest_common.errors import ErrorKindEnum, make_error
 from tempest_common.schemas import BaseSchema
 
 from tempest_agents.decisions.schemas import ChoiceQuestion, NumberQuestion
-from tempest_agents.decisions.tabular._protobuf import (
-    ProtobufFormatError,
-    ScanResult,
-    copy_without_spans,
-    scan_model,
-)
 
 MANIFEST_METADATA_KEY: str = "tempest.decision.manifest"
 """``metadata_props`` key that holds the embedded manifest JSON."""
@@ -275,8 +270,12 @@ class TabularManifest(BaseSchema):
         outputs (dict[str, str]): Output names by role (``label``,
             ``probabilities``, ``value``) when they are not the ``skl2onnx``
             defaults.
-        model_sha256 (str): SHA-256 of the exported model, without the
-            embedded manifest (:func:`decision_model_sha256`).
+        model_sha256 (str | None): SHA-256 of the ``.onnx`` file
+            (:func:`decision_model_sha256`), checked before the model is
+            opened. Required in a sidecar manifest. Ignored, and cleared by
+            :func:`write_decision_manifest`, in an embedded one: a digest
+            stored inside the file it hashes cannot detect tampering, since
+            whoever edits the model rewrites the manifest too.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -290,23 +289,23 @@ class TabularManifest(BaseSchema):
     unit: str | None = None
     input_layout: Literal["matrix", "columns"]
     outputs: dict[str, str] = Field(default_factory=dict)
-    model_sha256: str
+    model_sha256: str | None = None
 
     @field_validator("model_sha256")
     @classmethod
-    def _check_sha(cls, value: str) -> str:
+    def _check_sha(cls, value: str | None) -> str | None:
         """Refuse a digest that is not 64 lowercase hex characters.
 
         Args:
-            value (str): The digest.
+            value (str | None): The digest, or ``None``.
 
         Returns:
-            str: The same digest.
+            str | None: The same digest.
 
         Raises:
             ValueError: When it is malformed.
         """
-        if not _SHA256_PATTERN.match(value):
+        if value is not None and not _SHA256_PATTERN.match(value):
             raise ValueError("model_sha256 must be 64 lowercase hex characters")
         return value
 
@@ -423,42 +422,15 @@ class TabularManifest(BaseSchema):
         return row
 
 
-def scan_decision_model(onnx_path: Path) -> ScanResult:
-    """Scan a model file, turning read and format errors into input errors.
-
-    Args:
-        onnx_path (Path): The ``.onnx`` file.
-
-    Returns:
-        ScanResult: Digest and embedded manifest entries.
-
-    Raises:
-        InvalidInputError: With code ``DECISION_MODEL_FILE`` when the file
-            cannot be read or is not a protobuf message (or the class
-            registered for ``INVALID_INPUT``).
-    """
-    try:
-        return scan_model(onnx_path, MANIFEST_METADATA_KEY)
-    except OSError as exc:
-        raise make_error(
-            ErrorKindEnum.INVALID_INPUT,
-            f"cannot read the model file {onnx_path}: {exc.strerror or exc}",
-            code="DECISION_MODEL_FILE",
-        ) from exc
-    except ProtobufFormatError as exc:
-        raise make_error(
-            ErrorKindEnum.INVALID_INPUT,
-            f"{onnx_path} is not an ONNX file: {exc}",
-            code="DECISION_MODEL_FILE",
-        ) from exc
+_CHUNK_SIZE: int = 1 << 20
 
 
 def decision_model_sha256(onnx_path: Path) -> str:
-    """Compute the digest :attr:`TabularManifest.model_sha256` must hold.
+    """Compute the SHA-256 of a model file, streamed in chunks.
 
-    It is the SHA-256 of the file without the embedded manifest entry, so it
-    is the same before and after :func:`write_decision_manifest`, and equal
-    to ``sha256sum`` of a file that has none.
+    This is the value a sidecar manifest's ``model_sha256`` and the
+    ``expected_sha256`` of :meth:`TabularDecisionModel.load` hold: the
+    digest of the whole file, equal to ``sha256sum``.
 
     Args:
         onnx_path (Path): The ``.onnx`` file.
@@ -468,53 +440,69 @@ def decision_model_sha256(onnx_path: Path) -> str:
 
     Raises:
         InvalidInputError: With code ``DECISION_MODEL_FILE`` when the file
-            cannot be read or is not an ONNX file (or the class registered
-            for ``INVALID_INPUT``).
+            cannot be read (or the class registered for ``INVALID_INPUT``).
     """
-    return scan_decision_model(onnx_path).sha256
+    digest = hashlib.sha256()
+    try:
+        with Path(onnx_path).open("rb") as stream:
+            while chunk := stream.read(_CHUNK_SIZE):
+                digest.update(chunk)
+    except OSError as exc:
+        raise make_error(
+            ErrorKindEnum.INVALID_INPUT,
+            f"cannot read the model file {onnx_path}: {exc.strerror or exc}",
+            code="DECISION_MODEL_FILE",
+        ) from exc
+    return digest.hexdigest()
 
 
 def write_decision_manifest(onnx_path: Path, manifest: TabularManifest) -> None:
     """Embed the manifest in the ONNX file, replacing a previous one.
 
-    The entry is appended as a ``metadata_props`` item under
-    :data:`MANIFEST_METADATA_KEY`; the rest of the file is kept byte for
-    byte, so :func:`decision_model_sha256` does not change. The file is
-    replaced atomically.
+    The manifest is stored as the ``metadata_props`` entry
+    :data:`MANIFEST_METADATA_KEY` with ``model_sha256`` cleared: a digest
+    kept inside the file it describes cannot detect a change to that file.
+    Pin the digest of the final file with ``expected_sha256`` at load
+    instead. The file is replaced atomically and keeps its permissions.
 
     Args:
         onnx_path (Path): The exported ``.onnx`` file.
         manifest (TabularManifest): The manifest to embed.
 
     Raises:
-        InvalidInputError: With code ``DECISION_MODEL_SHA256`` when
-            ``manifest.model_sha256`` is not the digest of this file, or
-            ``DECISION_MODEL_FILE`` when it is not an ONNX file (or the class
-            registered for ``INVALID_INPUT``). The file is left untouched.
+        InvalidInputError: With code ``DECISION_MODEL_FILE`` when the file
+            cannot be read or is not an ONNX model (or the class registered
+            for ``INVALID_INPUT``). The file is left untouched.
         ImportError: When ``onnx`` is not installed (extra
             ``decision-tabular``).
     """
     import onnx
 
-    scan = scan_decision_model(onnx_path)
-    if scan.sha256 != manifest.model_sha256:
+    onnx_path = Path(onnx_path)
+    try:
+        model = onnx.load(str(onnx_path), load_external_data=False)
+    except ImportError:
+        raise
+    except Exception as exc:
         raise make_error(
             ErrorKindEnum.INVALID_INPUT,
-            f"model_sha256 {manifest.model_sha256} is not the digest of "
-            f"{onnx_path} ({scan.sha256})",
-            code="DECISION_MODEL_SHA256",
-        )
-    entry = onnx.ModelProto()
-    item = entry.metadata_props.add()
+            f"{onnx_path} is not an ONNX model: {exc}",
+            code="DECISION_MODEL_FILE",
+        ) from exc
+    kept = [
+        entry for entry in model.metadata_props if entry.key != MANIFEST_METADATA_KEY
+    ]
+    del model.metadata_props[:]
+    model.metadata_props.extend(kept)
+    item = model.metadata_props.add()
     item.key = MANIFEST_METADATA_KEY
-    item.value = manifest.model_dump_json()
+    item.value = manifest.model_copy(update={"model_sha256": None}).model_dump_json()
     handle, temporary = tempfile.mkstemp(
         prefix=f".{onnx_path.name}.", dir=onnx_path.parent
     )
     try:
         with os.fdopen(handle, "wb") as target:
-            copy_without_spans(onnx_path, target, scan.spans)
-            target.write(entry.SerializeToString())
+            target.write(model.SerializeToString())
         os.chmod(temporary, stat.S_IMODE(onnx_path.stat().st_mode))
         os.replace(temporary, onnx_path)
     except BaseException:
@@ -532,6 +520,5 @@ __all__: list[str] = [
     "FeatureValueError",
     "TabularManifest",
     "decision_model_sha256",
-    "scan_decision_model",
     "write_decision_manifest",
 ]
