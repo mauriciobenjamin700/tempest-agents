@@ -1,6 +1,6 @@
 """Guard: every lazy ``__init__`` resolves the names it promises, lazily.
 
-``genai``, ``genai.audio`` and ``agents`` keep a ``_LAZY_ATTRIBUTES`` map
+``genai``, ``genai.audio``, ``agents`` and ``decisions`` keep a ``_LAZY_ATTRIBUTES`` map
 and load a name's submodule on first access (``tempest_agents._lazy``), the
 shape ``tempest-fastapi-sdk`` adopted in #1099. Two things drift silently:
 a name added to ``__all__`` and not to the map (``AttributeError`` at the
@@ -23,6 +23,8 @@ import pytest
 
 LAZY_PACKAGES: tuple[str, ...] = (
     "tempest_agents.agents",
+    "tempest_agents.decisions",
+    "tempest_agents.decisions.tabular",
     "tempest_agents.genai",
     "tempest_agents.genai.audio",
 )

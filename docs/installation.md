@@ -67,6 +67,10 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | `[audio]` | transcrição (`SpeechToText`) | `faster-whisper`, `torch` |
 | `[cache]` | cache de embedding e de geração no Redis | `redis` |
 | `[chroma]` | `ChromaVectorStore` e `ChatMemory` | `chromadb` |
+| `[decision-http]` | modelo de decisão atrás de um servidor `/v1/systemone` (`SystemOneHTTPDecisionModel`) | `httpx` (já na base) |
+| `[decision-local]` | modelo de decisão do Hugging Face neste processo, com commit fixado (`TransformersDecisionModel`) | `transformers>=5.17.0`, `torch`, `huggingface-hub>=1.5.0`, `safetensors`, `accelerate` |
+| `[decision-tabular]` | modelo tabular exportado para ONNX (`TabularDecisionModel`, `write_decision_manifest`) | `ort-vision-sdk`, `onnx` |
+| `[decision-vision]` | classificador e detector como modelo de decisão (`VisionDecisionModel`, `DetectionDecisionModel`) | `ort-vision-sdk` |
 | `[diarization]` | quem falou quando (`SpeakerDiarizer`) | `sherpa-onnx`, `sherpa-onnx-core`, `numpy` |
 | `[hosted]` | `AnthropicGenerator`, `OpenAICompatGenerator`, `hosted_generator` | `httpx` (já na base) |
 | `[hub]` | baixar e listar modelos do Hugging Face | `huggingface-hub` |
@@ -84,15 +88,16 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | `[tts-coqui]` | síntese de voz com Coqui XTTS | `coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six` |
 | `[vlm]` | modelos de visão (`VisionTextGenerator`) | `pillow`, `torchvision`, `tempest-common[image]` |
 
-!!! tip "`[ollama]` e `[hosted]` não trazem nada novo hoje"
-    Os dois só declaram `httpx`, que já está na base. Declare-os mesmo
+!!! tip "`[ollama]`, `[hosted]` e `[decision-http]` não trazem nada novo hoje"
+    Os três só declaram `httpx`, que já está na base. Declare-os mesmo
     assim: se um dia o cliente precisar de outro pacote, ele entra no extra e
     o seu `pyproject.toml` continua certo.
 
-!!! warning "`torch` só por três caminhos"
-    `[local]`, `[audio]` e `[tts-coqui]` trazem `torch` (centenas de MB).
-    Um agente sobre Ollama ou sobre uma API hospedada não precisa de nenhum
-    deles.
+!!! warning "`torch` só por quatro caminhos"
+    `[local]`, `[decision-local]`, `[audio]` e `[tts-coqui]` trazem `torch`
+    (centenas de MB). Um agente sobre Ollama ou sobre uma API hospedada não
+    precisa de nenhum deles, e os modelos de decisão por HTTP, tabular e de
+    visão também não.
 
 ## Vindo do `tempest-fastapi-sdk`
 

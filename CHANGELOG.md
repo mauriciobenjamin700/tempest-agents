@@ -6,6 +6,49 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Adicionado
+
+- `tempest_agents.decisions`: modelos de decisão — um estado e perguntas
+  nomeadas entram, números saem. Quatro tipos de pergunta (`ChoiceQuestion`,
+  `NoulQuestion`, `ScoreQuestion`, `NumberQuestion`) com as respostas tipadas
+  correspondentes, no JSON `system-one` dos cartões de modelo de decisão.
+  `DecisionResponse.from_wire` confere cada resposta contra a pergunta e
+  levanta `DecisionBackendError` com o nome dela (resposta faltando,
+  probabilidade fora de `[0, 1]`, soma diferente de 1, opção desconhecida). O
+  formato de score dos modelos Decision 2.0 (nível esperado em `score`,
+  probabilidades num objeto `"0".."K-1"`) é lido: `ScoreAnswer.expected`
+  guarda o nível esperado e `score` vira o nível mais provável.
+- Backends, todos sob o contrato `DecisionModel`:
+  `SystemOneHTTPDecisionModel` (servidor `/v1/systemone`, extra
+  `[decision-http]`), `JudgeDecisionModel` (judge já carregado, sem extra),
+  `TransformersDecisionModel.from_pretrained` (modelo do Hub com commit de 40
+  hex obrigatório, `trust_remote_code` só com `auto_map` do mesmo
+  repositório, recusa de pesos pickle pela lista de arquivos, commit servido
+  conferido; extra `[decision-local]`, `transformers>=5.17.0`),
+  `TabularDecisionModel` (ONNX exportado de scikit-learn/boosting, com
+  `TabularManifest`, `write_decision_manifest`, `decision_model_sha256` e
+  integridade por `expected_sha256`; extra `[decision-tabular]`) e
+  `VisionDecisionModel`/`DetectionDecisionModel` (classificador e detector do
+  `ort-vision-sdk`; extra `[decision-vision]`).
+- `DecisionPolicy`/`QuestionPolicy`/`Verdict`: limiar por opção, `flag_at`,
+  margem de revisão, faixa de dúvida do sim/não e limites de número; o que a
+  política não consegue julgar (empate, opção faltando, número sem intervalo
+  com `max_interval_width`, `choice`/`score` que não é o mais provável) vai
+  para revisão. `DecisionPolicy.check` recusa regra para pergunta, opção ou
+  nível inexistente.
+- `evaluate_decisions` com `ClassificationEvaluation`, `ScoreEvaluation`,
+  `MultiLabelEvaluation` e `RegressionEvaluation` (acurácia, confusão,
+  precisão/revocação, calibração e ECE, erro de nível, MAE/RMSE, cobertura de
+  intervalo). Só `DecisionBackendError` e `TempestError` contam como erro do
+  exemplo; outra exceção propaga.
+- `decision_tool` (modelo de decisão como ferramenta de agente, com as
+  perguntas fixas e o texto de `DecisionBackendError` escondido do LLM; visão
+  pelo nome de um artefato de imagem) e `explain_decision`/
+  `build_explanation_prompt` (explicação por um LLM a partir só dos números,
+  num bloco de dados delimitado).
+- Página "Modelos de decisão" e as receitas "Triagem de chamados" e "Inspeção
+  visual" na documentação, com a referência de `tempest_agents.decisions`.
+
 ## [0.3.0] — 2026-12-22
 
 ### Segurança

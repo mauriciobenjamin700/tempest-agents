@@ -77,6 +77,23 @@ diarization = [
 ]
 ollama = ["httpx>=0.28.1"]
 hosted = ["httpx>=0.28.1"]
+decision-http = ["httpx>=0.28.1"]
+# transformers>=5.17 is what vllm-sr/Decision-2.0-Kai-0.6B asks on its card;
+# transformers 5.17 itself requires huggingface-hub>=1.5.0. accelerate (floor
+# of [local]) because the loader always passes device_map, which transformers
+# refuses without it.
+decision-local = [
+    "transformers>=5.17.0",
+    "torch>=2.14.0",
+    "huggingface-hub>=1.5.0",
+    "safetensors>=0.8.0",
+    "accelerate>=1.14.0",
+]
+decision-tabular = [
+    "ort-vision-sdk>=0.13.0",
+    "onnx>=1.24.0",
+]
+decision-vision = ["ort-vision-sdk>=0.13.0"]
 chroma = ["chromadb>=1.5.9"]
 structured = ["lm-format-enforcer>=0.11.3"]
 onnx = [
@@ -132,7 +149,9 @@ dev = [
     "fakeredis>=2.37.1",
     "mypy>=2.3.1",
     "nvidia-ml-py>=13.610.43",
+    "onnx>=1.24.0",
     "onnxruntime>=1.29.0",
+    "ort-vision-sdk>=0.13.0",
     "opentelemetry-sdk>=1.44.0",
     "pillow>=13.0.0",
     "prometheus-client>=0.26.0",
@@ -140,8 +159,10 @@ dev = [
     "pymupdf>=1.28.2",
     "rank-bm25>=0.2.2",
     "redis>=8.1.0",
+    "scikit-learn>=1.10.0",
     "sherpa-onnx>=1.13.7",
     "sherpa-onnx-core",
+    "skl2onnx>=1.21.0",
     "tempest-common[image]>=0.3.0",
     "tokenizers>=0.22.2",
     "trafilatura>=2.2.0",
@@ -231,6 +252,8 @@ module = [
     "diffusers", "diffusers.*", "sherpa_onnx", "sherpa_onnx.*", "av", "av.*",
     "redis", "redis.*", "opentelemetry", "opentelemetry.*",
     "prometheus_client", "prometheus_client.*",
+    # Used only by the docs examples that train and export a tabular model.
+    "sklearn", "sklearn.*", "skl2onnx", "skl2onnx.*",
     # Not installed here on purpose: OllamaSpeech.speech_response imports it
     # inside the method, for FastAPI callers (the framework-free guard
     # proves the module imports without it).
@@ -261,12 +284,13 @@ addopts = [
     "-n",
     "auto",
     "-m",
-    "not model and not gpu and not network",
+    "not model and not gpu and not network and not real_model",
 ]
 markers = [
     "model: needs real model weights; opt-in, downloads on first run",
     "gpu: needs CUDA; skipped without a GPU",
     "network: reaches a real third-party endpoint over the internet; opt-in",
+    "real_model: downloads and runs a pinned decision model from the Hub; opt-in",
 ]
 timeout = 300
 timeout_method = "thread"
