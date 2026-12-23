@@ -1,0 +1,120 @@
+"""Decision models: typed questions in, probabilities out.
+
+One contract, :class:`DecisionModel`, over every kind of model that decides
+instead of writing: it reads a state, answers named questions and returns
+numbers a program can put a threshold on. Requests and responses follow the
+``system-one`` JSON shared by the decision model cards on Hugging Face.
+
+Submodule import: ``from tempest_agents.decisions import DecisionRequest``.
+Imports with no optional extra.
+
+Names load on first access (PEP 562) through :func:`__getattr__`, so
+importing this package does not import every submodule it re-exports.
+Type checkers read the names from the ``TYPE_CHECKING`` block.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from tempest_agents._lazy import load_lazy_attribute
+
+if TYPE_CHECKING:
+    from tempest_agents.decisions.errors import (
+        DecisionBackendError as DecisionBackendError,
+    )
+    from tempest_agents.decisions.protocols import DecisionModel as DecisionModel
+    from tempest_agents.decisions.schemas import Answer as Answer
+    from tempest_agents.decisions.schemas import ChoiceAnswer as ChoiceAnswer
+    from tempest_agents.decisions.schemas import ChoiceQuestion as ChoiceQuestion
+    from tempest_agents.decisions.schemas import (
+        DecisionExplanation as DecisionExplanation,
+    )
+    from tempest_agents.decisions.schemas import DecisionRequest as DecisionRequest
+    from tempest_agents.decisions.schemas import DecisionResponse as DecisionResponse
+    from tempest_agents.decisions.schemas import DecisionUsage as DecisionUsage
+    from tempest_agents.decisions.schemas import FeatureEffect as FeatureEffect
+    from tempest_agents.decisions.schemas import NoulAnswer as NoulAnswer
+    from tempest_agents.decisions.schemas import NoulCriteria as NoulCriteria
+    from tempest_agents.decisions.schemas import NoulQuestion as NoulQuestion
+    from tempest_agents.decisions.schemas import NumberAnswer as NumberAnswer
+    from tempest_agents.decisions.schemas import NumberQuestion as NumberQuestion
+    from tempest_agents.decisions.schemas import Question as Question
+    from tempest_agents.decisions.schemas import ScoreAnswer as ScoreAnswer
+    from tempest_agents.decisions.schemas import ScoreQuestion as ScoreQuestion
+
+_LAZY_ATTRIBUTES: dict[str, str] = {
+    "Answer": "tempest_agents.decisions.schemas",
+    "ChoiceAnswer": "tempest_agents.decisions.schemas",
+    "ChoiceQuestion": "tempest_agents.decisions.schemas",
+    "DecisionBackendError": "tempest_agents.decisions.errors",
+    "DecisionExplanation": "tempest_agents.decisions.schemas",
+    "DecisionModel": "tempest_agents.decisions.protocols",
+    "DecisionRequest": "tempest_agents.decisions.schemas",
+    "DecisionResponse": "tempest_agents.decisions.schemas",
+    "DecisionUsage": "tempest_agents.decisions.schemas",
+    "FeatureEffect": "tempest_agents.decisions.schemas",
+    "NoulAnswer": "tempest_agents.decisions.schemas",
+    "NoulCriteria": "tempest_agents.decisions.schemas",
+    "NoulQuestion": "tempest_agents.decisions.schemas",
+    "NumberAnswer": "tempest_agents.decisions.schemas",
+    "NumberQuestion": "tempest_agents.decisions.schemas",
+    "Question": "tempest_agents.decisions.schemas",
+    "ScoreAnswer": "tempest_agents.decisions.schemas",
+    "ScoreQuestion": "tempest_agents.decisions.schemas",
+}
+"""Exported name → submodule that defines it, for :func:`__getattr__`."""
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Import an exported name on first access and cache it.
+
+        Defined only when not type checking: a module-level ``__getattr__``
+        makes a checker type **every** unknown attribute as ``Any``, so a
+        misspelled name would stop being an error in the consumer's code.
+        Checkers read the names from the ``TYPE_CHECKING`` block instead.
+
+        Args:
+            name (str): The attribute being looked up.
+
+        Returns:
+            Any: The object the defining submodule exports under ``name``,
+            or the submodule itself.
+
+        Raises:
+            AttributeError: When ``name`` is neither exported nor a
+                submodule.
+        """
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
+
+
+def __dir__() -> list[str]:
+    """List the exported names, loaded or not.
+
+    Returns:
+        list[str]: :data:`__all__` plus the module's own globals.
+    """
+    return sorted({*globals(), *__all__})
+
+
+__all__: list[str] = [
+    "Answer",
+    "ChoiceAnswer",
+    "ChoiceQuestion",
+    "DecisionBackendError",
+    "DecisionExplanation",
+    "DecisionModel",
+    "DecisionRequest",
+    "DecisionResponse",
+    "DecisionUsage",
+    "FeatureEffect",
+    "NoulAnswer",
+    "NoulCriteria",
+    "NoulQuestion",
+    "NumberAnswer",
+    "NumberQuestion",
+    "Question",
+    "ScoreAnswer",
+    "ScoreQuestion",
+]
