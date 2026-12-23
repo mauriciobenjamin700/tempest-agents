@@ -164,11 +164,40 @@ Question = Annotated[
 """Any question, discriminated by ``type``."""
 
 
-def _encode_png(source: ImageSource) -> bytes:
-    """Encode a Pillow image or a NumPy array as PNG.
+def _check_array_shape(source: ImageSource) -> ImageSource:
+    """Refuse an array that is not shaped like an image.
 
     An array has to be ``(height, width)`` or ``(height, width, channels)``
-    with one, three or four channels.
+    with one, three or four channels. Pillow images pass through.
+
+    Args:
+        source (ImageSource): A ``PIL.Image`` or an ``ndarray``.
+
+    Returns:
+        ImageSource: The source, with a single-channel axis dropped.
+
+    Raises:
+        InvalidInputError: When the array is not shaped like an image (or
+            the class registered for ``INVALID_INPUT``).
+    """
+    shape: tuple[int, ...] | None = getattr(source, "shape", None)
+    if shape is None:
+        return source
+    if not (len(shape) == 2 or (len(shape) == 3 and shape[2] in (1, 3, 4))):
+        raise make_error(
+            ErrorKindEnum.INVALID_INPUT,
+            f"an array of shape {shape} is not an image",
+            code="DECISION_MEDIA",
+        )
+    if len(shape) == 3 and shape[2] == 1:
+        import numpy
+
+        return numpy.asarray(source)[:, :, 0]
+    return source
+
+
+def _encode_png(source: ImageSource) -> bytes:
+    """Encode a Pillow image or a NumPy array as PNG.
 
     Args:
         source (ImageSource): A ``PIL.Image`` or an ``ndarray``.
@@ -177,27 +206,16 @@ def _encode_png(source: ImageSource) -> bytes:
         bytes: The PNG file.
 
     Raises:
-        InvalidInputError: When the array is not shaped like an image or
-            Pillow cannot convert it (or the class registered for
-            ``INVALID_INPUT``).
+        InvalidInputError: When the array is not shaped like an image (see
+            :func:`_check_array_shape`) or Pillow cannot convert it (or the
+            class registered for ``INVALID_INPUT``).
         ImportError: When Pillow is not installed.
     """
     from PIL import Image
 
     from tempest_agents.genai._images import load_upright_rgb
 
-    shape: tuple[int, ...] | None = getattr(source, "shape", None)
-    if shape is not None:
-        if not (len(shape) == 2 or (len(shape) == 3 and shape[2] in (1, 3, 4))):
-            raise make_error(
-                ErrorKindEnum.INVALID_INPUT,
-                f"an array of shape {shape} is not an image",
-                code="DECISION_MEDIA",
-            )
-        if len(shape) == 3 and shape[2] == 1:
-            import numpy
-
-            source = numpy.asarray(source)[:, :, 0]
+    source = _check_array_shape(source)
     buffer = io.BytesIO()
     try:
         load_upright_rgb(source, Image).save(buffer, format="PNG")

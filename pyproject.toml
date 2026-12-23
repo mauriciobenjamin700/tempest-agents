@@ -82,6 +82,7 @@ decision-tabular = [
     "ort-vision-sdk>=0.13.0",
     "onnx>=1.24.0",
 ]
+decision-vision = ["ort-vision-sdk>=0.13.0"]
 chroma = ["chromadb>=1.5.9"]
 structured = ["lm-format-enforcer>=0.11.3"]
 onnx = [

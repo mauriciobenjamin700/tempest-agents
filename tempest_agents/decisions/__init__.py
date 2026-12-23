@@ -65,6 +65,13 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.tabular.model import (
         TabularDecisionModel as TabularDecisionModel,
     )
+    from tempest_agents.decisions.vision import (
+        DetectionDecisionModel as DetectionDecisionModel,
+    )
+    from tempest_agents.decisions.vision import DetectionQuestion as DetectionQuestion
+    from tempest_agents.decisions.vision import (
+        VisionDecisionModel as VisionDecisionModel,
+    )
 
 _LAZY_ATTRIBUTES: dict[str, str] = {
     "Answer": "tempest_agents.decisions.schemas",
@@ -76,6 +83,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "DecisionRequest": "tempest_agents.decisions.schemas",
     "DecisionResponse": "tempest_agents.decisions.schemas",
     "DecisionUsage": "tempest_agents.decisions.schemas",
+    "DetectionDecisionModel": "tempest_agents.decisions.vision",
+    "DetectionQuestion": "tempest_agents.decisions.vision",
     "FeatureEffect": "tempest_agents.decisions.schemas",
     "JudgeCallable": "tempest_agents.decisions.judge",
     "JudgeDecisionModel": "tempest_agents.decisions.judge",
@@ -94,6 +103,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MANIFEST_METADATA_KEY": "tempest_agents.decisions.tabular.manifest",
     "TabularDecisionModel": "tempest_agents.decisions.tabular.model",
     "TabularManifest": "tempest_agents.decisions.tabular.manifest",
+    "VisionDecisionModel": "tempest_agents.decisions.vision",
     "decision_model_sha256": "tempest_agents.decisions.tabular.manifest",
     "write_decision_manifest": "tempest_agents.decisions.tabular.manifest",
 }
@@ -143,6 +153,8 @@ __all__: list[str] = [
     "DecisionRequest",
     "DecisionResponse",
     "DecisionUsage",
+    "DetectionDecisionModel",
+    "DetectionQuestion",
     "FeatureEffect",
     "FeatureSpec",
     "JudgeCallable",
@@ -160,6 +172,7 @@ __all__: list[str] = [
     "SystemOneJudge",
     "TabularDecisionModel",
     "TabularManifest",
+    "VisionDecisionModel",
     "decision_model_sha256",
     "write_decision_manifest",
 ]
