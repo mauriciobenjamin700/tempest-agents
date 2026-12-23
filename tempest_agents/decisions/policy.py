@@ -29,6 +29,7 @@ from tempest_agents.decisions.schemas import (
     Question,
     ScoreAnswer,
     ScoreQuestion,
+    _mismatch,
 )
 
 _SLACK: float = 1e-9
@@ -58,8 +59,7 @@ class QuestionPolicy(BaseSchema):
         noul_review_band (float): Review a yes or no closer than this to
             ``noul_threshold``; ``0`` means no band.
         max_interval_width (float | None): Review a number whose interval is
-            wider than this. A number without an interval is not reviewed
-            for it.
+            wider than this, and a number without an interval.
         minimum (float | None): Review a number below this.
         maximum (float | None): Review a number above this.
     """
@@ -101,7 +101,9 @@ class Verdict(BaseSchema):
         question (str): Question name.
         outcomes (list[str]): Accepted options. At most one, except for a
             multi-label choice. Empty for a number, for a top option below
-            its threshold and for an exact tie.
+            its threshold, for an exact tie and for a multi-label choice where
+            no option reaches its threshold (no tag applies, which alone is
+            not a review).
         review (bool): Whether a person should look at it.
         flagged (list[str]): Options that reached their ``flag_at`` value,
             most probable first.
@@ -147,13 +149,18 @@ class DecisionPolicy(BaseSchema):
                 something that is not an option or level of the question
                 (or the class registered for ``INVALID_INPUT``).
             DecisionBackendError: When a question has no answer, or an answer
-                of another type.
+                of another type or that does not match its options or levels.
         """
         verdicts: dict[str, Verdict] = {}
         for name, question in request.questions.items():
             answer = response.answers.get(name)
             if answer is None:
                 raise DecisionBackendError(f"no answer for question {name!r}")
+            problem = _mismatch(question, answer)
+            if problem is not None:
+                raise DecisionBackendError(
+                    f"invalid answer for question {name!r}: {problem}"
+                )
             rules = self.questions.get(name) or QuestionPolicy()
             verdicts[name] = _judge(name, question, answer, rules)
         return verdicts
@@ -181,7 +188,7 @@ def _judge(
     if isinstance(question, ChoiceQuestion) and isinstance(answer, ChoiceAnswer):
         _check_names(name, rules, list(question.criteria))
         if question.multiple:
-            return _judge_multiple(name, answer, rules)
+            return _judge_multiple(name, question, answer, rules)
         return _judge_single(name, answer, rules)
     if isinstance(question, ScoreQuestion) and isinstance(answer, ScoreAnswer):
         _check_names(name, rules, question.criteria)
@@ -269,10 +276,24 @@ def _closeness(
     return gap <= _SLACK, gap < rules.review_margin - _SLACK
 
 
+def _is_argmax(probability: float, probabilities: dict[str, float]) -> bool:
+    """Say whether a probability is the highest of the distribution.
+
+    Args:
+        probability (float): The probability of what the model picked.
+        probabilities (dict[str, float]): Probability per option.
+
+    Returns:
+        bool: Whether no option is more probable.
+    """
+    return probability >= max(probabilities.values()) - _SLACK
+
+
 def _judge_single(name: str, answer: ChoiceAnswer, rules: QuestionPolicy) -> Verdict:
     """Judge a single-label choice.
 
-    The top option is the most probable one. An exact tie accepts neither.
+    The top option is the most probable one. An exact tie accepts neither, and
+    a ``choice`` that is not the most probable goes to review.
 
     Args:
         name (str): Question name.
@@ -286,20 +307,28 @@ def _judge_single(name: str, answer: ChoiceAnswer, rules: QuestionPolicy) -> Ver
     top = _ranked(probabilities)[0]
     tied, close = _closeness(probabilities, rules)
     below = probabilities[top] < rules.thresholds.get(top, 0.0)
+    disagrees = answer.choice is not None and not _is_argmax(
+        probabilities[answer.choice], probabilities
+    )
     return Verdict(
         question=name,
         outcomes=[] if tied or below else [top],
-        review=tied or close or below,
+        review=tied or close or below or disagrees,
         flagged=_flagged(probabilities, rules),
         answer=answer,
     )
 
 
-def _judge_multiple(name: str, answer: ChoiceAnswer, rules: QuestionPolicy) -> Verdict:
+def _judge_multiple(
+    name: str, question: ChoiceQuestion, answer: ChoiceAnswer, rules: QuestionPolicy
+) -> Verdict:
     """Judge a multi-label choice.
+
+    An option without a probability cannot be judged, so it goes to review.
 
     Args:
         name (str): Question name.
+        question (ChoiceQuestion): The question.
         answer (ChoiceAnswer): The answer.
         rules (QuestionPolicy): The rules.
 
@@ -311,6 +340,7 @@ def _judge_multiple(name: str, answer: ChoiceAnswer, rules: QuestionPolicy) -> V
         option: rules.thresholds.get(option, _MULTIPLE_THRESHOLD)
         for option in probabilities
     }
+    unjudged = {*question.criteria, *answer.choices} - set(probabilities)
     return Verdict(
         question=name,
         outcomes=[
@@ -318,7 +348,8 @@ def _judge_multiple(name: str, answer: ChoiceAnswer, rules: QuestionPolicy) -> V
             for option in _ranked(probabilities)
             if probabilities[option] >= cuts[option]
         ],
-        review=any(
+        review=bool(unjudged)
+        or any(
             abs(probabilities[option] - cuts[option]) < rules.review_margin - _SLACK
             for option in probabilities
         ),
@@ -332,9 +363,9 @@ def _judge_score(
 ) -> Verdict:
     """Judge a level on an ordered scale.
 
-    The level is the one the model answered, named by the answer's legend or
-    by its index. ``thresholds`` and ``flag_at`` use the level names of the
-    question.
+    The level is the one the model answered, named as in the question, which
+    is also what ``thresholds`` and ``flag_at`` use. A level that is not the
+    most probable goes to review.
 
     Args:
         name (str): Question name.
@@ -349,11 +380,11 @@ def _judge_score(
     level = question.criteria[answer.score]
     tied, close = _closeness(probabilities, rules)
     below = probabilities[level] < rules.thresholds.get(level, 0.0)
-    outcome = answer.legend[answer.score] if answer.legend else str(answer.score)
+    disagrees = not _is_argmax(probabilities[level], probabilities)
     return Verdict(
         question=name,
-        outcomes=[] if tied or below else [outcome],
-        review=tied or close or below,
+        outcomes=[] if tied or below else [level],
+        review=tied or close or below or disagrees,
         flagged=_flagged(probabilities, rules),
         answer=answer,
     )
@@ -395,9 +426,8 @@ def _judge_number(name: str, answer: NumberAnswer, rules: QuestionPolicy) -> Ver
     """
     below = rules.minimum is not None and answer.number < rules.minimum
     above = rules.maximum is not None and answer.number > rules.maximum
-    wide = (
-        rules.max_interval_width is not None
-        and answer.interval is not None
-        and answer.interval[1] - answer.interval[0] > rules.max_interval_width + _SLACK
+    wide = rules.max_interval_width is not None and (
+        answer.interval is None
+        or answer.interval[1] - answer.interval[0] > rules.max_interval_width + _SLACK
     )
     return Verdict(question=name, review=below or above or wide, answer=answer)

@@ -189,7 +189,7 @@ def test_score_without_legend_flag_and_margin() -> None:
         answer,
         QuestionPolicy(flag_at={"high": 0.3}, review_margin=0.2),
     )
-    assert verdict.outcomes == ["1"]
+    assert verdict.outcomes == ["medium"]
     assert verdict.flagged == ["high"]
     assert verdict.review is True
 
@@ -271,3 +271,82 @@ def test_response_that_does_not_answer_the_question(
 def test_invalid_policy_is_refused(values: dict[str, object]) -> None:
     with pytest.raises(ValidationError):
         QuestionPolicy.model_validate(values)
+
+
+@pytest.mark.parametrize(
+    ("choices", "policy"),
+    [
+        ([], QuestionPolicy(thresholds={"ui": 0.2}, flag_at={"ui": 0.2})),
+        (["ui"], QuestionPolicy(flag_at={"ui": 0.2})),
+    ],
+    ids=["not-returned", "chosen-without-probability"],
+)
+def test_multiple_option_without_probability_goes_to_review(
+    choices: list[str], policy: QuestionPolicy
+) -> None:
+    answer = ChoiceAnswer(choices=choices, probabilities={"bug": 0.1, "urgent": 0.9})
+    verdict = _apply(TAGS, answer, policy)
+    assert verdict.review is True
+    assert verdict.outcomes == ["urgent"]
+
+
+def test_multiple_with_no_tag_is_not_reviewed() -> None:
+    answer = ChoiceAnswer(probabilities={"bug": 0.1, "urgent": 0.2, "ui": 0.1})
+    verdict = _apply(TAGS, answer)
+    assert (verdict.outcomes, verdict.review) == ([], False)
+
+
+def test_number_without_interval_goes_to_review_when_width_is_limited() -> None:
+    verdict = _apply(
+        DEMAND, NumberAnswer(number=6.0), QuestionPolicy(max_interval_width=2.0)
+    )
+    assert verdict.review is True
+
+
+def test_choice_that_is_not_the_most_probable_goes_to_review() -> None:
+    answer = ChoiceAnswer(
+        choice="security",
+        probabilities={"billing": 0.7, "security": 0.2, "sales": 0.1},
+    )
+    verdict = _apply(TEAMS, answer)
+    assert (verdict.outcomes, verdict.review) == (["billing"], True)
+
+
+def test_score_that_is_not_the_most_probable_goes_to_review() -> None:
+    answer = ScoreAnswer(score=0, probabilities=[0.2, 0.1, 0.7])
+    verdict = _apply(SEVERITY, answer)
+    assert (verdict.outcomes, verdict.review) == (["low"], True)
+
+
+def test_score_outcome_is_the_level_of_the_question() -> None:
+    answer = ScoreAnswer(score=2, probabilities=[0.1, 0.2, 0.7], legend=["a", "b", "c"])
+    assert _apply(SEVERITY, answer).outcomes == ["high"]
+
+
+@pytest.mark.parametrize(
+    ("question", "answer"),
+    [
+        (SEVERITY, ScoreAnswer(score=0, probabilities=[0.6, 0.4])),
+        (SEVERITY, ScoreAnswer(score=3, probabilities=[0.1, 0.1, 0.1, 0.7])),
+        (
+            SEVERITY,
+            ScoreAnswer(score=2, probabilities=[0.1, 0.2, 0.7], legend=["low"]),
+        ),
+        (TEAMS, ChoiceAnswer(choice="x", probabilities={"x": 1.0})),
+        (TEAMS, ChoiceAnswer(probabilities={"billing": 0.5})),
+        (TAGS, ChoiceAnswer(choices=["x"], probabilities={"bug": 0.5})),
+    ],
+    ids=[
+        "too-few-levels",
+        "too-many-levels",
+        "short-legend",
+        "unknown-option",
+        "no-choice",
+        "unknown-tag",
+    ],
+)
+def test_answer_that_does_not_match_the_question(
+    question: Question, answer: Answer
+) -> None:
+    with pytest.raises(DecisionBackendError, match="'q'"):
+        _apply(question, answer)
