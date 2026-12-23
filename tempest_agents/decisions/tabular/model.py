@@ -10,6 +10,7 @@ against the manifest, and runs the model through
 
 from __future__ import annotations
 
+import operator
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,6 +58,13 @@ _NUMPY_DTYPES: dict[str, str] = {
     "tensor(int32)": "int32",
     "tensor(bool)": "bool",
     "tensor(string)": "object",
+}
+_CASTS: dict[str, type[float] | type[int] | type[bool]] = {
+    "float32": float,
+    "float64": float,
+    "int64": int,
+    "int32": int,
+    "bool": bool,
 }
 _ACCEPTED_DTYPES: dict[str, frozenset[str]] = {
     "number": frozenset({"tensor(float)", "tensor(double)"}),
@@ -344,7 +352,9 @@ class TabularDecisionModel:
         compared with the SHA-256 of the whole file, streamed, before ONNX
         Runtime opens it; the ``model_sha256`` of an embedded manifest is
         ignored. ONNX Runtime then reopens the file by path, so a file
-        swapped between the check and the open is not detected.
+        swapped between the check and the open is not detected. External
+        data files (tensors stored next to the model) are not covered by
+        ``expected_sha256``.
 
         The manifest is the sidecar (``manifest_path``, or
         ``<name>.decision.json`` next to the model when it exists) and/or
@@ -570,9 +580,14 @@ class TabularDecisionModel:
 
         feeds: dict[str, numpy.ndarray] = {}
         for bound in self._inputs:
-            table = [[row[name] for name in bound.features] for row in rows]
-            if bound.dtype != "object":
-                table = [[float(value) for value in line] for line in table]
+            cast = _CASTS.get(bound.dtype)
+            table = [
+                [
+                    row[name] if cast is None else cast(row[name])
+                    for name in bound.features
+                ]
+                for row in rows
+            ]
             array = numpy.array(table, dtype=bound.dtype)
             feeds[bound.name] = array if bound.rank == 2 else array.reshape(-1)
         return feeds
@@ -617,6 +632,11 @@ class TabularDecisionModel:
     def _probabilities(self, output: object, count: int) -> list[list[float]]:
         """Read class probabilities, from a matrix or from ZipMap.
 
+        The manifest labels name the model's classes by position: column
+        ``i`` of the probability matrix, or the ``i``-th ZipMap key in class
+        order (integers numerically, strings lexicographically, the order
+        scikit-learn's ``classes_`` and ``skl2onnx`` use), is ``labels[i]``.
+
         Args:
             output (object): The probabilities output.
             count (int): Rows in the batch.
@@ -625,8 +645,9 @@ class TabularDecisionModel:
             list[list[float]]: One row per batch row, in label order.
 
         Raises:
-            DecisionBackendError: When the shape or the ZipMap keys do not
-                match the manifest labels.
+            DecisionBackendError: When the model has a different number of
+                classes than the manifest has labels, or its class names are
+                the labels in another order.
         """
         labels = self.manifest.labels
         rows: list[list[float]] = []
@@ -634,29 +655,48 @@ class TabularDecisionModel:
             for item in output:
                 if not isinstance(item, dict):
                     raise DecisionBackendError("unexpected probabilities output")
-                by_label = {str(key): float(value) for key, value in item.items()}
-                if set(by_label) != set(labels):
+                keys = sorted(item, key=_class_order)
+                self._check_class_count(len(keys))
+                names = [str(key) for key in keys]
+                if set(names) == set(labels) and names != labels:
                     raise DecisionBackendError(
-                        f"the model's classes {sorted(by_label)} are not the "
-                        f"manifest labels {sorted(labels)}"
+                        f"the model's classes are {names} in class order; the "
+                        f"manifest lists them as {labels}"
                     )
-                rows.append([by_label[label] for label in labels])
+                rows.append([float(item[key]) for key in keys])
         else:
             shape = getattr(output, "shape", None)
-            if shape is None or len(shape) != 2 or shape[1] != len(labels):
-                raise DecisionBackendError(
-                    f"probabilities of shape {shape} for {len(labels)} labels"
-                )
+            if shape is None or len(shape) != 2:
+                raise DecisionBackendError(f"probabilities of shape {shape}")
+            self._check_class_count(int(shape[1]))
             rows = [[float(value) for value in line] for line in output.tolist()]  # type: ignore[attr-defined]
         if len(rows) != count:
             raise DecisionBackendError(f"{len(rows)} rows of output for {count} inputs")
         return [[_clamp(value) for value in line] for line in rows]
 
-    def _check_label_order(self, first: Sequence[float], labels_output: object) -> None:
-        """Check that the manifest labels follow the model's class order.
+    def _check_class_count(self, classes: int) -> None:
+        """Refuse a model whose class count differs from the label count.
 
-        The predicted label output names the class with the highest
-        probability; it must be the manifest label at that column.
+        Args:
+            classes (int): Number of classes the model outputs.
+
+        Raises:
+            DecisionBackendError: When it is not ``len(labels)``.
+        """
+        if classes != len(self.manifest.labels):
+            raise DecisionBackendError(
+                f"the model has {classes} classes and the manifest "
+                f"{len(self.manifest.labels)} labels {self.manifest.labels}; "
+                "labels name the classes by position"
+            )
+
+    def _check_label_order(self, first: Sequence[float], labels_output: object) -> None:
+        """Catch labels that are the class names listed in another order.
+
+        Labels map to classes by position, so they may be any names. When
+        the predicted class name is itself one of the labels, it must be the
+        label at the column with the highest probability; otherwise the
+        manifest lists the model's own class names out of order.
 
         Args:
             first (Sequence[float]): Probabilities of the first row.
@@ -670,7 +710,7 @@ class TabularDecisionModel:
             return
         predicted = str(next(iter(labels_output)))  # type: ignore[call-overload]
         expected = self.manifest.labels[first.index(ranked[0])]
-        if predicted != expected:
+        if predicted in self.manifest.labels and predicted != expected:
             raise DecisionBackendError(
                 f"the model predicts {predicted!r} where the manifest labels say "
                 f"{expected!r}; labels must follow the model's class order"
@@ -695,6 +735,23 @@ class TabularDecisionModel:
                 f"{size} values for {count} inputs; a regressor outputs one each"
             )
         return [float(value) for value in output.reshape(-1).tolist()]  # type: ignore[attr-defined]
+
+
+def _class_order(key: object) -> tuple[int, int, str]:
+    """Sort key that puts ZipMap class keys in the model's class order.
+
+    Args:
+        key (object): An ``int`` or ``str`` class key.
+
+    Returns:
+        tuple[int, int, str]: Integers first, numerically; then strings.
+    """
+    if isinstance(key, str):
+        return (1, 0, key)
+    try:
+        return (0, operator.index(key), "")  # type: ignore[arg-type]
+    except TypeError:
+        return (1, 0, str(key))
 
 
 def _clamp(value: float) -> float:

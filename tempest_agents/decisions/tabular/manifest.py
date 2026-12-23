@@ -261,8 +261,11 @@ class TabularManifest(BaseSchema):
         instructions (str): The question in words, for the agent.
         features (list[FeatureSpec]): The inputs, in the order of the
             ``matrix`` columns.
-        labels (list[str]): Class labels in the model's class order
-            (classification only).
+        labels (list[str]): Display names of the classes, mapped by
+            position to the model's class order (scikit-learn ``classes_``,
+            which is the ONNX probability column order): ``labels[i]`` names
+            class ``i``, so a model trained on ``0``/``1`` can answer
+            ``["no", "yes"]``. One label per class (classification only).
         unit (str | None): Unit of the predicted value (regression).
         input_layout (Literal["matrix", "columns"]): One ``[n, k]`` input
             with the features in order, or one input per feature named after

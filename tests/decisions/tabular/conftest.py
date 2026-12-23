@@ -16,6 +16,15 @@ import numpy
 import pytest
 from sklearn.base import BaseEstimator
 
+with warnings.catch_warnings():
+    warnings.filterwarnings(
+        "ignore",
+        message="Since version 1.10, it is not needed to import "
+        "enable_iterative_imputer",
+        category=UserWarning,
+    )
+    import skl2onnx  # noqa: F401
+
 from tempest_agents.decisions import (
     FeatureSpec,
     TabularManifest,
@@ -297,5 +306,127 @@ def demand_regressor(tmp_path_factory: pytest.TempPathFactory) -> ExportedModel:
     rows: list[dict[str, object]] = [
         {"sales_last_4_weeks": 180.0, "stock_level": 20.0, "lead_time_days": 10},
         {"sales_last_4_weeks": 10.0, "stock_level": 250.0, "lead_time_days": 2},
+    ]
+    return ExportedModel(path, estimator, manifest, rows)
+
+
+@pytest.fixture(scope="session")
+def integer_class_classifiers(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> dict[bool, ExportedModel]:
+    """Logistic regression on ``0``/``1`` classes, labelled by position.
+
+    Returns:
+        dict[bool, ExportedModel]: The export with ZipMap off (``False``) and
+        on (``True``).
+    """
+    from skl2onnx import to_onnx
+    from sklearn.linear_model import LogisticRegression
+
+    features, labels = _stock_data()
+    classes = (labels == "up").astype(numpy.int64)
+    estimator = LogisticRegression(max_iter=1000).fit(features, classes)
+    exports: dict[bool, ExportedModel] = {}
+    for zipmap in (False, True):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            onnx_model = to_onnx(
+                estimator, features[:1], options={id(estimator): {"zipmap": zipmap}}
+            )
+        path = _save(
+            onnx_model, tmp_path_factory.mktemp(f"int_{zipmap}") / "model.onnx"
+        )
+        manifest = TabularManifest(
+            task="classification",
+            question="stock_trend",
+            instructions="Vai cair ou subir?",
+            features=STOCK_FEATURES,
+            labels=["queda", "alta"],
+            input_layout="matrix",
+            model_sha256=decision_model_sha256(path),
+        )
+        rows: list[dict[str, object]] = [
+            {"sales_last_4_weeks": 180.0, "stock_level": 20.0, "lead_time_days": 10},
+            {"sales_last_4_weeks": 10.0, "stock_level": 250.0, "lead_time_days": 2},
+        ]
+        exports[zipmap] = ExportedModel(path, estimator, manifest, rows)
+    return exports
+
+
+TYPED_FEATURES: list[FeatureSpec] = [
+    FeatureSpec(
+        name="store",
+        type="category",
+        categories=["north", "south"],
+        typical="north",
+    ),
+    FeatureSpec(name="weeks_open", type="integer", typical=5, minimum=0),
+    FeatureSpec(name="on_promotion", type="boolean", typical=False),
+]
+
+
+@pytest.fixture(scope="session")
+def typed_columns_pipeline(tmp_path_factory: pytest.TempPathFactory) -> ExportedModel:
+    """Pipeline with string, ``int64`` and ``bool`` ONNX inputs."""
+    from skl2onnx import convert_sklearn
+    from skl2onnx.common.data_types import (
+        BooleanTensorType,
+        Int64TensorType,
+        StringTensorType,
+    )
+    from sklearn.compose import ColumnTransformer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+    rng = numpy.random.default_rng(11)
+    n = 300
+    store = rng.choice(["north", "south"], n)
+    weeks = rng.integers(0, 10, n)
+    promo = rng.integers(0, 2, n).astype(bool)
+    score = 0.3 * weeks + 1.0 * promo - 1.5 + numpy.where(store == "north", 0.5, 0.0)
+    labels = numpy.where(score + rng.normal(0, 0.3, n) > 0, "restock", "hold")
+    table = numpy.empty((n, 3), dtype=object)
+    table[:, 0] = store
+    table[:, 1] = weeks
+    table[:, 2] = promo
+    estimator = Pipeline(
+        [
+            (
+                "columns",
+                ColumnTransformer(
+                    [
+                        ("store", OneHotEncoder(handle_unknown="ignore"), [0]),
+                        ("numbers", StandardScaler(), [1, 2]),
+                    ]
+                ),
+            ),
+            ("model", LogisticRegression(max_iter=1000)),
+        ]
+    ).fit(table, labels)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        onnx_model = convert_sklearn(
+            estimator,
+            initial_types=[
+                ("store", StringTensorType([None, 1])),
+                ("weeks_open", Int64TensorType([None, 1])),
+                ("on_promotion", BooleanTensorType([None, 1])),
+            ],
+            options={id(estimator): {"zipmap": False}},
+        )
+    path = _save(onnx_model, tmp_path_factory.mktemp("typed") / "model.onnx")
+    manifest = TabularManifest(
+        task="classification",
+        question="restock",
+        instructions="Restock the item now or hold?",
+        features=TYPED_FEATURES,
+        labels=[str(label) for label in estimator.classes_],
+        input_layout="columns",
+        model_sha256=decision_model_sha256(path),
+    )
+    rows: list[dict[str, object]] = [
+        {"store": "north", "weeks_open": 7, "on_promotion": True},
+        {"store": "south", "weeks_open": 1, "on_promotion": False},
     ]
     return ExportedModel(path, estimator, manifest, rows)
