@@ -6,6 +6,8 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-23
+
 ### Adicionado
 
 - `tempest_agents.decisions`: modelos de decisão — um estado e perguntas
