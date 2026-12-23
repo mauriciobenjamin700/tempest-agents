@@ -17,7 +17,7 @@ from sklearn.metrics import (
     recall_score,
     root_mean_squared_error,
 )
-from tempest_common.errors import InvalidInputError
+from tempest_common.errors import ErrorKindEnum, InvalidInputError, make_error
 
 from tempest_agents.decisions import (
     ChoiceQuestion,
@@ -428,6 +428,54 @@ class TestFailures:
         assert [error.index for error in result.errors] == [1, 2]
         assert result.errors[0].code == "DecisionBackendError"
         assert result.errors[0].message == "x" * 200
+
+    async def test_library_errors_are_counted_with_their_code(self) -> None:
+        """An input the backend refuses is one failed example."""
+        refused = make_error(
+            ErrorKindEnum.INVALID_INPUT, "unknown category", code="DECISION_FEATURE"
+        )
+        model = _ScriptedModel([refused, {"number": 1.0}])
+
+        result = await evaluate_decisions(
+            model,
+            _examples(NumberQuestion(instructions="how much"), [1, 1]),
+            question="q",
+        )
+
+        assert result.n == 1
+        assert [(e.index, e.code) for e in result.errors] == [(0, "DECISION_FEATURE")]
+
+    async def test_unexpected_exception_aborts_and_cancels_the_rest(self) -> None:
+        """A programming bug is not an error rate, and no call is left behind."""
+
+        class _Buggy:
+            """Fake model that breaks on the first example."""
+
+            started: int = 0
+            running: int = 0
+
+            async def decide(self, request: DecisionRequest, /) -> DecisionResponse:
+                """Raise on example 0, hang on the others."""
+                self.started += 1
+                if str(request.state) == "0":
+                    raise RuntimeError("bug in the backend")
+                self.running += 1
+                try:
+                    await asyncio.sleep(30)
+                finally:
+                    self.running -= 1
+                return DecisionResponse(answers={})
+
+        model = _Buggy()
+
+        with pytest.raises(RuntimeError, match="bug in the backend"):
+            async with asyncio.timeout(5):
+                await evaluate_decisions(
+                    model, _examples(_CHOICE, ["a"] * 10), question="q", concurrency=2
+                )
+
+        assert model.running == 0
+        assert model.started <= 3
 
     async def test_answer_built_by_the_model_is_checked(self) -> None:
         """A model that skips ``from_wire`` cannot pass a wrong answer."""

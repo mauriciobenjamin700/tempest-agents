@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from pydantic import ConfigDict, Field
-from tempest_common.errors import ErrorKindEnum, make_error
+from tempest_common.errors import ErrorKindEnum, TempestError, make_error
 from tempest_common.schemas import BaseSchema
 
 from tempest_agents.decisions.errors import DecisionBackendError
@@ -363,8 +363,11 @@ async def evaluate_decisions(
     """Run a model over a labelled set and measure one question.
 
     Each request is sent as it is, with all its questions. An example whose
-    call raises an :class:`Exception`, or whose answer does not fit the
-    question, is recorded in ``errors`` and left out of the metrics.
+    call raises :class:`DecisionBackendError` or
+    :class:`~tempest_common.errors.TempestError`, or whose answer does not fit
+    the question, is recorded in ``errors`` and left out of the metrics. Any
+    other exception is a bug, not an error rate: it cancels the calls in
+    flight and propagates.
 
     Args:
         model (DecisionModel): The model to measure.
@@ -396,24 +399,22 @@ async def evaluate_decisions(
         raise _invalid(f"threshold must be between 0 and 1, got {threshold}")
     cases = _cases(examples, question)
     limit = asyncio.Semaphore(concurrency)
-    outcomes = await asyncio.gather(
-        *(_ask(model, case, question, limit) for case in cases),
-        return_exceptions=True,
-    )
+    tasks = [
+        asyncio.create_task(_attempt(model, index, case, question, limit))
+        for index, case in enumerate(cases)
+    ]
+    try:
+        outcomes = await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
     answered: list[tuple[_Case, Answer]] = []
     errors: list[EvaluationError] = []
-    for index, (case, outcome) in enumerate(zip(cases, outcomes, strict=True)):
-        if isinstance(outcome, Exception):
-            code = getattr(outcome, "code", None) or type(outcome).__name__
-            errors.append(
-                EvaluationError(
-                    index=index,
-                    code=str(code),
-                    message=str(outcome)[:_MESSAGE_LIMIT],
-                )
-            )
-        elif isinstance(outcome, BaseException):
-            raise outcome
+    for case, outcome in zip(cases, outcomes, strict=True):
+        if isinstance(outcome, EvaluationError):
+            errors.append(outcome)
         else:
             answered.append((case, outcome))
     first = cases[0].question
@@ -422,6 +423,38 @@ async def evaluate_decisions(
     if isinstance(first, ChoiceQuestion) and first.multiple:
         return _multi_label(answered, errors)
     return _classification(first, answered, errors, bins=bins, threshold=threshold)
+
+
+async def _attempt(
+    model: DecisionModel,
+    index: int,
+    case: _Case,
+    name: str,
+    limit: asyncio.Semaphore,
+) -> Answer | EvaluationError:
+    """Ask one example, turning an expected failure into its record.
+
+    Args:
+        model (DecisionModel): The model.
+        index (int): Position of the example.
+        case (_Case): The example.
+        name (str): The evaluated question.
+        limit (asyncio.Semaphore): Bounds the calls in flight.
+
+    Returns:
+        Answer | EvaluationError: The checked answer, or the failure of a
+        backend (:class:`DecisionBackendError`) or of the library
+        (:class:`~tempest_common.errors.TempestError`, which includes the
+        classes a web layer registers over it). Any other exception
+        propagates.
+    """
+    try:
+        return await _ask(model, case, name, limit)
+    except (DecisionBackendError, TempestError) as exc:
+        code = getattr(exc, "code", None) or type(exc).__name__
+        return EvaluationError(
+            index=index, code=str(code), message=str(exc)[:_MESSAGE_LIMIT]
+        )
 
 
 def _mean(values: Sequence[float]) -> float | None:
