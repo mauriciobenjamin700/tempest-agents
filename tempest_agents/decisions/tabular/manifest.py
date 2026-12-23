@@ -266,6 +266,11 @@ class TabularManifest(BaseSchema):
             which is the ONNX probability column order): ``labels[i]`` names
             class ``i``, so a model trained on ``0``/``1`` can answer
             ``["no", "yes"]``. One label per class (classification only).
+            Integer-class models are always mapped by position, even when
+            labels look like class values (``["1", "2"]`` for ``0``/``1``).
+            A string-class model whose labels are its own class names in
+            another order is refused at prediction: that is almost
+            certainly a manifest mistake that would swap every answer.
         unit (str | None): Unit of the predicted value (regression).
         input_layout (Literal["matrix", "columns"]): One ``[n, k]`` input
             with the features in order, or one input per feature named after

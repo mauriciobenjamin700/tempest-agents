@@ -12,6 +12,7 @@ from tempest_agents.decisions import (
     ChoiceAnswer,
     DecisionBackendError,
     TabularDecisionModel,
+    decision_model_sha256,
 )
 from tests.decisions.tabular.conftest import ExportedModel
 
@@ -116,3 +117,63 @@ async def test_int64_and_bool_inputs_match_predict_proba(
             assert effect.prediction_at_typical == pytest.approx(
                 at_typical[chosen], abs=1e-5
             )
+
+
+def _digit_labelled(
+    tmp_path: Path, classes: int, zipmap: bool
+) -> tuple[Path, object, numpy.ndarray, list[str]]:
+    import warnings
+
+    from skl2onnx import to_onnx
+    from sklearn.linear_model import LogisticRegression
+
+    from tempest_agents.decisions import FeatureSpec, TabularManifest
+
+    rng = numpy.random.default_rng(5)
+    x = rng.uniform(-1.0, 6.0, (400, 1)).astype(numpy.float32)
+    y = numpy.clip(numpy.floor(x[:, 0]), 0, classes - 1).astype(numpy.int64)
+    estimator = LogisticRegression(max_iter=2000).fit(x, y)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        onnx_model = to_onnx(
+            estimator, x[:1], options={id(estimator): {"zipmap": zipmap}}
+        )
+    path = tmp_path / "model.onnx"
+    path.write_bytes(onnx_model.SerializeToString())
+    labels = [str(value + 1) for value in range(classes)]
+    manifest = TabularManifest(
+        task="classification",
+        question="rating",
+        instructions="Rate it",
+        features=[FeatureSpec(name="x", type="number")],
+        labels=labels,
+        input_layout="matrix",
+        model_sha256=decision_model_sha256(path),
+    )
+    (tmp_path / "model.decision.json").write_text(
+        manifest.model_dump_json(), encoding="utf-8"
+    )
+    grid = numpy.linspace(-1.0, 6.0, 29, dtype=numpy.float32).reshape(-1, 1)
+    return path, estimator, grid, labels
+
+
+@pytest.mark.parametrize("classes", [2, 5])
+@pytest.mark.parametrize("zipmap", [False, True])
+async def test_digit_labels_over_integer_classes_are_positional(
+    tmp_path: Path, classes: int, zipmap: bool
+) -> None:
+    path, estimator, grid, labels = _digit_labelled(tmp_path, classes, zipmap)
+    model = TabularDecisionModel.load(path)
+    expected = estimator.predict_proba(grid)  # type: ignore[attr-defined]
+    predicted = estimator.predict(grid)  # type: ignore[attr-defined]
+    seen: set[str] = set()
+    for index, value in enumerate(grid[:, 0]):
+        answer = await model.predict({"x": float(value)})
+        assert isinstance(answer, ChoiceAnswer)
+        for column, label in enumerate(labels):
+            assert answer.probabilities[label] == pytest.approx(
+                expected[index][column], abs=1e-5
+            )
+        assert answer.choice == labels[int(predicted[index])]
+        seen.add(str(answer.choice))
+    assert seen == set(labels)

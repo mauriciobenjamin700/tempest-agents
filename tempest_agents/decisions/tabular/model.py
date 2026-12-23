@@ -657,8 +657,12 @@ class TabularDecisionModel:
                     raise DecisionBackendError("unexpected probabilities output")
                 keys = sorted(item, key=_class_order)
                 self._check_class_count(len(keys))
-                names = [str(key) for key in keys]
-                if set(names) == set(labels) and names != labels:
+                names = [key for key in keys if isinstance(key, str)]
+                if (
+                    len(names) == len(keys)
+                    and set(names) == set(labels)
+                    and names != labels
+                ):
                     raise DecisionBackendError(
                         f"the model's classes are {names} in class order; the "
                         f"manifest lists them as {labels}"
@@ -693,8 +697,10 @@ class TabularDecisionModel:
     def _check_label_order(self, first: Sequence[float], labels_output: object) -> None:
         """Catch labels that are the class names listed in another order.
 
-        Labels map to classes by position, so they may be any names. When
-        the predicted class name is itself one of the labels, it must be the
+        Labels map to classes by position, so they may be any names. Only a
+        string class output is checked (an integer class is always
+        positional). When the predicted class name is itself one of the
+        labels, it must be the
         label at the column with the highest probability; otherwise the
         manifest lists the model's own class names out of order.
 
@@ -708,7 +714,9 @@ class TabularDecisionModel:
         ranked = sorted(first, reverse=True)
         if len(ranked) > 1 and ranked[0] - ranked[1] <= _TIE:
             return
-        predicted = str(next(iter(labels_output)))  # type: ignore[call-overload]
+        predicted: object = next(iter(labels_output))  # type: ignore[call-overload]
+        if not isinstance(predicted, str):
+            return
         expected = self.manifest.labels[first.index(ranked[0])]
         if predicted in self.manifest.labels and predicted != expected:
             raise DecisionBackendError(
