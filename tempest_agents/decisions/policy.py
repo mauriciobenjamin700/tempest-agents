@@ -8,7 +8,7 @@ person to review. It is pure: no I/O and no model.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Self
 
 from pydantic import ConfigDict, Field, model_validator
@@ -131,6 +131,42 @@ class DecisionPolicy(BaseSchema):
     model_config = _STRICT
 
     questions: dict[str, QuestionPolicy] = Field(default_factory=dict)
+
+    def check(self, questions: Mapping[str, Question]) -> None:
+        """Refuse rules that can never apply to these questions.
+
+        :meth:`apply` ignores a rule for a question the request does not
+        ask, so a policy can be shared over a subset of questions. Call this
+        where the questions are known up front (a tool, a pipeline) to catch
+        a misspelled question, option or level before the first decision.
+
+        Args:
+            questions (Mapping[str, Question]): The questions the policy
+                will judge, by name.
+
+        Raises:
+            InvalidInputError: With code ``DECISION_POLICY`` when a rule names
+                a question that is not among ``questions``, or ``thresholds``
+                or ``flag_at`` name something that is not an option or level
+                of its question (or the class registered for
+                ``INVALID_INPUT``).
+        """
+        unknown = sorted(set(self.questions) - set(questions))
+        if unknown:
+            raise make_error(
+                ErrorKindEnum.INVALID_INPUT,
+                f"the policy names questions that are not asked: {unknown}; "
+                f"the questions are {sorted(questions)}",
+                code="DECISION_POLICY",
+            )
+        for name, rules in self.questions.items():
+            question = questions[name]
+            options: list[str] = (
+                list(question.criteria)
+                if isinstance(question, ChoiceQuestion | ScoreQuestion)
+                else []
+            )
+            _check_names(name, rules, options)
 
     def apply(
         self, response: DecisionResponse, request: DecisionRequest

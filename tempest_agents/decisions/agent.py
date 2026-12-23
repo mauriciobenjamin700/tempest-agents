@@ -30,6 +30,7 @@ from tempest_agents.agents.tools import AgentContext, AgentTool, AgentToolError
 from tempest_agents.decisions.errors import DecisionBackendError
 from tempest_agents.decisions.policy import DecisionPolicy, Verdict
 from tempest_agents.decisions.schemas import (
+    _ANSWER_TYPES,
     Answer,
     ChoiceAnswer,
     DecisionExplanation,
@@ -41,6 +42,7 @@ from tempest_agents.decisions.schemas import (
     Question,
     ScoreAnswer,
     ScoreQuestion,
+    _mismatch,
 )
 from tempest_agents.decisions.tabular.manifest import FeatureSpec, TabularManifest
 from tempest_agents.decisions.vision import (
@@ -56,6 +58,14 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_AUDIENCE: str = "the person using the system"
 """Who :func:`explain_decision` writes for when no audience is given."""
+
+_BRACKETS: str = (
+    "<>\uff1c\uff1e\u2039\u203a\u3008\u3009"
+    "\u27e8\u27e9\u2329\u232a\ufe64\ufe65\u276e\u276f"
+)
+_BRACKET_ESCAPES: dict[int, str] = {
+    ord(character): f"\\u{ord(character):04x}" for character in _BRACKETS
+}
 
 _DATA_OPEN: str = "<decision-data>"
 _DATA_CLOSE: str = "</decision-data>"
@@ -96,8 +106,11 @@ _DRIVER_CAVEAT: str = (
 def _quoted(value: JsonValue) -> str:
     """Render a value as JSON that cannot close the data block.
 
-    ``<`` never appears outside a JSON string, so escaping it as ``\\u003c``
-    keeps the JSON valid and makes a closing tag inside a value impossible.
+    Angle brackets, and the characters an LLM may read as one (fullwidth,
+    single guillemets, CJK and mathematical angle brackets), never appear
+    outside a JSON string, so writing them as ``\\uXXXX`` escapes keeps the
+    JSON valid and leaves no tag, real or lookalike, inside a value. Other
+    text stays readable, accents included.
 
     Args:
         value (JsonValue): The value, often text written by a user.
@@ -105,7 +118,7 @@ def _quoted(value: JsonValue) -> str:
     Returns:
         str: The JSON text.
     """
-    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+    return json.dumps(value, ensure_ascii=False).translate(_BRACKET_ESCAPES)
 
 
 def _percent(probability: float) -> str:
@@ -392,7 +405,7 @@ def decision_tool(
             for a model without questions of its own and, when given for one
             with them, equal to them.
         policy (DecisionPolicy | None): Rules that turn answers into
-            verdicts. Every key must be one of the tool's questions.
+            verdicts, checked here with :meth:`DecisionPolicy.check`.
 
     Returns:
         AgentTool: The tool.
@@ -400,20 +413,14 @@ def decision_tool(
     Raises:
         InvalidInputError: With code ``DECISION_QUESTION`` when questions are
             missing or do not match the model's, or ``DECISION_POLICY`` when
-            the policy names a question the tool does not ask (or the class
+            the policy names a question the tool does not ask, or an option
+            or level its question does not have (or the class
             registered for ``INVALID_INPUT``).
     """
     kind = _kind(model)
     asked = _tool_questions(model, questions)
-    unknown = sorted(set(policy.questions) - set(asked)) if policy else []
-    if unknown:
-        raise make_error(
-            ErrorKindEnum.INVALID_INPUT,
-            f"the policy names questions the tool does not ask: {unknown}; "
-            f"it asks {sorted(asked)}",
-            code="DECISION_POLICY",
-        )
     rules = policy or DecisionPolicy()
+    rules.check(asked)
 
     async def handler(arguments: dict[str, Any], context: AgentContext) -> str:
         """Decide about the state the LLM sent.
@@ -530,7 +537,7 @@ def _render_answer(question: Question, answer: Answer) -> list[str]:
         lines.append(f"Level: {_quoted(levels[answer.score])} (lowest first)")
         probabilities = "; ".join(
             f"{_quoted(level)} {_percent(value)}"
-            for level, value in zip(levels, answer.probabilities, strict=False)
+            for level, value in zip(levels, answer.probabilities, strict=True)
         )
         lines.append(f"Probabilities: {probabilities}")
     else:
@@ -601,6 +608,29 @@ def _render_verdict(verdict: Verdict) -> list[str]:
     return lines
 
 
+def _check_answer(name: str, question: Question, answer: Answer | None) -> None:
+    """Refuse an answer that does not fit the question it answers.
+
+    Args:
+        name (str): Question name.
+        question (Question): What was asked.
+        answer (Answer | None): What the response holds for it.
+
+    Raises:
+        DecisionBackendError: When there is no answer, it is of another type,
+            or it does not match the options or levels, naming the question.
+    """
+    if answer is None:
+        raise DecisionBackendError(f"no answer for question {name!r}")
+    if not isinstance(answer, _ANSWER_TYPES[question.type]):
+        raise DecisionBackendError(
+            f"the answer for question {name!r} is not a {question.type} answer"
+        )
+    problem = _mismatch(question, answer)
+    if problem is not None:
+        raise DecisionBackendError(f"invalid answer for question {name!r}: {problem}")
+
+
 def build_explanation_prompt(
     request: DecisionRequest,
     response: DecisionResponse,
@@ -627,8 +657,11 @@ def build_explanation_prompt(
         request (DecisionRequest): The request decided.
         response (DecisionResponse): The model's answers.
         verdicts (Mapping[str, Verdict] | None): Policy verdicts by question.
-        audience (str): Who the explanation is for.
-        language (str): The language to write in, such as ``"pt-BR"``.
+        audience (str): Who the explanation is for. It goes into the system
+            message, so it has to come from the developer, never from an end
+            user.
+        language (str): The language to write in, such as ``"pt-BR"``. Goes
+            into the system message too: developer-chosen only.
         features (Sequence[FeatureSpec]): Feature descriptions and units of a
             tabular model (``model.manifest.features``), added to the state
             and the drivers.
@@ -638,15 +671,27 @@ def build_explanation_prompt(
         ``content``, ready for a :class:`~tempest_agents.agents.ChatBackend`.
 
     Raises:
-        DecisionBackendError: When a question of the request has no answer.
+        DecisionBackendError: When a question of the request has no answer,
+            or an answer of another type or that does not match its options
+            or levels, naming the question.
+        InvalidInputError: With code ``DECISION_VERDICT`` when ``verdicts``
+            holds a question the request does not ask (or the class
+            registered for ``INVALID_INPUT``).
     """
     by_name = {spec.name: spec for spec in features}
     judged = verdicts or {}
+    stray = sorted(set(judged) - set(request.questions))
+    if stray:
+        raise make_error(
+            ErrorKindEnum.INVALID_INPUT,
+            f"verdicts for questions the request does not ask: {stray}",
+            code="DECISION_VERDICT",
+        )
+    for name, question in request.questions.items():
+        _check_answer(name, question, response.answers.get(name))
     lines = _render_state(request, by_name)
     for name, question in request.questions.items():
-        answer = response.answers.get(name)
-        if answer is None:
-            raise DecisionBackendError(f"no answer for question {name!r}")
+        answer = response.answers[name]
         lines.append("")
         lines.append(
             f"Question {_quoted(name)}: {_quoted(question.instructions)}"
@@ -697,8 +742,9 @@ async def explain_decision(
         request (DecisionRequest): The request decided.
         response (DecisionResponse): The model's answers.
         verdicts (Mapping[str, Verdict] | None): Policy verdicts by question.
-        audience (str): Who the explanation is for.
-        language (str): The language to write in.
+        audience (str): Who the explanation is for. Developer-chosen only:
+            it goes into the system message.
+        language (str): The language to write in. Developer-chosen only.
         features (Sequence[FeatureSpec]): Feature descriptions and units of a
             tabular model.
 
@@ -706,7 +752,12 @@ async def explain_decision(
         str: The LLM's explanation, as it wrote it.
 
     Raises:
-        DecisionBackendError: When a question of the request has no answer.
+        DecisionBackendError: When a question of the request has no answer,
+            or an answer of another type or that does not match its options
+            or levels, naming the question.
+        InvalidInputError: With code ``DECISION_VERDICT`` when ``verdicts``
+            holds a question the request does not ask (or the class
+            registered for ``INVALID_INPUT``).
     """
     messages: list[dict[str, Any]] = list(
         build_explanation_prompt(

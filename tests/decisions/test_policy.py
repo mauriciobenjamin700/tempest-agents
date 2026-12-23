@@ -350,3 +350,39 @@ def test_answer_that_does_not_match_the_question(
 ) -> None:
     with pytest.raises(DecisionBackendError, match="'q'"):
         _apply(question, answer)
+
+
+_CHECKED: dict[str, Question] = {
+    "risk": ChoiceQuestion(instructions="Risk?", criteria=["low", "high"]),
+    "grade": ScoreQuestion(instructions="Grade?", criteria=["bad", "ok", "good"]),
+    "late": NoulQuestion(instructions="Late?"),
+}
+
+
+def test_check_accepts_rules_that_fit() -> None:
+    DecisionPolicy(
+        questions={
+            "risk": QuestionPolicy(thresholds={"high": 0.7}, flag_at={"high": 0.3}),
+            "grade": QuestionPolicy(thresholds={"good": 0.6}),
+            "late": QuestionPolicy(noul_threshold=0.7),
+        }
+    ).check(_CHECKED)
+
+
+@pytest.mark.parametrize(
+    ("name", "rules", "named"),
+    [
+        ("rsik", QuestionPolicy(), "rsik"),
+        ("risk", QuestionPolicy(thresholds={"hgih": 0.5}), "hgih"),
+        ("risk", QuestionPolicy(flag_at={"medium": 0.5}), "medium"),
+        ("grade", QuestionPolicy(thresholds={"great": 0.5}), "great"),
+        ("late", QuestionPolicy(thresholds={"yes": 0.5}), "yes"),
+    ],
+)
+def test_check_refuses_rules_that_never_apply(
+    name: str, rules: QuestionPolicy, named: str
+) -> None:
+    with pytest.raises(InvalidInputError) as caught:
+        DecisionPolicy(questions={name: rules}).check(_CHECKED)
+    assert caught.value.code == "DECISION_POLICY"
+    assert named in str(caught.value)
