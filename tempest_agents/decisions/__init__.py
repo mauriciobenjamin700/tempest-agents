@@ -49,6 +49,22 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.schemas import Question as Question
     from tempest_agents.decisions.schemas import ScoreAnswer as ScoreAnswer
     from tempest_agents.decisions.schemas import ScoreQuestion as ScoreQuestion
+    from tempest_agents.decisions.tabular.manifest import (
+        MANIFEST_METADATA_KEY as MANIFEST_METADATA_KEY,
+    )
+    from tempest_agents.decisions.tabular.manifest import FeatureSpec as FeatureSpec
+    from tempest_agents.decisions.tabular.manifest import (
+        TabularManifest as TabularManifest,
+    )
+    from tempest_agents.decisions.tabular.manifest import (
+        decision_model_sha256 as decision_model_sha256,
+    )
+    from tempest_agents.decisions.tabular.manifest import (
+        write_decision_manifest as write_decision_manifest,
+    )
+    from tempest_agents.decisions.tabular.model import (
+        TabularDecisionModel as TabularDecisionModel,
+    )
 
 _LAZY_ATTRIBUTES: dict[str, str] = {
     "Answer": "tempest_agents.decisions.schemas",
@@ -74,6 +90,12 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "SystemOneCallable": "tempest_agents.decisions.judge",
     "SystemOneHTTPDecisionModel": "tempest_agents.decisions.http",
     "SystemOneJudge": "tempest_agents.decisions.judge",
+    "FeatureSpec": "tempest_agents.decisions.tabular.manifest",
+    "MANIFEST_METADATA_KEY": "tempest_agents.decisions.tabular.manifest",
+    "TabularDecisionModel": "tempest_agents.decisions.tabular.model",
+    "TabularManifest": "tempest_agents.decisions.tabular.manifest",
+    "decision_model_sha256": "tempest_agents.decisions.tabular.manifest",
+    "write_decision_manifest": "tempest_agents.decisions.tabular.manifest",
 }
 """Exported name → submodule that defines it, for :func:`__getattr__`."""
 
@@ -111,6 +133,7 @@ def __dir__() -> list[str]:
 
 
 __all__: list[str] = [
+    "MANIFEST_METADATA_KEY",
     "Answer",
     "ChoiceAnswer",
     "ChoiceQuestion",
@@ -121,6 +144,7 @@ __all__: list[str] = [
     "DecisionResponse",
     "DecisionUsage",
     "FeatureEffect",
+    "FeatureSpec",
     "JudgeCallable",
     "JudgeDecisionModel",
     "NoulAnswer",
@@ -134,4 +158,8 @@ __all__: list[str] = [
     "SystemOneCallable",
     "SystemOneHTTPDecisionModel",
     "SystemOneJudge",
+    "TabularDecisionModel",
+    "TabularManifest",
+    "decision_model_sha256",
+    "write_decision_manifest",
 ]

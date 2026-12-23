@@ -78,6 +78,10 @@ diarization = [
 ollama = ["httpx>=0.28.1"]
 hosted = ["httpx>=0.28.1"]
 decision-http = ["httpx>=0.28.1"]
+decision-tabular = [
+    "ort-vision-sdk>=0.13.0",
+    "onnx>=1.24.0",
+]
 chroma = ["chromadb>=1.5.9"]
 structured = ["lm-format-enforcer>=0.11.3"]
 onnx = [
@@ -133,7 +137,9 @@ dev = [
     "fakeredis>=2.37.1",
     "mypy>=2.3.1",
     "nvidia-ml-py>=13.610.43",
+    "onnx>=1.24.0",
     "onnxruntime>=1.29.0",
+    "ort-vision-sdk>=0.13.0",
     "opentelemetry-sdk>=1.44.0",
     "pillow>=13.0.0",
     "prometheus-client>=0.26.0",
@@ -141,8 +147,10 @@ dev = [
     "pymupdf>=1.28.2",
     "rank-bm25>=0.2.2",
     "redis>=8.1.0",
+    "scikit-learn>=1.10.0",
     "sherpa-onnx>=1.13.7",
     "sherpa-onnx-core",
+    "skl2onnx>=1.21.0",
     "tempest-common[image]>=0.3.0",
     "tokenizers>=0.22.2",
     "trafilatura>=2.2.0",

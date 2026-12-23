@@ -24,6 +24,7 @@ import pytest
 LAZY_PACKAGES: tuple[str, ...] = (
     "tempest_agents.agents",
     "tempest_agents.decisions",
+    "tempest_agents.decisions.tabular",
     "tempest_agents.genai",
     "tempest_agents.genai.audio",
 )
