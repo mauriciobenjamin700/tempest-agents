@@ -5194,6 +5194,9 @@ cache = [
 chroma = [
     { name = "chromadb" },
 ]
+decision-http = [
+    { name = "httpx" },
+]
 diarization = [
     { name = "numpy" },
     { name = "sherpa-onnx" },
@@ -5308,6 +5311,7 @@ requires-dist = [
     { name = "diffusers", marker = "extra == 'sound'", specifier = ">=0.39.0" },
     { name = "faster-whisper", marker = "extra == 'audio'", specifier = ">=1.2.1" },
     { name = "httpx", specifier = ">=0.28.1" },
+    { name = "httpx", marker = "extra == 'decision-http'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'hosted'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'ollama'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'rag'", specifier = ">=0.28.1" },
@@ -5343,7 +5347,7 @@ requires-dist = [
     { name = "trafilatura", marker = "extra == 'rag'", specifier = ">=2.2.0" },
     { name = "transformers", marker = "extra == 'local'", specifier = ">=4.57.6" },
 ]
-provides-extras = ["local", "quant", "rag", "audio", "tts-coqui", "diarization", "ollama", "hosted", "chroma", "structured", "onnx", "vlm", "hub", "image", "sound", "metrics", "prometheus", "cache", "otel"]
+provides-extras = ["local", "quant", "rag", "audio", "tts-coqui", "diarization", "ollama", "hosted", "decision-http", "chroma", "structured", "onnx", "vlm", "hub", "image", "sound", "metrics", "prometheus", "cache", "otel"]
 
 [package.metadata.requires-dev]
 dev = [

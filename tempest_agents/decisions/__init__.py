@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.errors import (
         DecisionBackendError as DecisionBackendError,
     )
+    from tempest_agents.decisions.http import (
+        SystemOneHTTPDecisionModel as SystemOneHTTPDecisionModel,
+    )
     from tempest_agents.decisions.judge import JudgeCallable as JudgeCallable
     from tempest_agents.decisions.judge import JudgeDecisionModel as JudgeDecisionModel
     from tempest_agents.decisions.judge import SystemOneCallable as SystemOneCallable
@@ -69,6 +72,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ScoreAnswer": "tempest_agents.decisions.schemas",
     "ScoreQuestion": "tempest_agents.decisions.schemas",
     "SystemOneCallable": "tempest_agents.decisions.judge",
+    "SystemOneHTTPDecisionModel": "tempest_agents.decisions.http",
     "SystemOneJudge": "tempest_agents.decisions.judge",
 }
 """Exported name → submodule that defines it, for :func:`__getattr__`."""
@@ -128,5 +132,6 @@ __all__: list[str] = [
     "ScoreAnswer",
     "ScoreQuestion",
     "SystemOneCallable",
+    "SystemOneHTTPDecisionModel",
     "SystemOneJudge",
 ]
