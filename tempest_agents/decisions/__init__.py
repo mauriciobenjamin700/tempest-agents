@@ -30,6 +30,9 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.judge import JudgeDecisionModel as JudgeDecisionModel
     from tempest_agents.decisions.judge import SystemOneCallable as SystemOneCallable
     from tempest_agents.decisions.judge import SystemOneJudge as SystemOneJudge
+    from tempest_agents.decisions.policy import DecisionPolicy as DecisionPolicy
+    from tempest_agents.decisions.policy import QuestionPolicy as QuestionPolicy
+    from tempest_agents.decisions.policy import Verdict as Verdict
     from tempest_agents.decisions.protocols import DecisionModel as DecisionModel
     from tempest_agents.decisions.schemas import Answer as Answer
     from tempest_agents.decisions.schemas import ChoiceAnswer as ChoiceAnswer
@@ -80,6 +83,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "DecisionBackendError": "tempest_agents.decisions.errors",
     "DecisionExplanation": "tempest_agents.decisions.schemas",
     "DecisionModel": "tempest_agents.decisions.protocols",
+    "DecisionPolicy": "tempest_agents.decisions.policy",
     "DecisionRequest": "tempest_agents.decisions.schemas",
     "DecisionResponse": "tempest_agents.decisions.schemas",
     "DecisionUsage": "tempest_agents.decisions.schemas",
@@ -94,6 +98,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "NumberAnswer": "tempest_agents.decisions.schemas",
     "NumberQuestion": "tempest_agents.decisions.schemas",
     "Question": "tempest_agents.decisions.schemas",
+    "QuestionPolicy": "tempest_agents.decisions.policy",
     "ScoreAnswer": "tempest_agents.decisions.schemas",
     "ScoreQuestion": "tempest_agents.decisions.schemas",
     "SystemOneCallable": "tempest_agents.decisions.judge",
@@ -103,6 +108,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MANIFEST_METADATA_KEY": "tempest_agents.decisions.tabular.manifest",
     "TabularDecisionModel": "tempest_agents.decisions.tabular.model",
     "TabularManifest": "tempest_agents.decisions.tabular.manifest",
+    "Verdict": "tempest_agents.decisions.policy",
     "VisionDecisionModel": "tempest_agents.decisions.vision",
     "decision_model_sha256": "tempest_agents.decisions.tabular.manifest",
     "write_decision_manifest": "tempest_agents.decisions.tabular.manifest",
@@ -150,6 +156,7 @@ __all__: list[str] = [
     "DecisionBackendError",
     "DecisionExplanation",
     "DecisionModel",
+    "DecisionPolicy",
     "DecisionRequest",
     "DecisionResponse",
     "DecisionUsage",
@@ -165,6 +172,7 @@ __all__: list[str] = [
     "NumberAnswer",
     "NumberQuestion",
     "Question",
+    "QuestionPolicy",
     "ScoreAnswer",
     "ScoreQuestion",
     "SystemOneCallable",
@@ -172,6 +180,7 @@ __all__: list[str] = [
     "SystemOneJudge",
     "TabularDecisionModel",
     "TabularManifest",
+    "Verdict",
     "VisionDecisionModel",
     "decision_model_sha256",
     "write_decision_manifest",
