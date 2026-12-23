@@ -66,8 +66,11 @@ class Hub:
         tmp_path: Path,
         config: dict[str, JsonValue],
         files: list[str] | None = None,
+        served: str = SHA,
     ) -> None:
-        self.path: Path = tmp_path / "config.json"
+        folder = tmp_path / "snapshots" / served
+        folder.mkdir(parents=True)
+        self.path: Path = folder / "config.json"
         self.path.write_text(json.dumps(config), encoding="utf-8")
         self.files: list[str] = SAFE_FILES if files is None else files
         self.downloads: list[tuple[str, str, str | None]] = []
@@ -321,6 +324,71 @@ def test_programming_error_while_loading_propagates(
     _install(monkeypatch, hub, Loader(error=TypeError("bad keyword")))
     with pytest.raises(TypeError, match="bad keyword"):
         TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
+
+
+def test_transport_failure_becomes_backend_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from huggingface_hub.errors import HfHubHTTPError
+
+    transport = next(
+        base
+        for base in HfHubHTTPError.__mro__
+        if base.__name__ == "HTTPError" and not issubclass(base, OSError)
+    )
+    hub = Hub(tmp_path, {})
+
+    def unreachable(repo_id: str, *, revision: str | None = None) -> list[str]:
+        raise transport("connection reset")
+
+    _install(monkeypatch, hub)
+    monkeypatch.setattr(huggingface_hub, "list_repo_files", unreachable)
+    with pytest.raises(DecisionBackendError, match="connection reset") as caught:
+        TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
+    assert caught.value.__cause__ is None
+
+
+def test_malformed_repo_id_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from huggingface_hub.errors import HFValidationError
+
+    hub = Hub(tmp_path, {})
+
+    def invalid(repo_id: str, filename: str, *, revision: str | None = None) -> str:
+        raise HFValidationError("Repo id must use alphanumeric chars")
+
+    loader = _install(monkeypatch, hub)
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", invalid)
+    with pytest.raises(InvalidInputError, match="repo_id") as caught:
+        TransformersDecisionModel.from_pretrained("bad repo!!", revision=SHA)
+    assert caught.value.code == "DECISION_REPO"
+    assert loader.calls == []
+
+
+def test_served_commit_must_be_the_pinned_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    hub = Hub(tmp_path, {}, served="f" * 40)
+    loader = _install(monkeypatch, hub)
+    with pytest.raises(DecisionBackendError, match="f" * 40):
+        TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
+    assert loader.calls == []
+
+
+async def test_cancelled_call_still_blocks_the_next_one(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fake = SystemOneFake(delay=0.3)
+    _install(monkeypatch, Hub(tmp_path, {}), Loader(result=fake))
+    model = TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
+    first = asyncio.create_task(model.decide(_request()))
+    await asyncio.sleep(0.05)
+    first.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    await model.decide(_request())
+    assert fake.most_active == 1
 
 
 async def test_one_call_at_a_time_per_instance(

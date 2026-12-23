@@ -103,3 +103,10 @@ def test_expected_value_parse_gives_the_argmax_level_to_the_policy() -> None:
 def test_expected_out_of_range_refused_on_the_model() -> None:
     with pytest.raises(DecisionBackendError):
         ScoreAnswer(score=0, probabilities=[0.6, 0.4], expected=1.5)
+
+
+def test_integral_float_score_is_an_expected_level() -> None:
+    answer = _parse({"score": 2.0, "probabilities": [0.5, 0.2, 0.3]}).answers["urgency"]
+    assert isinstance(answer, ScoreAnswer)
+    assert answer.expected == 2.0
+    assert answer.score == 0

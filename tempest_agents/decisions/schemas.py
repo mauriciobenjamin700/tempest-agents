@@ -648,7 +648,9 @@ def _score_wire(raw: JsonValue, levels: int) -> JsonValue:
     ``probabilities`` and ``legend`` may come as objects keyed by level
     index, and ``score`` as the expected level (a float). The expected level
     moves to ``expected`` and ``score`` becomes the most probable level, the
-    first one on a tie.
+    first one on a tie. Any float counts as an expected level, an integral
+    one too: ``2.0`` gives ``expected=2.0`` and ``score`` the argmax, which
+    may be another level.
 
     Args:
         raw (JsonValue): The answer as received.

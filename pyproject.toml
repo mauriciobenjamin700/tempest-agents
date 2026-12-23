@@ -79,12 +79,15 @@ ollama = ["httpx>=0.28.1"]
 hosted = ["httpx>=0.28.1"]
 decision-http = ["httpx>=0.28.1"]
 # transformers>=5.17 is what vllm-sr/Decision-2.0-Kai-0.6B asks on its card;
-# transformers 5.17 itself requires huggingface-hub>=1.5.0.
+# transformers 5.17 itself requires huggingface-hub>=1.5.0. accelerate (floor
+# of [local]) because the loader always passes device_map, which transformers
+# refuses without it.
 decision-local = [
     "transformers>=5.17.0",
     "torch>=2.14.0",
     "huggingface-hub>=1.5.0",
     "safetensors>=0.8.0",
+    "accelerate>=1.14.0",
 ]
 decision-tabular = [
     "ort-vision-sdk>=0.13.0",

@@ -5298,6 +5298,7 @@ decision-http = [
     { name = "httpx" },
 ]
 decision-local = [
+    { name = "accelerate" },
     { name = "huggingface-hub" },
     { name = "safetensors" },
     { name = "torch" },
@@ -5420,6 +5421,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
+    { name = "accelerate", marker = "extra == 'decision-local'", specifier = ">=1.14.0" },
     { name = "accelerate", marker = "extra == 'local'", specifier = ">=1.14.0" },
     { name = "bitsandbytes", marker = "extra == 'quant'", specifier = ">=0.50.2" },
     { name = "chromadb", marker = "extra == 'chroma'", specifier = ">=1.5.9" },

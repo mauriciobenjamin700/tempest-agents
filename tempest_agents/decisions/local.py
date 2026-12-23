@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Self, cast
@@ -163,8 +164,35 @@ def _check_weights(files: list[str], *, remote_code: bool) -> None:
         )
 
 
+def _hub_errors() -> tuple[type[BaseException], ...]:
+    """List what the hub client raises when it cannot serve a file.
+
+    ``HfHubHTTPError`` covers HTTP status errors; a connection that fails
+    before any status raises the transport error of the HTTP library the
+    installed ``huggingface_hub`` uses (``requests``, ``httpx`` or
+    ``httpx2``), which is not an ``OSError``. That library's base error is a
+    base class of ``HfHubHTTPError``, so it is read from there instead of
+    importing a library that may not be installed.
+
+    Returns:
+        tuple[type[BaseException], ...]: The exception classes to catch.
+    """
+    from huggingface_hub.errors import EntryNotFoundError, HfHubHTTPError
+
+    library = tuple(
+        base
+        for base in HfHubHTTPError.__mro__[1:]
+        if base not in (OSError, Exception, BaseException, object)
+    )
+    return (OSError, EntryNotFoundError, HfHubHTTPError, *library)
+
+
 def _fetch(repo_id: str, revision: str) -> tuple[dict[str, object], list[str]]:
     """Read ``config.json`` and the file list at the pinned commit.
+
+    The file list always asks the hub: a fully cached model still needs the
+    network, and ``HF_HUB_OFFLINE=1`` makes the load fail with
+    :class:`DecisionBackendError`.
 
     Args:
         repo_id (str): The repository.
@@ -175,21 +203,34 @@ def _fetch(repo_id: str, revision: str) -> tuple[dict[str, object], list[str]]:
         repository files.
 
     Raises:
-        DecisionBackendError: When the hub cannot serve it or it is not a
-            JSON object.
+        InvalidInputError: When ``repo_id`` is not a valid repository name
+            (or the class registered for ``INVALID_INPUT``).
+        DecisionBackendError: When the hub cannot serve it, serves another
+            commit, or ``config.json`` is not a JSON object.
     """
     import huggingface_hub
-    from huggingface_hub.errors import EntryNotFoundError
+    from huggingface_hub.errors import HFValidationError
 
     try:
         path = huggingface_hub.hf_hub_download(
             repo_id, "config.json", revision=revision
         )
         files = huggingface_hub.list_repo_files(repo_id, revision=revision)
-    except (OSError, EntryNotFoundError) as exc:
+    except HFValidationError as exc:
+        raise _invalid(
+            f"repo_id {repo_id!r} is not valid: {exc}", "DECISION_REPO"
+        ) from None
+    except _hub_errors() as exc:
         raise DecisionBackendError(
-            f"cannot read {repo_id}@{revision} from the hub: {exc}"
-        ) from exc
+            f"cannot read {repo_id}@{revision} from the hub "
+            f"({type(exc).__name__}): {exc}"
+        ) from None
+    served = Path(path).parent.name
+    if served != revision:
+        raise DecisionBackendError(
+            f"the hub served config.json of {repo_id} from {served!r}, "
+            f"not the pinned commit {revision}"
+        )
     try:
         config = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -203,13 +244,52 @@ def _fetch(repo_id: str, revision: str) -> tuple[dict[str, object], list[str]]:
     return config, list(files)
 
 
+class _OneAtATime:
+    """Lets one ``system_one`` call run at a time, even past a cancellation.
+
+    Cancelling the ``decide`` coroutine does not stop the worker thread it
+    started, so an ``asyncio.Lock`` alone would let the next call run next
+    to it. This lock is taken inside the worker thread.
+    """
+
+    def __init__(self, model: SystemOneCallable) -> None:
+        """Keep the model.
+
+        Args:
+            model (SystemOneCallable): The loaded model.
+        """
+        self._model: SystemOneCallable = model
+        self._lock: threading.Lock = threading.Lock()
+
+    def system_one(
+        self,
+        state: str | dict[str, JsonValue],
+        questions: dict[str, JsonValue],
+        **options: JsonValue,
+    ) -> object:
+        """Call the model while holding the lock.
+
+        Args:
+            state (str | dict[str, JsonValue]): The state on the wire.
+            questions (dict[str, JsonValue]): The questions on the wire.
+            **options (JsonValue): ``media``, when the request has images.
+
+        Returns:
+            object: What the model returned.
+        """
+        with self._lock:
+            call = cast("Callable[..., object]", self._model.system_one)
+            return call(state=state, questions=questions, **options)
+
+
 class TransformersDecisionModel:
     """A Hugging Face decision model loaded in this process.
 
     Build it with :meth:`from_pretrained`. Each instance answers one request
     at a time: the model is not assumed to be thread-safe, so concurrent
     ``decide`` calls wait on a lock, and the blocking inference runs in a
-    worker thread.
+    worker thread that takes a second lock, so a cancelled call that is
+    still running keeps the next one waiting.
     """
 
     def __init__(self, model: SystemOneCallable) -> None:
@@ -218,7 +298,7 @@ class TransformersDecisionModel:
         Args:
             model (SystemOneCallable): An object with ``system_one``.
         """
-        self._judge: JudgeDecisionModel = JudgeDecisionModel(model)
+        self._judge: JudgeDecisionModel = JudgeDecisionModel(_OneAtATime(model))
         self._lock: asyncio.Lock = asyncio.Lock()
 
     @classmethod
@@ -250,12 +330,15 @@ class TransformersDecisionModel:
             Self: The loaded model.
 
         Raises:
-            InvalidInputError: When the revision is not a commit hash, an
+            InvalidInputError: When ``repo_id`` is malformed, the revision
+                is not a commit hash, an
                 ``auto_map`` entry names another repository, the weights are
                 not safetensors, or the model has no ``system_one`` (or the
                 class registered for ``INVALID_INPUT``).
             DecisionBackendError: When the hub or transformers fails to
-                fetch or load the model.
+                fetch or load the model, the hub serves another commit, or
+                ``HF_HUB_OFFLINE=1`` is set (the file list has no offline
+                fallback, even for a fully cached model).
         """
         _check_revision(revision)
         config, files = _fetch(repo_id, revision)
