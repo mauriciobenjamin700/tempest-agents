@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import cast
 
 import huggingface_hub
 import pytest
@@ -306,7 +307,7 @@ def test_unreadable_config_becomes_backend_error(
         TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
 
 
-@pytest.mark.parametrize("error", [OSError("gone"), ValueError("bad manifest")])
+@pytest.mark.parametrize("error", [ValueError("bad manifest"), ImportError("x")])
 def test_load_failure_becomes_backend_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, error: Exception
 ) -> None:
@@ -315,6 +316,39 @@ def test_load_failure_becomes_backend_error(
     with pytest.raises(DecisionBackendError, match=str(error)) as caught:
         TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
     assert caught.value.__cause__ is error
+
+
+def _transport_error(message: str) -> Exception:
+    """Build the transport error of the HTTP library the hub uses.
+
+    Args:
+        message (str): The error text.
+
+    Returns:
+        Exception: An instance of the library's ``HTTPError`` subclass for a
+        failed read, as ``http_get`` re-raises it after its retries.
+    """
+    from huggingface_hub.errors import HfHubHTTPError
+
+    base = next(
+        cls
+        for cls in HfHubHTTPError.__mro__
+        if cls.__name__ == "HTTPError" and not issubclass(cls, OSError)
+    )
+    library = sys.modules[base.__module__]
+    return cast("Exception", library.ReadError(message))
+
+
+@pytest.mark.parametrize("kind", ["os", "transport"])
+def test_hub_failure_while_loading_becomes_backend_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str
+) -> None:
+    error = OSError("gone") if kind == "os" else _transport_error("read reset")
+    hub = Hub(tmp_path, {"auto_map": SAME_REPO_MAP})
+    _install(monkeypatch, hub, Loader(error=error))
+    with pytest.raises(DecisionBackendError, match=str(error)) as caught:
+        TransformersDecisionModel.from_pretrained(REPO, revision=SHA)
+    assert caught.value.__cause__ is None
 
 
 def test_programming_error_while_loading_propagates(

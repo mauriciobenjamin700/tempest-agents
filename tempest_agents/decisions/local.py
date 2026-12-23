@@ -289,7 +289,10 @@ class TransformersDecisionModel:
     at a time: the model is not assumed to be thread-safe, so concurrent
     ``decide`` calls wait on a lock, and the blocking inference runs in a
     worker thread that takes a second lock, so a cancelled call that is
-    still running keeps the next one waiting.
+    still running keeps the next one waiting. Cancelling does not withdraw
+    the work: a cancelled call whose thread is still waiting for that lock
+    runs its inference later, and under repeated timeouts those threads
+    pile up in the default executor.
     """
 
     def __init__(self, model: SystemOneCallable) -> None:
@@ -395,10 +398,12 @@ def _load(
         object: The loaded model.
 
     Raises:
-        DecisionBackendError: When the hub or the loader fails.
+        DecisionBackendError: When the hub or the loader fails. Hub and
+            transport failures (a remote-code loader may download on its
+            own, as the Decision 2.0 one does) are raised without the
+            original exception chained, like in :func:`_fetch`.
     """
     import transformers
-    from huggingface_hub.errors import EntryNotFoundError
 
     options: dict[str, JsonValue] = {
         "revision": revision,
@@ -412,7 +417,12 @@ def _load(
     loader: Callable[..., object] = transformers.AutoModel.from_pretrained
     try:
         model = loader(repo_id, **options)
-    except (OSError, ValueError, ImportError, RuntimeError, EntryNotFoundError) as exc:
+    except _hub_errors() as exc:
+        raise DecisionBackendError(
+            f"cannot load {repo_id}@{revision} from the hub "
+            f"({type(exc).__name__}): {exc}"
+        ) from None
+    except (ValueError, ImportError, RuntimeError) as exc:
         raise DecisionBackendError(f"cannot load {repo_id}@{revision}: {exc}") from exc
     return model
 
