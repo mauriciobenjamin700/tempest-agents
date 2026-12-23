@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import traceback
 from collections.abc import Callable
 
 import httpx
@@ -11,6 +12,7 @@ from pydantic import JsonValue
 from tempest_common.errors import InvalidInputError
 
 from tempest_agents.decisions import (
+    ChoiceQuestion,
     DecisionBackendError,
     DecisionModel,
     DecisionRequest,
@@ -251,3 +253,101 @@ async def test_owned_client_uses_the_timeout_and_is_closed(
     assert len(created) == 1
     assert created[0].timeout == httpx.Timeout(7.0)
     assert created[0].is_closed
+
+
+SECRET: str = "sk-SECRETKEY123456"
+LONG_SECRET: str = "sk-proj-" + "A1b2C3d4" * 20
+
+
+def _assert_no_leak(error: BaseException, secret: str) -> None:
+    rendered = "".join(traceback.format_exception(error))
+    for fragment in (secret, secret[:8], secret[-8:]):
+        assert fragment not in str(error)
+        assert fragment not in rendered
+
+
+@pytest.mark.parametrize(
+    "echoed",
+    [SECRET, LONG_SECRET, "prefix " * 40 + LONG_SECRET + " suffix" * 40],
+)
+async def test_success_body_echoing_the_key_does_not_leak_it(echoed: str) -> None:
+    key = SECRET if echoed == SECRET else LONG_SECRET
+    payload: dict[str, JsonValue] = {"answers": {"spam": {"noul": echoed}}}
+    backend = SystemOneHTTPDecisionModel(
+        "http://host",
+        api_key=key,
+        client=_client(Recorder(httpx.Response(200, json=payload))),
+    )
+    with pytest.raises(DecisionBackendError, match="spam") as caught:
+        await backend.decide(_request())
+    _assert_no_leak(caught.value, key)
+
+
+async def test_unknown_option_echoing_the_key_does_not_leak_it() -> None:
+    request = DecisionRequest(
+        state="x",
+        questions={"kind": ChoiceQuestion(instructions="Which?", criteria=["a"])},
+    )
+    payload: dict[str, JsonValue] = {
+        "answers": {"kind": {"choice": SECRET, "probabilities": {SECRET: 1.0}}}
+    }
+    backend = SystemOneHTTPDecisionModel(
+        "http://host",
+        api_key=SECRET,
+        client=_client(Recorder(httpx.Response(200, json=payload))),
+    )
+    with pytest.raises(DecisionBackendError, match="kind") as caught:
+        await backend.decide(request)
+    _assert_no_leak(caught.value, SECRET)
+
+
+async def test_long_parse_error_is_truncated() -> None:
+    payload: dict[str, JsonValue] = {
+        "answers": {"kind": {"choice": "z" * 2000, "probabilities": {"a": 1.0}}}
+    }
+    request = DecisionRequest(
+        state="x",
+        questions={"kind": ChoiceQuestion(instructions="Which?", criteria=["a"])},
+    )
+    backend = SystemOneHTTPDecisionModel(
+        "http://host",
+        client=_client(Recorder(httpx.Response(200, json=payload))),
+    )
+    with pytest.raises(DecisionBackendError) as caught:
+        await backend.decide(request)
+    assert len(str(caught.value)) <= 500
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "sk-SECRET\n",
+        "sk-SEC\nRET",
+        "sk-SECRÉT",
+        "sk-SECRET\t",
+        " sk-SECRET",
+        "sk-SECRET ",
+        "",
+    ],
+)
+def test_malformed_api_key_is_invalid_input_without_echo(key: str) -> None:
+    with pytest.raises(InvalidInputError) as caught:
+        SystemOneHTTPDecisionModel("http://host", api_key=key)
+    rendered = "".join(traceback.format_exception(caught.value))
+    assert "api_key" in str(caught.value)
+    assert "SEC" not in str(caught.value)
+    assert key == "" or key not in rendered
+
+
+async def test_transport_error_traceback_does_not_contain_the_key() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.LocalProtocolError(
+            f"Illegal header value b'Bearer {SECRET}'", request=request
+        )
+
+    backend = SystemOneHTTPDecisionModel(
+        "http://host", api_key=SECRET, client=_client(handler)
+    )
+    with pytest.raises(DecisionBackendError, match="LocalProtocolError") as caught:
+        await backend.decide(_request())
+    _assert_no_leak(caught.value, SECRET)
