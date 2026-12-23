@@ -78,6 +78,14 @@ diarization = [
 ollama = ["httpx>=0.28.1"]
 hosted = ["httpx>=0.28.1"]
 decision-http = ["httpx>=0.28.1"]
+# Same floors as [local]. A model's own remote code can ask for more:
+# vllm-sr/Decision-2.0-Kai-0.6B says transformers>=5.17 on its card.
+decision-local = [
+    "transformers>=4.57.6",
+    "torch>=2.14.0",
+    "huggingface-hub>=0.36.2",
+    "safetensors>=0.8.0",
+]
 decision-tabular = [
     "ort-vision-sdk>=0.13.0",
     "onnx>=1.24.0",
@@ -271,12 +279,13 @@ addopts = [
     "-n",
     "auto",
     "-m",
-    "not model and not gpu and not network",
+    "not model and not gpu and not network and not real_model",
 ]
 markers = [
     "model: needs real model weights; opt-in, downloads on first run",
     "gpu: needs CUDA; skipped without a GPU",
     "network: reaches a real third-party endpoint over the internet; opt-in",
+    "real_model: downloads and runs a pinned decision model from the Hub; opt-in",
 ]
 timeout = 300
 timeout_method = "thread"

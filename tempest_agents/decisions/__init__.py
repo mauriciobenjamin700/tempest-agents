@@ -53,6 +53,9 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.judge import JudgeDecisionModel as JudgeDecisionModel
     from tempest_agents.decisions.judge import SystemOneCallable as SystemOneCallable
     from tempest_agents.decisions.judge import SystemOneJudge as SystemOneJudge
+    from tempest_agents.decisions.local import (
+        TransformersDecisionModel as TransformersDecisionModel,
+    )
     from tempest_agents.decisions.policy import DecisionPolicy as DecisionPolicy
     from tempest_agents.decisions.policy import QuestionPolicy as QuestionPolicy
     from tempest_agents.decisions.policy import Verdict as Verdict
@@ -144,6 +147,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MANIFEST_METADATA_KEY": "tempest_agents.decisions.tabular.manifest",
     "TabularDecisionModel": "tempest_agents.decisions.tabular.model",
     "TabularManifest": "tempest_agents.decisions.tabular.manifest",
+    "TransformersDecisionModel": "tempest_agents.decisions.local",
     "Verdict": "tempest_agents.decisions.policy",
     "VisionDecisionModel": "tempest_agents.decisions.vision",
     "decision_model_sha256": "tempest_agents.decisions.tabular.manifest",
@@ -225,6 +229,7 @@ __all__: list[str] = [
     "SystemOneJudge",
     "TabularDecisionModel",
     "TabularManifest",
+    "TransformersDecisionModel",
     "Verdict",
     "VisionDecisionModel",
     "build_explanation_prompt",

@@ -5297,6 +5297,12 @@ chroma = [
 decision-http = [
     { name = "httpx" },
 ]
+decision-local = [
+    { name = "huggingface-hub" },
+    { name = "safetensors" },
+    { name = "torch" },
+    { name = "transformers" },
+]
 decision-tabular = [
     { name = "onnx" },
     { name = "ort-vision-sdk" },
@@ -5426,6 +5432,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'hosted'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'ollama'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'rag'", specifier = ">=0.28.1" },
+    { name = "huggingface-hub", marker = "extra == 'decision-local'", specifier = ">=0.36.2" },
     { name = "huggingface-hub", marker = "extra == 'hub'", specifier = ">=0.36.2" },
     { name = "huggingface-hub", marker = "extra == 'local'", specifier = ">=0.36.2" },
     { name = "lm-format-enforcer", marker = "extra == 'structured'", specifier = ">=0.11.3" },
@@ -5444,6 +5451,7 @@ requires-dist = [
     { name = "pymupdf", marker = "extra == 'rag'", specifier = ">=1.28.2" },
     { name = "rank-bm25", marker = "extra == 'rag'", specifier = ">=0.2.2" },
     { name = "redis", marker = "extra == 'cache'", specifier = ">=8.1.0" },
+    { name = "safetensors", marker = "extra == 'decision-local'", specifier = ">=0.8.0" },
     { name = "safetensors", marker = "extra == 'local'", specifier = ">=0.8.0" },
     { name = "sherpa-onnx", marker = "extra == 'diarization'", specifier = ">=1.13.7" },
     { name = "sherpa-onnx-core", marker = "extra == 'diarization'" },
@@ -5453,15 +5461,17 @@ requires-dist = [
     { name = "tempest-common", extras = ["image"], marker = "extra == 'vlm'", specifier = ">=0.3.0" },
     { name = "tokenizers", marker = "extra == 'onnx'", specifier = ">=0.22.2" },
     { name = "torch", marker = "extra == 'audio'", specifier = ">=2.14.0" },
+    { name = "torch", marker = "extra == 'decision-local'", specifier = ">=2.14.0" },
     { name = "torch", marker = "extra == 'local'", specifier = ">=2.14.0" },
     { name = "torch", marker = "extra == 'tts-coqui'", specifier = ">=2.14.0" },
     { name = "torchaudio", marker = "extra == 'tts-coqui'", specifier = ">=2.11.0" },
     { name = "torchcodec", marker = "extra == 'tts-coqui'", specifier = ">=0.16.0" },
     { name = "torchvision", marker = "extra == 'vlm'", specifier = ">=0.29.0" },
     { name = "trafilatura", marker = "extra == 'rag'", specifier = ">=2.2.0" },
+    { name = "transformers", marker = "extra == 'decision-local'", specifier = ">=4.57.6" },
     { name = "transformers", marker = "extra == 'local'", specifier = ">=4.57.6" },
 ]
-provides-extras = ["local", "quant", "rag", "audio", "tts-coqui", "diarization", "ollama", "hosted", "decision-http", "decision-tabular", "decision-vision", "chroma", "structured", "onnx", "vlm", "hub", "image", "sound", "metrics", "prometheus", "cache", "otel"]
+provides-extras = ["local", "quant", "rag", "audio", "tts-coqui", "diarization", "ollama", "hosted", "decision-http", "decision-local", "decision-tabular", "decision-vision", "chroma", "structured", "onnx", "vlm", "hub", "image", "sound", "metrics", "prometheus", "cache", "otel"]
 
 [package.metadata.requires-dev]
 dev = [
