@@ -23,6 +23,10 @@ if TYPE_CHECKING:
     from tempest_agents.decisions.errors import (
         DecisionBackendError as DecisionBackendError,
     )
+    from tempest_agents.decisions.judge import JudgeCallable as JudgeCallable
+    from tempest_agents.decisions.judge import JudgeDecisionModel as JudgeDecisionModel
+    from tempest_agents.decisions.judge import SystemOneCallable as SystemOneCallable
+    from tempest_agents.decisions.judge import SystemOneJudge as SystemOneJudge
     from tempest_agents.decisions.protocols import DecisionModel as DecisionModel
     from tempest_agents.decisions.schemas import Answer as Answer
     from tempest_agents.decisions.schemas import ChoiceAnswer as ChoiceAnswer
@@ -54,6 +58,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "DecisionResponse": "tempest_agents.decisions.schemas",
     "DecisionUsage": "tempest_agents.decisions.schemas",
     "FeatureEffect": "tempest_agents.decisions.schemas",
+    "JudgeCallable": "tempest_agents.decisions.judge",
+    "JudgeDecisionModel": "tempest_agents.decisions.judge",
     "NoulAnswer": "tempest_agents.decisions.schemas",
     "NoulCriteria": "tempest_agents.decisions.schemas",
     "NoulQuestion": "tempest_agents.decisions.schemas",
@@ -62,6 +68,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "Question": "tempest_agents.decisions.schemas",
     "ScoreAnswer": "tempest_agents.decisions.schemas",
     "ScoreQuestion": "tempest_agents.decisions.schemas",
+    "SystemOneCallable": "tempest_agents.decisions.judge",
+    "SystemOneJudge": "tempest_agents.decisions.judge",
 }
 """Exported name → submodule that defines it, for :func:`__getattr__`."""
 
@@ -109,6 +117,8 @@ __all__: list[str] = [
     "DecisionResponse",
     "DecisionUsage",
     "FeatureEffect",
+    "JudgeCallable",
+    "JudgeDecisionModel",
     "NoulAnswer",
     "NoulCriteria",
     "NoulQuestion",
@@ -117,4 +127,6 @@ __all__: list[str] = [
     "Question",
     "ScoreAnswer",
     "ScoreQuestion",
+    "SystemOneCallable",
+    "SystemOneJudge",
 ]
