@@ -19,9 +19,12 @@ so treat it with the same care.
 from __future__ import annotations
 
 import asyncio
+import struct
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 from tempest_common.lifecycle import ModelLifecycle
+from tempest_common.schemas import BaseSchema
 
 from tempest_agents.genai.audio.decoding import (
     DEFAULT_MAX_AUDIO_SECONDS,
@@ -65,6 +68,61 @@ where the reference measurements were taken and is a common floor for
 this class of model; below it the vector describes the phrase more than
 the person.
 """
+
+
+class VoiceMatch(BaseSchema):
+    """A voice matched against an enrolled profile.
+
+    Attributes:
+        profile_id (UUID): The profile that matched.
+        user_id (UUID): Who it belongs to.
+        similarity (float): Cosine similarity, ``0..1`` in practice.
+        label (str | None): The profile's label.
+    """
+
+    profile_id: UUID
+    user_id: UUID
+    similarity: float
+    label: str | None = None
+
+
+def pack_embedding(embedding: list[float]) -> bytes:
+    """Serialize a voiceprint for storage.
+
+    Little-endian float32, fixed by this function rather than by the
+    platform: a profile written on one architecture has to be readable on
+    another, and ``struct`` without an explicit byte order is not.
+
+    Args:
+        embedding (list[float]): The vector.
+
+    Returns:
+        bytes: The packed vector.
+    """
+    return struct.pack(f"<{len(embedding)}f", *embedding)
+
+
+def unpack_embedding(payload: bytes, dimensions: int) -> list[float]:
+    """Read a stored voiceprint back.
+
+    Args:
+        payload (bytes): The packed vector.
+        dimensions (int): How many values it should hold.
+
+    Returns:
+        list[float]: The vector.
+
+    Raises:
+        ValueError: When the byte length does not match ``dimensions`` —
+            a truncated or foreign row, which must not be compared.
+    """
+    expected = dimensions * 4
+    if len(payload) != expected:
+        raise ValueError(
+            f"stored embedding is {len(payload)} bytes, expected {expected} "
+            f"for {dimensions} dimensions",
+        )
+    return list(struct.unpack(f"<{dimensions}f", payload))
 
 
 def cosine_similarity(first: Sequence[float], second: Sequence[float]) -> float:
@@ -441,5 +499,8 @@ __all__: list[str] = [
     "EMBEDDING_DIMENSIONS",
     "MIN_ENROLLMENT_SECONDS",
     "VoiceEmbedder",
+    "VoiceMatch",
     "cosine_similarity",
+    "pack_embedding",
+    "unpack_embedding",
 ]

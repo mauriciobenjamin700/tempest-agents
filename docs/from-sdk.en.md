@@ -70,7 +70,7 @@ Everything that depends on FastAPI, Starlette or SQLAlchemy:
 | `PgVectorStore`, `PgChatMemory` | pgvector through SQLAlchemy | `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory`, or your own `VectorStore`/`ChatMemoryStore` |
 | `DbFactStore`, `DbAgentRunSink` | SQLAlchemy | `RedisFactStore`, `InMemoryFactStore`, `InMemoryAgentRunSink`, or your own `FactStore`/`AgentRunSink` |
 | `municipality_search_tool` | depends on the SDK's `geo` module | `name_search_tool` over your own index |
-| voice profiles (`VoiceProfileService`) | SQLAlchemy models | — |
+| voice profiles (`VoiceProfileService`) | SQLAlchemy models | `VoiceEmbedder`, `pack_embedding`/`unpack_embedding`, `cosine_similarity` and `VoiceMatch`, over your own table |
 
 ## Recap
 

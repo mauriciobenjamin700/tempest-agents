@@ -142,8 +142,15 @@ if TYPE_CHECKING:
     from tempest_agents.genai.audio.voiceprint import (
         VoiceEmbedder as VoiceEmbedder,
     )
+    from tempest_agents.genai.audio.voiceprint import VoiceMatch as VoiceMatch
     from tempest_agents.genai.audio.voiceprint import (
         cosine_similarity as cosine_similarity,
+    )
+    from tempest_agents.genai.audio.voiceprint import (
+        pack_embedding as pack_embedding,
+    )
+    from tempest_agents.genai.audio.voiceprint import (
+        unpack_embedding as unpack_embedding,
     )
     from tempest_agents.genai.audio.xtts_tuning import (
         XTTS_WHOLE_PAUSE_MS as XTTS_WHOLE_PAUSE_MS,
@@ -185,6 +192,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MAX_SOURCE_RATE": "tempest_agents.genai.audio.decoding",
     "MIN_ENROLLMENT_SECONDS": "tempest_agents.genai.audio.voiceprint",
     "MIN_SOURCE_RATE": "tempest_agents.genai.audio.decoding",
+    "pack_embedding": "tempest_agents.genai.audio.voiceprint",
     "PCM_CHANNELS": "tempest_agents.genai.audio.pcm",
     "PCM_CHUNK_BYTES": "tempest_agents.genai.audio.pcm",
     "PCM_SAMPLE_RATE": "tempest_agents.genai.audio.pcm",
@@ -210,7 +218,9 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "TranscriptionWord": "tempest_agents.genai.audio.schemas",
     "TTS_DTYPES": "tempest_agents.genai.audio.tts",
     "TTSDtype": "tempest_agents.genai.audio.tts",
+    "unpack_embedding": "tempest_agents.genai.audio.voiceprint",
     "VoiceEmbedder": "tempest_agents.genai.audio.voiceprint",
+    "VoiceMatch": "tempest_agents.genai.audio.voiceprint",
     "wav_to_pcm": "tempest_agents.genai.audio.pcm",
     "XTTS_WHOLE_PAUSE_MS": "tempest_agents.genai.audio.xtts_tuning",
     "XTTSSampling": "tempest_agents.genai.audio.xtts_tuning",
@@ -292,6 +302,7 @@ __all__: list[str] = [
     "TranscriptionWord",
     "VoiceEmbedder",
     "VoiceIdentifier",
+    "VoiceMatch",
     "XTTSSampling",
     "affinity_report",
     "align_turns",
@@ -302,6 +313,7 @@ __all__: list[str] = [
     "estimate_speaker_count",
     "float_to_pcm16",
     "half_xtts_transformer",
+    "pack_embedding",
     "pcm_to_wav",
     "preset_for",
     "resolve_audio_device",
@@ -309,5 +321,6 @@ __all__: list[str] = [
     "split_for_bark",
     "split_for_xtts",
     "split_pcm",
+    "unpack_embedding",
     "wav_to_pcm",
 ]

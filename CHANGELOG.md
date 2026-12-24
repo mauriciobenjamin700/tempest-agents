@@ -20,6 +20,11 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 - `RedisFactStore` em `tempest_agents.agents`, vindo do `tempest-fastapi-sdk`:
   fatos num hash do Redis por `subject`, com o mesmo layout de chaves
   ([#16](https://github.com/mauriciobenjamin700/tempest-agents/issues/16)).
+- `pack_embedding`, `unpack_embedding` e `VoiceMatch` em
+  `tempest_agents.genai.audio`, vindos do `tempest-fastapi-sdk`: guardar uma
+  impressão vocal em bytes (float32 little-endian) e descrever uma voz
+  reconhecida, sobre a tabela que o projeto tiver
+  ([#16](https://github.com/mauriciobenjamin700/tempest-agents/issues/16)).
 
 ## [0.5.0] — 2026-12-23
 
