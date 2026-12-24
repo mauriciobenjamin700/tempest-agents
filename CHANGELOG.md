@@ -6,6 +6,8 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-24
+
 ### Adicionado
 
 - `tempest_agents.mcp`, com o extra `[mcp]` (`fastmcp>=4.1.0`), vindo de
