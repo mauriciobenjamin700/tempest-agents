@@ -6,6 +6,8 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-23
+
 ### Alterado
 
 - `AIChatPipeline` põe a memória recuperada ("Relevant memory") e o contexto
