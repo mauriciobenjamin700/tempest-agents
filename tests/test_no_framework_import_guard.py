@@ -19,10 +19,16 @@ Blind spot: an import inside a function body runs only when the function is
 called; the probe imports modules, it does not call them. One such import is
 deliberate: ``OllamaSpeech.speech_response`` imports Starlette when called,
 for FastAPI callers (``primed_speech_stream`` is the framework-free path).
+
+A module that subclasses a class from an extra whose package itself loads a
+framework cannot pass. Those are listed in :data:`THROUGH_AN_EXTRA`, with the
+reason; the entry has to stay true, the module may not name a framework
+itself, and importing its package may not load it.
 """
 
 from __future__ import annotations
 
+import ast
 import pkgutil
 import subprocess
 import sys
@@ -36,6 +42,13 @@ ROOT: Path = Path(__file__).resolve().parent.parent
 
 BLOCKED: tuple[str, ...] = ("fastapi", "starlette", "sqlalchemy", "alembic")
 """Top-level packages the probe refuses to import."""
+
+THROUGH_AN_EXTRA: dict[str, str] = {
+    "tempest_agents.mcp.adapter": (
+        "subclasses fastmcp.tools.Tool; fastmcp ([mcp]) imports Starlette"
+    ),
+}
+"""Modules that load a framework through an extra's package, and why."""
 
 PROBE: str = """
 import importlib, importlib.abc, sys
@@ -112,14 +125,51 @@ def test_the_walk_finds_every_subpackage() -> None:
         "genai.ollama",
         "genai.rag",
         "genai.pipeline",
+        "mcp",
+        "mcp.client",
     ):
         assert f"tempest_agents.{sub}" in modules
 
 
-@pytest.mark.parametrize("module", package_modules())
+@pytest.mark.parametrize(
+    "module", [name for name in package_modules() if name not in THROUGH_AN_EXTRA]
+)
 def test_module_imports_without_frameworks(module: str) -> None:
     """Every module imports with FastAPI, Starlette, SQLAlchemy and Alembic refused."""
     result = probe(module)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("module", sorted(THROUGH_AN_EXTRA))
+def test_an_exempt_module_still_needs_the_exemption(module: str) -> None:
+    """An entry whose extra stopped loading a framework is removed."""
+    result = probe(module)
+    assert result.returncode != 0
+    assert "blocked framework import" in result.stderr
+
+
+@pytest.mark.parametrize("module", sorted(THROUGH_AN_EXTRA))
+def test_an_exempt_module_names_no_framework_itself(module: str) -> None:
+    """The framework arrives through the extra, never by a direct import."""
+    path = ROOT / (module.replace(".", "/") + ".py")
+    imported: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            imported |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module.split(".")[0])
+    assert imported & set(BLOCKED) == set()
+
+
+def test_the_mcp_client_is_reachable_without_frameworks(tmp_path: Path) -> None:
+    """Naming ``MCPToolset`` loads neither ``fastmcp`` nor Starlette."""
+    (tmp_path / "consumer.py").write_text(
+        "import sys\n"
+        "from tempest_agents.mcp import MCPToolset\n"
+        "assert 'fastmcp' not in sys.modules\n",
+        encoding="utf-8",
+    )
+    result = probe("consumer", extra_path=tmp_path)
     assert result.returncode == 0, result.stderr
 
 

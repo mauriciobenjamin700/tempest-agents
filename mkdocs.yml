@@ -72,6 +72,7 @@ plugins:
               - Decision models: decisions.md
               - Errors: errors.md
               - Local models: local-models.md
+              - MCP: mcp.md
               - Providers: providers.md
               - RAG: rag.md
               - Testing agents: testing.md
@@ -89,6 +90,7 @@ plugins:
               - genai: reference/genai.md
               - genai.audio: reference/audio.md
               - genai.rag: reference/rag.md
+              - mcp: reference/mcp.md
   - mkdocstrings:
       handlers:
         python:
@@ -124,6 +126,7 @@ nav:
   - Guia:
     - Agentes: agents.md
     - Erros: errors.md
+    - MCP: mcp.md
     - Modelos de decisão: decisions.md
     - Modelos locais: local-models.md
     - Provedores: providers.md
@@ -143,3 +146,4 @@ nav:
     - genai: reference/genai.md
     - genai.audio: reference/audio.md
     - genai.rag: reference/rag.md
+    - mcp: reference/mcp.md

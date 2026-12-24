@@ -78,6 +78,7 @@ only.)
 | `[hub]` | download and list Hugging Face models | `huggingface-hub` |
 | `[image]` | image generation (`ImageGenerator`) | `diffusers`, `pillow`, `tempest-common[image]` |
 | `[local]` | Hugging Face models running on this host (`TextGenerator`, `Embedder`) | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` |
+| `[mcp]` | an MCP server's tools in the agent (`MCPToolset`) and yours on a FastMCP (`AgentToolAdapter`) | `fastmcp` |
 | `[metrics]` | hardware probe (CPU, RAM, NVIDIA GPU) | `psutil`, `nvidia-ml-py` |
 | `[ollama]` | `OllamaGenerator`, `OllamaEmbedder`, `OllamaSpeech` | `httpx` (already in the base) |
 | `[onnx]` | embeddings on ONNX Runtime (`OnnxEmbedder`) | `onnxruntime`, `tokenizers` |

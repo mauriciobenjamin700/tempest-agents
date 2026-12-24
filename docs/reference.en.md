@@ -19,3 +19,4 @@ the default locale; the links below open it.
 | [`tempest_agents.genai`](../../reference/genai/) | providers, embeddings, `AIChatPipeline`, moderation, tokens, image, vision, hardware |
 | [`tempest_agents.genai.audio`](../../reference/audio/) | transcription, speech synthesis, diarization |
 | [`tempest_agents.genai.rag`](../../reference/rag/) | `chunk_text`, `Retriever`, `HybridRetriever`, vector stores, chat memory, web search |
+| [`tempest_agents.mcp`](../../reference/mcp/) | `MCPToolset`, `AgentToolAdapter` (`[mcp]` extra) |

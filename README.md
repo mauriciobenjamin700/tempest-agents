@@ -101,6 +101,7 @@ the same names from its usual paths. Routers (`make_genai_router`,
 | `[hub]` | Hugging Face Hub downloads and cache |
 | `[image]` | image generation (`diffusers`, `pillow`) |
 | `[local]` | Hugging Face models on this host (`transformers`, `torch`) |
+| `[mcp]` | MCP server tools in an agent, and agent tools on a FastMCP server (`fastmcp`) |
 | `[metrics]` | hardware probe (`psutil`, `nvidia-ml-py`) |
 | `[ollama]` | Ollama clients (`httpx`, already in the base) |
 | `[onnx]` | ONNX Runtime embeddings |

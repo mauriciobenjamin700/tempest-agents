@@ -22,6 +22,7 @@ Django project, a worker, a script.
 | `tempest_fastapi_sdk.genai` | `tempest_agents.genai` |
 | `tempest_fastapi_sdk.genai.rag` | `tempest_agents.genai.rag` |
 | `tempest_fastapi_sdk.genai.audio` | `tempest_agents.genai.audio` |
+| the client in `tempest_fastapi_sdk.mcp` (`MCPToolset`) | `tempest_agents.mcp` — see [MCP](mcp.md) |
 | the HTTP exceptions the core used to raise (`ValidationException`...) | `tempest_agents.errors` — see [Errors](errors.md) |
 
 The names that moved are the same. The only behavior change is the exceptions:
@@ -33,6 +34,7 @@ before.
 
 | SDK extra | Extra here |
 | --- | --- |
+| `[fastmcp]` | `[mcp]` |
 | `[genai]` | `[local]` |
 | `[genai-audio]` | `[audio]` |
 | `[genai-chroma]` | `[chroma]` |
@@ -62,6 +64,7 @@ Everything that depends on FastAPI, Starlette or SQLAlchemy:
 | Stayed in the SDK | Why | Here, the equivalent |
 | --- | --- | --- |
 | `make_genai_router`, `make_agent_router`, `make_ai_chat_router`, `make_voice_router` | they are FastAPI routers | your view calls `Agent`/`AIChatPipeline` directly ([Django recipe](recipes/django.md)) |
+| `mount_mcp`, `add_agent_tools`, `add_fastapi_routes`, `mcp_principal` | they mount the FastMCP server in your FastAPI app | `AgentToolAdapter` on a `FastMCP` you run ([MCP](mcp.md)) |
 | admin panel | it is FastAPI + SQLAlchemy | — |
 | `genai.usage` | records usage in a SQLAlchemy table | — |
 | `PgVectorStore`, `PgChatMemory` | pgvector through SQLAlchemy | `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory`, or your own `VectorStore`/`ChatMemoryStore` |

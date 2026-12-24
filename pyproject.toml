@@ -121,6 +121,12 @@ metrics = [
 ]
 prometheus = ["prometheus-client>=0.26.0"]
 cache = ["redis>=8.1.0"]
+# The MCP client (MCPToolset) and the adapter that serves an AgentTool from a
+# FastMCP server. Same floor as the SDK's [fastmcp]: 4.1.0 is the first
+# release that validates OpenAPI path-parameter segments. fastmcp requires
+# starlette, so nothing imports it at module level except
+# tempest_agents.mcp.adapter, which only loads on request.
+mcp = ["fastmcp>=4.1.0"]
 otel = ["opentelemetry-sdk>=1.44.0"]
 
 [project.urls]
@@ -147,6 +153,7 @@ dev = [
     "chromadb>=1.5.9",
     "cryptography>=50.0.1",
     "fakeredis>=2.37.1",
+    "fastmcp>=4.1.0",
     "mypy>=2.3.1",
     "nvidia-ml-py>=13.610.43",
     "onnx>=1.24.0",
@@ -206,6 +213,11 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 "**/__init__.py" = ["F401"]
+
+# `src` includes `tests`, so the `tests/mcp/` package makes ruff classify the
+# third-party `mcp` (the MCP SDK that fastmcp depends on) as first-party.
+[tool.ruff.lint.isort]
+known-third-party = ["mcp"]
 
 [tool.ruff.format]
 quote-style = "double"

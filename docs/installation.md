@@ -76,6 +76,7 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | `[hub]` | baixar e listar modelos do Hugging Face | `huggingface-hub` |
 | `[image]` | geração de imagem (`ImageGenerator`) | `diffusers`, `pillow`, `tempest-common[image]` |
 | `[local]` | modelos do Hugging Face rodando nesta máquina (`TextGenerator`, `Embedder`) | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` |
+| `[mcp]` | ferramentas de um servidor MCP no agente (`MCPToolset`) e as suas num FastMCP (`AgentToolAdapter`) | `fastmcp` |
 | `[metrics]` | sonda de hardware (CPU, RAM, GPU NVIDIA) | `psutil`, `nvidia-ml-py` |
 | `[ollama]` | `OllamaGenerator`, `OllamaEmbedder`, `OllamaSpeech` | `httpx` (já na base) |
 | `[onnx]` | embeddings em ONNX Runtime (`OnnxEmbedder`) | `onnxruntime`, `tokenizers` |
