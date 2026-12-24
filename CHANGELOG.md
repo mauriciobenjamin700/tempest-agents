@@ -17,6 +17,9 @@ o [SemVer](https://semver.org/lang/pt-BR/).
   subpacote não carrega o `fastmcp` nem o Starlette. Montar o servidor numa app
   FastAPI (`mount_mcp`, `add_fastapi_routes`) continua no
   `tempest-fastapi-sdk`.
+- `RedisFactStore` em `tempest_agents.agents`, vindo do `tempest-fastapi-sdk`:
+  fatos num hash do Redis por `subject`, com o mesmo layout de chaves
+  ([#16](https://github.com/mauriciobenjamin700/tempest-agents/issues/16)).
 
 ## [0.5.0] — 2026-12-23
 

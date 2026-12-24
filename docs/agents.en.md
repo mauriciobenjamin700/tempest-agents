@@ -356,11 +356,37 @@ asyncio.run(main())
 - `subject` keeps facts per user. Without it, everyone shares one namespace
   — right for a single-purpose agent, wrong for anything per user.
 
-!!! tip "Facts in your database"
-    `InMemoryFactStore` vanishes when the process restarts. `FactStore` is a
-    four-method `Protocol` (`get`, `put`, `forget`, `all`): any class with
-    them works. The [Django recipe](recipes/django.md) implements one on the
-    Django ORM.
+!!! tip "Facts that survive a restart"
+    `InMemoryFactStore` vanishes when the process restarts. With Redis, swap it
+    for `RedisFactStore` (`[cache]` extra): one hash per `subject`, so every
+    replica reads the same facts. In your own database, `FactStore` is a
+    four-method `Protocol` (`get`, `put`, `forget`, `all`): any class with them
+    works. The [Django recipe](recipes/django.md) implements one on the Django
+    ORM.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_agents.agents import RedisFactStore
+
+
+async def main() -> None:
+    redis = FakeAsyncRedis(decode_responses=True)
+    store = RedisFactStore(redis, prefix="agent:facts")
+    await store.put("plan", "enterprise", subject="user-42")
+    fact = await store.get("plan", subject="user-42")
+    print(fact.value if fact else None)  # enterprise
+    print(await redis.keys())  # ['agent:facts:user-42']
+
+
+asyncio.run(main())
+```
+
+The example uses `fakeredis`, which keeps the data in memory, so it runs without
+a server. In production pass the real client:
+`Redis.from_url("redis://localhost:6379/0")`, from `redis.asyncio`.
 
 ### Recall
 

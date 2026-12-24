@@ -37,10 +37,12 @@ by the time the model knows to ask, it has usually already answered.
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from collections.abc import Awaitable, Sequence
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from urllib.parse import quote
 
 from pydantic import Field
 from tempest_common.schemas import BaseSchema
@@ -123,7 +125,8 @@ class InMemoryFactStore:
 
     For tests, single-process services and getting started. Facts vanish
     on restart, which is the one thing durable facts are supposed not to
-    do — swap it for a database-backed store before it matters.
+    do — swap it for :class:`RedisFactStore` or a database-backed store
+    before it matters.
     """
 
     def __init__(self) -> None:
@@ -182,6 +185,149 @@ class InMemoryFactStore:
             fact for (owner, _key), fact in self._facts.items() if owner == subject
         ]
         return sorted(found, key=lambda fact: fact.key)
+
+
+class RedisFactStore:
+    """A :class:`~tempest_agents.agents.FactStore` backed by Redis.
+
+    One hash per subject, so listing a subject's facts is a single
+    ``HGETALL`` and the other operations touch one field — the access pattern
+    facts actually have. Reach for it when facts are preferences shared across
+    replicas and a table with a migration is more ceremony than the data
+    deserves. Needs the ``[cache]`` extra for the client you pass in; this
+    class imports nothing from it.
+
+    Example:
+
+        >>> store = RedisFactStore(redis, prefix="agent:facts")
+        >>> agent = Agent(generator, tools=fact_tools(store, subject=user_id))
+
+    Attributes:
+        prefix (str): Key prefix for the hashes.
+    """
+
+    def __init__(self, redis: Any, *, prefix: str = "agent:facts") -> None:
+        """Configure the store.
+
+        Args:
+            redis (Any): A ``redis.asyncio.Redis`` client.
+            prefix (str): Key prefix; the hash for a subject is
+                ``"{prefix}:{subject}"``.
+        """
+        self._redis = redis
+        self.prefix = prefix
+
+    def _key(self, subject: str | None) -> str:
+        """Return the hash key for ``subject``.
+
+        The mapping is one-to-one. ``None`` (the shared namespace) keeps the
+        ``"{prefix}:_"`` bucket it always had, and an ordinary subject keeps
+        ``"{prefix}:{subject}"`` — so data written by earlier versions stays
+        where it was. The two subjects that used to land in that same
+        ``"_"`` bucket — ``""`` and the literal ``"_"`` — are moved to an
+        escaped segment ``"~:s:<percent-encoded>"`` instead, and so is any
+        subject that itself starts with ``~:s:``, which is what keeps the
+        escaped segments from ever equalling an ordinary one.
+
+        Args:
+            subject (str | None): Whose facts.
+
+        Returns:
+            str: The Redis key.
+        """
+        if subject is None:
+            return f"{self.prefix}:_"
+        if subject in ("", "_") or subject.startswith("~:s:"):
+            return f"{self.prefix}:~:s:{quote(subject, safe='')}"
+        return f"{self.prefix}:{subject}"
+
+    @staticmethod
+    def _decode(raw: Any) -> str:
+        """Return ``raw`` as text, whatever the client's decode setting.
+
+        Args:
+            raw (Any): A value from Redis.
+
+        Returns:
+            str: The decoded text.
+        """
+        return raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+
+    async def get(self, key: str, *, subject: str | None = None) -> Fact | None:
+        """Return one fact, or ``None``.
+
+        Args:
+            key (str): The fact's key.
+            subject (str | None): Whose fact.
+
+        Returns:
+            Fact | None: The stored fact.
+        """
+        raw = await self._redis.hget(self._key(subject), key)
+        if raw is None:
+            return None
+        payload = json.loads(self._decode(raw))
+        return Fact(
+            key=key,
+            value=payload["value"],
+            subject=subject,
+            updated_at=payload.get("updated_at", 0.0),
+        )
+
+    async def put(self, key: str, value: str, *, subject: str | None = None) -> Fact:
+        """Write one fact, replacing any previous value.
+
+        Args:
+            key (str): The fact's key.
+            value (str): What to believe.
+            subject (str | None): Whose fact.
+
+        Returns:
+            Fact: The stored fact.
+        """
+        now = time.time()
+        await self._redis.hset(
+            self._key(subject),
+            key,
+            json.dumps({"value": value, "updated_at": now}),
+        )
+        return Fact(key=key, value=value, subject=subject, updated_at=now)
+
+    async def forget(self, key: str, *, subject: str | None = None) -> bool:
+        """Delete one fact.
+
+        Args:
+            key (str): The fact's key.
+            subject (str | None): Whose fact.
+
+        Returns:
+            bool: Whether the field existed.
+        """
+        removed = await self._redis.hdel(self._key(subject), key)
+        return bool(removed)
+
+    async def all(self, *, subject: str | None = None) -> list[Fact]:
+        """Return every fact for ``subject``, sorted by key.
+
+        Args:
+            subject (str | None): Whose facts.
+
+        Returns:
+            list[Fact]: The facts; empty when there are none.
+        """
+        raw = await self._redis.hgetall(self._key(subject))
+        facts: list[Fact] = []
+        for field, blob in (raw or {}).items():
+            payload = json.loads(self._decode(blob))
+            facts.append(
+                Fact(
+                    key=self._decode(field),
+                    value=payload["value"],
+                    subject=subject,
+                    updated_at=payload.get("updated_at", 0.0),
+                ),
+            )
+        return sorted(facts, key=lambda fact: fact.key)
 
 
 def scratchpad_tools(*, prefix: str = "note") -> list[AgentTool]:
@@ -534,6 +680,7 @@ __all__: list[str] = [
     "Fact",
     "FactStore",
     "InMemoryFactStore",
+    "RedisFactStore",
     "SupportsMemorySearch",
     "fact_tools",
     "facts_prompt",

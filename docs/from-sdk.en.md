@@ -68,7 +68,7 @@ Everything that depends on FastAPI, Starlette or SQLAlchemy:
 | admin panel | it is FastAPI + SQLAlchemy | — |
 | `genai.usage` | records usage in a SQLAlchemy table | — |
 | `PgVectorStore`, `PgChatMemory` | pgvector through SQLAlchemy | `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory`, or your own `VectorStore`/`ChatMemoryStore` |
-| `DbFactStore`, `RedisFactStore`, `DbAgentRunSink` | SQLAlchemy and the SDK's Redis client | `InMemoryFactStore`, `InMemoryAgentRunSink`, or your own `FactStore`/`AgentRunSink` |
+| `DbFactStore`, `DbAgentRunSink` | SQLAlchemy | `RedisFactStore`, `InMemoryFactStore`, `InMemoryAgentRunSink`, or your own `FactStore`/`AgentRunSink` |
 | `municipality_search_tool` | depends on the SDK's `geo` module | `name_search_tool` over your own index |
 | voice profiles (`VoiceProfileService`) | SQLAlchemy models | — |
 

@@ -65,7 +65,7 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | Extra | Para quê | Traz |
 | --- | --- | --- |
 | `[audio]` | transcrição (`SpeechToText`) | `faster-whisper`, `torch` |
-| `[cache]` | cache de embedding e de geração no Redis | `redis` |
+| `[cache]` | cache de embedding e de geração no Redis, e `RedisFactStore` | `redis` |
 | `[chroma]` | `ChromaVectorStore` e `ChatMemory` | `chromadb` |
 | `[decision-http]` | modelo de decisão atrás de um servidor `/v1/systemone` (`SystemOneHTTPDecisionModel`) | `httpx` (já na base) |
 | `[decision-local]` | modelo de decisão do Hugging Face neste processo, com commit fixado (`TransformersDecisionModel`) | `transformers>=5.17.0`, `torch`, `huggingface-hub>=1.5.0`, `safetensors`, `accelerate` |

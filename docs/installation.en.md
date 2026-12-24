@@ -67,7 +67,7 @@ only.)
 | Extra | What for | Brings |
 | --- | --- | --- |
 | `[audio]` | transcription (`SpeechToText`) | `faster-whisper`, `torch` |
-| `[cache]` | embedding and generation cache in Redis | `redis` |
+| `[cache]` | embedding and generation cache in Redis, and `RedisFactStore` | `redis` |
 | `[chroma]` | `ChromaVectorStore` and `ChatMemory` | `chromadb` |
 | `[decision-http]` | a decision model behind a `/v1/systemone` server (`SystemOneHTTPDecisionModel`) | `httpx` (already in the base) |
 | `[decision-local]` | a Hugging Face decision model in this process, pinned to a commit (`TransformersDecisionModel`) | `transformers>=5.17.0`, `torch`, `huggingface-hub>=1.5.0`, `safetensors`, `accelerate` |
