@@ -54,8 +54,10 @@ Example:
 from __future__ import annotations
 
 import json
+import logging
 import re
-from collections.abc import AsyncIterator, Iterable, Mapping
+from collections.abc import AsyncGenerator, AsyncIterator, Iterable, Mapping
+from contextlib import aclosing
 from typing import TYPE_CHECKING, Any, Literal
 
 import httpx
@@ -64,13 +66,26 @@ from tempest_agents.genai._openai_embedder import (
     OpenAICompatEmbedder as OpenAICompatEmbedder,
 )
 from tempest_agents.genai._openai_wire import (
+    _HF_ONLY_PARAMS as _HF_ONLY_PARAMS,
+)
+from tempest_agents.genai._openai_wire import _PARAM_NAMES as _PARAM_NAMES
+from tempest_agents.genai._openai_wire import (
+    _RESERVED_BODY_KEYS as _RESERVED_BODY_KEYS,
+)
+from tempest_agents.genai._openai_wire import (
     DEFAULT_OPENAI_URL as DEFAULT_OPENAI_URL,
+)
+from tempest_agents.genai._openai_wire import (
+    OPENAI_FINISH_REASONS as OPENAI_FINISH_REASONS,
 )
 from tempest_agents.genai._openai_wire import (
     _carries_document as _carries_document,
 )
 from tempest_agents.genai._openai_wire import (
     _merge_tool_call_fragment as _merge_tool_call_fragment,
+)
+from tempest_agents.genai._openai_wire import (
+    _refuses_temperature as _refuses_temperature,
 )
 from tempest_agents.genai._openai_wire import _sse_delta as _sse_delta
 from tempest_agents.genai._openai_wire import _wire_messages as _wire_messages
@@ -100,6 +115,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.metrics import GenAIMetrics
     from tempest_agents.genai.schemas import GenerationConfig
 
+_LOGGER: logging.Logger = logging.getLogger(__name__)
 
 DEFAULT_DEEPSEEK_URL: str = "https://api.deepseek.com"
 """DeepSeek's OpenAI-format API root.
@@ -127,48 +143,6 @@ provider whose ``response_format`` has no ``json_schema`` type, like DeepSeek
 
 _SCHEMA_NAME_INVALID = re.compile(r"[^a-zA-Z0-9_-]")
 """Characters a ``json_schema.name`` may not contain (``a-z A-Z 0-9 _ -``)."""
-
-# GenerationConfig speaks HuggingFace; the wire format speaks OpenAI. Only
-# the names differ — the meaning is the same on both sides.
-_PARAM_NAMES: dict[str, str] = {
-    "max_new_tokens": "max_tokens",
-    "temperature": "temperature",
-    "top_p": "top_p",
-    "seed": "seed",
-    "stop": "stop",
-}
-
-_HF_ONLY_PARAMS: frozenset[str] = frozenset(
-    {"do_sample", "top_k", "repetition_penalty"},
-)
-"""``GenerationConfig`` fields the OpenAI wire format does not define.
-
-OpenAI's API documents none of them and a strict provider refuses the body
-(an audit reported ``400`` from OpenAI; the tests here drive a mock transport,
-not a live provider), so these are never forwarded under their HuggingFace
-name unless the instance was built with ``forward_params`` naming them.
-``do_sample=False`` is expressed instead as ``temperature=0`` (greedy), the
-one of the three that has a wire equivalent.
-"""
-
-_RESERVED_BODY_KEYS: frozenset[str] = frozenset({"model", "messages", "stream"})
-"""Body fields this class owns; a per-call keyword may not replace them."""
-
-OPENAI_FINISH_REASONS: dict[str, StopReason] = {
-    "stop": "end",
-    "length": "max_tokens",
-    "content_filter": "refusal",
-    "tool_calls": "tool_use",
-}
-"""``choices[].finish_reason`` values to the normalized :data:`StopReason`.
-
-The values documented for ``finish_reason`` in the official OpenAPI document
-(https://github.com/openai/openai-openapi, ``openapi.yaml``): ``stop`` for a
-natural stop or a stop sequence, ``length`` for the token budget,
-``content_filter`` for content omitted by a filter, ``tool_calls`` for a tool
-call. Anything else (the deprecated ``function_call``, a provider's own
-value) maps to ``other``.
-"""
 
 
 class OpenAICompatGenerator:
@@ -199,6 +173,7 @@ class OpenAICompatGenerator:
         effort_field: str | None = "reasoning_effort",
         effort_values: Mapping[str, str] | None = None,
         accepts_documents: bool = True,
+        drop_refused_temperature: bool = True,
     ) -> None:
         """Configure the client. No network call happens here.
 
@@ -280,6 +255,15 @@ class OpenAICompatGenerator:
                 :func:`~tempest_agents.genai.hosted_generator` sets for a
                 provider whose documentation describes no PDF input
                 (:func:`~tempest_agents.genai.supports_documents`).
+            drop_refused_temperature (bool): What to do when the model
+                accepts only its own default ``temperature`` and answers
+                ``400`` with ``param`` ``"temperature"`` and ``code``
+                ``"unsupported_value"``. ``True`` (default) repeats the call
+                once without the field, logs one warning with the model and
+                the refused value, and stops sending ``temperature`` from
+                this instance. The reply is then sampled at the model's
+                default, so a ``temperature=0`` asked for determinism is
+                lost. ``False`` raises the ``400``.
 
         Raises:
             ValueError: When ``api_key`` is empty.
@@ -303,6 +287,8 @@ class OpenAICompatGenerator:
         self.effort_field: str | None = effort_field
         self.effort_values: dict[str, str] = dict(effort_values or {})
         self.accepts_documents: bool = accepts_documents
+        self.drop_refused_temperature: bool = drop_refused_temperature
+        self._temperature_refused: bool = False
         self._client: HTTPClient | None = http_client
         self._owns_client: bool = http_client is None
         self._transport = transport
@@ -371,7 +357,9 @@ class OpenAICompatGenerator:
         ``repetition_penalty``) are not part of the wire format and a strict
         provider refuses them, so they are dropped unless named in
         ``forward_params``. ``do_sample=False`` without an explicit
-        ``temperature`` becomes ``temperature=0``.
+        ``temperature`` becomes ``temperature=0``. Once the model refused
+        ``temperature`` (see :meth:`_drop_temperature`), the field is left
+        out.
 
         Args:
             messages (list[dict[str, Any]]): The chat turns.
@@ -429,7 +417,88 @@ class OpenAICompatGenerator:
             if name == "max_new_tokens":
                 wire = self.max_tokens_field
             body[wire] = value
+        if self._temperature_refused and self.drop_refused_temperature:
+            body.pop("temperature", None)
         return body
+
+    def _drop_temperature(self, body: dict[str, Any], response: httpx.Response) -> bool:
+        """Take ``temperature`` out of ``body`` when ``response`` refused it.
+
+        A body without the field is never repeated, so a call costs at most
+        one extra request. The warning is logged on the first refusal only:
+        the instance remembers it and :meth:`_body` stops sending the field.
+
+        Args:
+            body (dict[str, Any]): The request body, mutated on ``True``.
+            response (httpx.Response): What the provider answered to it.
+
+        Returns:
+            bool: Whether the request is worth repeating with ``body``.
+        """
+        if (
+            not self.drop_refused_temperature
+            or "temperature" not in body
+            or not _refuses_temperature(response)
+        ):
+            return False
+        refused = body.pop("temperature")
+        if not self._temperature_refused:
+            self._temperature_refused = True
+            _LOGGER.warning(
+                "Model %r refused temperature=%r; repeating without it. This "
+                "instance samples at the model's default from now on.",
+                self.model,
+                refused,
+            )
+        return True
+
+    async def _send(self, body: dict[str, Any]) -> httpx.Response:
+        """POST ``body`` to ``/chat/completions``.
+
+        Args:
+            body (dict[str, Any]): The request body.
+
+        Returns:
+            httpx.Response: The response, whatever its status.
+        """
+        return await self._http().post(
+            f"{self.base_url}/chat/completions",
+            json=body,
+            headers=self._headers(),
+        )
+
+    async def _stream_lines(self, body: dict[str, Any]) -> AsyncGenerator[str, None]:
+        """POST one streaming request and yield the response lines.
+
+        A refused ``temperature`` is an error status, which arrives before
+        any line, so the repeat never replays text already yielded.
+
+        Args:
+            body (dict[str, Any]): The request body.
+
+        Yields:
+            str: Raw lines of the response body, in order.
+
+        Raises:
+            HostedAPIError: A typed subclass when the stream cannot be opened.
+        """
+        while True:
+            lines = self._http().stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=body,
+                headers=self._headers(),
+            )
+            try:
+                async with aclosing(lines):
+                    async for line in lines:
+                        yield line
+                return
+            except HostedAPIError:
+                raise
+            except httpx.HTTPStatusError as exc:
+                if not self._drop_temperature(body, exc.response):
+                    raise hosted_error(self.provider, exc.response) from exc
 
     async def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         """POST one non-streaming request and return the decoded response.
@@ -448,11 +517,9 @@ class OpenAICompatGenerator:
                 (5xx). All are ``httpx.HTTPStatusError``, which is what this
                 method raised before, so existing handlers keep catching them.
         """
-        response = await self._http().post(
-            f"{self.base_url}/chat/completions",
-            json=body,
-            headers=self._headers(),
-        )
+        response = await self._send(body)
+        if self._drop_temperature(body, response):
+            response = await self._send(body)
         raise_for_hosted_status(self.provider, response)
         decoded: dict[str, Any] = response.json()
         return decoded
@@ -625,20 +692,11 @@ class OpenAICompatGenerator:
                 opened (bad key, rate limit, outage).
         """
         body = self._body(messages, config, kwargs, stream=True)
-        try:
-            async for line in self._http().stream(
-                "POST",
-                f"{self.base_url}/chat/completions",
-                json=body,
-                headers=self._headers(),
-            ):
+        async with aclosing(self._stream_lines(body)) as lines:
+            async for line in lines:
                 chunk = _sse_delta(line)
                 if chunk:
                     yield chunk
-        except HostedAPIError:
-            raise
-        except httpx.HTTPStatusError as exc:
-            raise hosted_error(self.provider, exc.response) from exc
 
     async def stream_chat_with_tools(
         self,
@@ -679,13 +737,8 @@ class OpenAICompatGenerator:
         if tools:
             body["tools"] = tools
         fragments: dict[int, dict[str, Any]] = {}
-        try:
-            async for line in self._http().stream(
-                "POST",
-                f"{self.base_url}/chat/completions",
-                json=body,
-                headers=self._headers(),
-            ):
+        async with aclosing(self._stream_lines(body)) as lines:
+            async for line in lines:
                 decoded = sse_data(line)
                 if decoded is None:
                     continue
@@ -698,10 +751,6 @@ class OpenAICompatGenerator:
                     yield StreamTextDelta(str(piece))
                 for fragment in delta.get("tool_calls") or []:
                     _merge_tool_call_fragment(fragments, fragment)
-        except HostedAPIError:
-            raise
-        except httpx.HTTPStatusError as exc:
-            raise hosted_error(self.provider, exc.response) from exc
         if fragments:
             yield StreamToolCalls([fragments[index] for index in sorted(fragments)])
 

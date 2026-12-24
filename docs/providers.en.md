@@ -157,6 +157,82 @@ asyncio.run(main())
     constructor, where the configuration is read — not as a `401` inside the
     first background job. The same holds for `AnthropicGenerator`.
 
+### When the model refuses `temperature`
+
+Some models accept only their own default `temperature` and answer `400` to
+any other, with `error.param` equal to `temperature` and `error.code` equal to
+`unsupported_value`. Left alone, switching the model by configuration breaks
+calls that used to work.
+
+`OpenAICompatGenerator` repeats that call **once, without the field**, and the
+instance remembers: the next ones already go out without `temperature`.
+
+```python
+import asyncio
+import json
+from typing import Any
+
+import httpx
+
+from tempest_agents.genai import OpenAICompatGenerator
+
+temperatures: list[float | None] = []
+
+
+def picky(request: httpx.Request) -> httpx.Response:
+    body: dict[str, Any] = json.loads(request.content)
+    temperatures.append(body.get("temperature"))
+    if "temperature" in body:
+        error = {
+            "message": "Unsupported value: 'temperature'.",
+            "type": "invalid_request_error",
+            "param": "temperature",
+            "code": "unsupported_value",
+        }
+        return httpx.Response(400, json={"error": error})
+    message = {"role": "assistant", "content": "ok"}
+    return httpx.Response(200, json={"choices": [{"index": 0, "message": message}]})
+
+
+async def main() -> None:
+    generator = OpenAICompatGenerator(
+        "o3",
+        api_key="sk-test",
+        transport=httpx.MockTransport(picky),
+    )
+    messages = [{"role": "user", "content": "hi"}]
+    try:
+        print(await generator.chat(messages, temperature=0))  # ok
+        print(await generator.chat(messages, temperature=0))  # ok
+    finally:
+        await generator.aclose()
+    print(temperatures)  # [0, None, None]
+
+
+asyncio.run(main())
+```
+
+Three requests for two calls: the first was refused and repeated, the second
+already went out without the field. The instance logs **one** warning, with the
+model and the refused value:
+
+```text
+Model 'o3' refused temperature=0; repeating without it. This instance samples at the model's default from now on.
+```
+
+!!! warning "The value you asked for is lost"
+    Whoever asks for `temperature=0` wants the same answer for the same
+    prompt. On a model that refuses the field, the answer comes from its
+    default sampling instead. If that does not work for you, pass
+    `drop_refused_temperature=False`: the call raises `HostedAPIError` with
+    the provider's `400`.
+
+It covers `chat`, `generate`, `chat_with_tools`, `chat_structured`,
+`complete_structured`, `stream_chat` and `stream_chat_with_tools`. On a stream
+the refusal arrives before the first piece of text, so nothing is replayed to
+whoever is reading. Another `400` is not repeated: the `param` and `code`
+fields decide, never the message text.
+
 ## Anthropic
 
 ```python

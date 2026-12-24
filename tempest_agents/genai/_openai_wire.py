@@ -2,7 +2,8 @@
 
 Split out of :mod:`tempest_agents.genai.openai_compat`, which re-exports
 every name here; import them from there. Pure functions over the wire
-payloads, plus the default API root both classes point at.
+payloads, the tables that translate names in and out of the format, and the
+default API root both classes point at.
 """
 
 from __future__ import annotations
@@ -10,14 +11,60 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from tempest_agents.genai.completion import is_document_part
-from tempest_agents.genai.hosted import sse_data
+import httpx
+
+from tempest_agents.genai.completion import StopReason, is_document_part
+from tempest_agents.genai.hosted import _decoded_body, sse_data
 
 DEFAULT_OPENAI_URL: str = "https://api.openai.com/v1"
 """Where the wire format originates; override for any other provider.
 
 The ``servers`` entry of the official OpenAPI document
 (https://github.com/openai/openai-openapi).
+"""
+
+_PARAM_NAMES: dict[str, str] = {
+    "max_new_tokens": "max_tokens",
+    "temperature": "temperature",
+    "top_p": "top_p",
+    "seed": "seed",
+    "stop": "stop",
+}
+"""``GenerationConfig`` field (HuggingFace) to its OpenAI body field.
+
+Only the names differ; the meaning is the same on both sides.
+"""
+
+_HF_ONLY_PARAMS: frozenset[str] = frozenset(
+    {"do_sample", "top_k", "repetition_penalty"},
+)
+"""``GenerationConfig`` fields the OpenAI wire format does not define.
+
+OpenAI's API documents none of them and a strict provider refuses the body
+(an audit reported ``400`` from OpenAI; the tests here drive a mock transport,
+not a live provider), so these are never forwarded under their HuggingFace
+name unless the generator was built with ``forward_params`` naming them.
+``do_sample=False`` is expressed instead as ``temperature=0`` (greedy), the
+one of the three that has a wire equivalent.
+"""
+
+_RESERVED_BODY_KEYS: frozenset[str] = frozenset({"model", "messages", "stream"})
+"""Body fields the generator computes; a per-call keyword may not replace them."""
+
+OPENAI_FINISH_REASONS: dict[str, StopReason] = {
+    "stop": "end",
+    "length": "max_tokens",
+    "content_filter": "refusal",
+    "tool_calls": "tool_use",
+}
+"""``choices[].finish_reason`` values to the normalized :data:`StopReason`.
+
+The values documented for ``finish_reason`` in the official OpenAPI document
+(https://github.com/openai/openai-openapi, ``openapi.yaml``): ``stop`` for a
+natural stop or a stop sequence, ``length`` for the token budget,
+``content_filter`` for content omitted by a filter, ``tool_calls`` for a tool
+call. Anything else (the deprecated ``function_call``, a provider's own
+value) maps to ``other``.
 """
 
 
@@ -125,3 +172,27 @@ def _wire_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
             normalized.append(entry)
         out.append({**message, "tool_calls": normalized})
     return out
+
+
+def _refuses_temperature(response: httpx.Response) -> bool:
+    """Tell whether a response is the refusal of the ``temperature`` value.
+
+    Decided by the ``param`` and ``code`` of the OpenAI ``ErrorResponse``
+    (``{"error": {"message", "type", "param", "code"}}``), never by the
+    message, whose wording is the provider's to change.
+
+    Args:
+        response (httpx.Response): The provider's response.
+
+    Returns:
+        bool: ``True`` for a ``400`` whose error carries ``param``
+        ``"temperature"`` and ``code`` ``"unsupported_value"``.
+    """
+    if response.status_code != 400:
+        return False
+    error = _decoded_body(response).get("error")
+    return (
+        isinstance(error, dict)
+        and error.get("param") == "temperature"
+        and error.get("code") == "unsupported_value"
+    )
