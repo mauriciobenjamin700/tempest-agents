@@ -1606,10 +1606,10 @@ everything the batch's sources held, and <code>search</code> returns <code>[]</c
 <h2 id="chat-with-memory-aichatpipeline">Chat with memory: <code>AIChatPipeline</code><a class="headerlink" href="#chat-with-memory-aichatpipeline" title="Permanent link">&para;</a></h2>
 <p>For a chat (rather than an agent), <code>AIChatPipeline</code> assembles each turn: it
 searches long-term memory for what the user said in other conversations,
-puts it in the system prompt, generates the reply and indexes both sides of
-the turn.</p>
+puts it in the user message, before the question, generates the reply and
+indexes both sides of the turn.</p>
 <p>The memory is any <code>ChatMemoryStore</code> — <code>ChatMemory</code> (ChromaDB) or your own.
-The example uses a list and a fake model that returns the system prompt it
+The example uses a list and a fake model that returns the last message it
 received:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
@@ -1634,7 +1634,7 @@ received:</p>
 <a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>        <span class="n">config</span><span class="p">:</span> <span class="n">GenerationConfig</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
 <a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span><span class="si">}</span><span class="s2"> messages] </span><span class="si">{</span><span class="n">messages</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'content'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span>
+<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span><span class="si">}</span><span class="s2"> messages] </span><span class="si">{</span><span class="n">messages</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s1">'content'</span><span class="p">]</span><span class="si">!r}</span><span class="s2">"</span>
 <a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a>
 <a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">stream</span><span class="p">(</span>
 <a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>        <span class="bp">self</span><span class="p">,</span> <span class="n">prompt</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="n">GenerationConfig</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
@@ -1689,7 +1689,7 @@ received:</p>
 <a id="__codelineno-5-76" name="__codelineno-5-76" href="#__codelineno-5-76"></a>    <span class="p">)</span>
 <a id="__codelineno-5-77" name="__codelineno-5-77" href="#__codelineno-5-77"></a>    <span class="n">pipeline</span> <span class="o">=</span> <span class="n">AIChatPipeline</span><span class="p">(</span><span class="n">EchoModel</span><span class="p">(),</span> <span class="n">memory</span><span class="o">=</span><span class="n">memory</span><span class="p">)</span>
 <a id="__codelineno-5-78" name="__codelineno-5-78" href="#__codelineno-5-78"></a>    <span class="n">result</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pipeline</span><span class="o">.</span><span class="n">respond</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="s2">"u1"</span><span class="p">,</span> <span class="n">chat_id</span><span class="o">=</span><span class="s2">"today"</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">"What do I prefer?"</span><span class="p">)</span>
-<a id="__codelineno-5-79" name="__codelineno-5-79" href="#__codelineno-5-79"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">reply</span><span class="p">)</span>  <span class="c1"># [2 messages] 'Relevant memory:\n- I prefer short answers.'</span>
+<a id="__codelineno-5-79" name="__codelineno-5-79" href="#__codelineno-5-79"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">reply</span><span class="p">)</span>  <span class="c1"># [1 messages] 'Relevant memory:\n- I prefer short answers.\n\nWhat do I prefer?'</span>
 <a id="__codelineno-5-80" name="__codelineno-5-80" href="#__codelineno-5-80"></a>    <span class="nb">print</span><span class="p">([</span><span class="n">hit</span><span class="o">.</span><span class="n">chat_id</span> <span class="k">for</span> <span class="n">hit</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">memory_hits</span><span class="p">])</span>  <span class="c1"># ['yesterday']</span>
 <a id="__codelineno-5-81" name="__codelineno-5-81" href="#__codelineno-5-81"></a>    <span class="nb">print</span><span class="p">([(</span><span class="n">chat</span><span class="p">,</span> <span class="n">role</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">chat</span><span class="p">,</span> <span class="n">role</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">memory</span><span class="o">.</span><span class="n">rows</span><span class="p">])</span>  <span class="c1"># [('yesterday', 'user'), ('today', 'user'), ('today', 'assistant')]</span>
 <a id="__codelineno-5-82" name="__codelineno-5-82" href="#__codelineno-5-82"></a>
@@ -1700,9 +1700,13 @@ received:</p>
 <a id="__codelineno-5-87" name="__codelineno-5-87" href="#__codelineno-5-87"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
 <ul>
-<li>The recollection from the <code>yesterday</code> chat went into the system prompt
+<li>The recollection from the <code>yesterday</code> chat went in before the question
   ("Relevant memory"), and the <code>today</code> turn was indexed: the question and
   the answer.</li>
+<li>What changes on every turn (memory and web search) sits at the <strong>end</strong> of
+  the prompt. The system prompt and the history stay the same from one turn
+  to the next, and servers such as llama.cpp and Ollama reuse that start
+  instead of processing it again.</li>
 <li><code>user_id=None</code> skips memory entirely — no search, no indexing. That is
   what an unauthenticated caller must get: never search under an id the
   caller merely claimed.</li>

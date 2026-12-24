@@ -9394,6 +9394,8 @@ negative or <code>&gt;= max_chars</code>.</p>
     <div class="doc doc-contents ">
 
         <p>Render retrieved sources into a single context string for an LLM.</p>
+<p>The question goes after the sources, so several questions over the same
+sources share the prompt prefix a model server can reuse.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -9416,8 +9418,8 @@ negative or <code>&gt;= max_chars</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The user's question, echoed at the top so the model
-has the task in view.</p>
+                <p>The user's question, echoed after the sources so
+the model has the task in view.</p>
               </div>
             </td>
             <td>
