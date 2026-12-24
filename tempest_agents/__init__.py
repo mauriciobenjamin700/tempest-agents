@@ -6,6 +6,6 @@ in its subpackage (``tempest_agents.agents``, ``tempest_agents.genai``,
 ``tempest_agents.errors``...).
 """
 
-__version__: str = "0.5.0"
+__version__: str = "0.6.0"
 
 __all__: list[str] = ["__version__"]
