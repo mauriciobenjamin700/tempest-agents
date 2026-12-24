@@ -8,8 +8,8 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [0.6.1] — 2026-12-24
 
-A 0.6.0 não foi ao PyPI: quem vem da 0.5.0 recebe nesta versão tudo o que está
-na seção dela, abaixo.
+A 0.6.0 não foi ao PyPI: quem vem da 0.5.0 recebe nesta versão também tudo o
+que está na seção 0.6.0 do `CHANGELOG.md`.
 
 ### Corrigido
 
