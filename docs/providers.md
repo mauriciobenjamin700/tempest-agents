@@ -158,6 +158,81 @@ asyncio.run(main())
     construtor, onde a configuração é lida — e não como um `401` dentro do
     primeiro job em segundo plano. Vale para o `AnthropicGenerator` também.
 
+### Quando o modelo recusa `temperature`
+
+Alguns modelos só aceitam a própria `temperature` padrão e respondem `400`
+para qualquer outra, com `error.param` igual a `temperature` e `error.code`
+igual a `unsupported_value`. Sem tratamento, trocar o modelo por configuração
+derruba chamadas que funcionavam.
+
+O `OpenAICompatGenerator` repete essa chamada **uma vez, sem o campo**, e a
+instância lembra: as próximas já saem sem `temperature`.
+
+```python
+import asyncio
+import json
+from typing import Any
+
+import httpx
+
+from tempest_agents.genai import OpenAICompatGenerator
+
+temperatures: list[float | None] = []
+
+
+def picky(request: httpx.Request) -> httpx.Response:
+    body: dict[str, Any] = json.loads(request.content)
+    temperatures.append(body.get("temperature"))
+    if "temperature" in body:
+        error = {
+            "message": "Unsupported value: 'temperature'.",
+            "type": "invalid_request_error",
+            "param": "temperature",
+            "code": "unsupported_value",
+        }
+        return httpx.Response(400, json={"error": error})
+    message = {"role": "assistant", "content": "ok"}
+    return httpx.Response(200, json={"choices": [{"index": 0, "message": message}]})
+
+
+async def main() -> None:
+    generator = OpenAICompatGenerator(
+        "o3",
+        api_key="sk-test",
+        transport=httpx.MockTransport(picky),
+    )
+    messages = [{"role": "user", "content": "oi"}]
+    try:
+        print(await generator.chat(messages, temperature=0))  # ok
+        print(await generator.chat(messages, temperature=0))  # ok
+    finally:
+        await generator.aclose()
+    print(temperatures)  # [0, None, None]
+
+
+asyncio.run(main())
+```
+
+Três requisições para duas chamadas: a primeira foi recusada e repetida, a
+segunda já saiu sem o campo. A instância registra **um** warning, com o modelo
+e o valor recusado:
+
+```text
+Model 'o3' refused temperature=0; repeating without it. This instance samples at the model's default from now on.
+```
+
+!!! warning "O valor pedido se perde"
+    Quem pede `temperature=0` quer a mesma resposta para o mesmo prompt. Num
+    modelo que recusa o campo, a resposta passa a vir da amostragem padrão
+    dele. Se isso não serve para você, passe `drop_refused_temperature=False`:
+    a chamada levanta `HostedAPIError` com o `400` do provedor.
+
+Vale para `chat`, `generate`, `chat_with_tools`, `chat_structured`,
+`complete_structured`, `stream_chat` e `stream_chat_with_tools`. No streaming a
+recusa chega antes do primeiro pedaço de texto, então nada é repetido para
+quem está lendo. Outro `400` não é repetido: quem decide são os campos `param`
+e `code`, nunca o texto da mensagem.
+
 ## Anthropic
 
 ```python

@@ -6,6 +6,17 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Alterado
+
+- `OpenAICompatGenerator` repete a chamada uma vez, sem `temperature`, quando
+  o modelo recusa o campo (`400` com `param` igual a `temperature` e `code`
+  igual a `unsupported_value`). A instância lembra a recusa, para de mandar o
+  campo e registra um warning com o modelo e o valor; a resposta passa a vir da
+  amostragem padrão do modelo, então `temperature=0` deixa de valer nele. Vale
+  para chat, saída estruturada, ferramentas e streaming. O parâmetro novo
+  `drop_refused_temperature=False` mantém o `400`, como antes
+  ([#15](https://github.com/mauriciobenjamin700/tempest-agents/issues/15)).
+
 ## [0.5.0] — 2026-12-23
 
 ### Alterado
