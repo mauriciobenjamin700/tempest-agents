@@ -90,7 +90,7 @@ the same names from its usual paths. Routers (`make_genai_router`,
 | Extra | What for |
 | --- | --- |
 | `[audio]` | transcription (`faster-whisper`, `torch`) |
-| `[cache]` | Redis embedding and generation cache |
+| `[cache]` | Redis embedding and generation cache, `RedisFactStore` |
 | `[chroma]` | `ChromaVectorStore`, `ChatMemory` |
 | `[decision-http]` | decision model behind a `/v1/systemone` server (`httpx`, already in the base) |
 | `[decision-local]` | Hugging Face decision model pinned to a commit (`transformers>=5.17`, `torch`, `accelerate`) |
@@ -101,6 +101,7 @@ the same names from its usual paths. Routers (`make_genai_router`,
 | `[hub]` | Hugging Face Hub downloads and cache |
 | `[image]` | image generation (`diffusers`, `pillow`) |
 | `[local]` | Hugging Face models on this host (`transformers`, `torch`) |
+| `[mcp]` | MCP server tools in an agent, and agent tools on a FastMCP server (`fastmcp`) |
 | `[metrics]` | hardware probe (`psutil`, `nvidia-ml-py`) |
 | `[ollama]` | Ollama clients (`httpx`, already in the base) |
 | `[onnx]` | ONNX Runtime embeddings |

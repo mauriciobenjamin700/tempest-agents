@@ -6,6 +6,26 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Adicionado
+
+- `tempest_agents.mcp`, com o extra `[mcp]` (`fastmcp>=4.1.0`), vindo de
+  `tempest_fastapi_sdk.mcp`
+  ([#16](https://github.com/mauriciobenjamin700/tempest-agents/issues/16)).
+  `MCPToolset` abre um servidor MCP por stdio ou HTTP e entrega as ferramentas
+  dele como `AgentTool`; `AgentToolAdapter`, `artifact_content` e
+  `result_content` publicam uma ferramenta de agente num `FastMCP`. O import do
+  subpacote não carrega o `fastmcp` nem o Starlette. Montar o servidor numa app
+  FastAPI (`mount_mcp`, `add_fastapi_routes`) continua no
+  `tempest-fastapi-sdk`.
+- `RedisFactStore` em `tempest_agents.agents`, vindo do `tempest-fastapi-sdk`:
+  fatos num hash do Redis por `subject`, com o mesmo layout de chaves
+  ([#16](https://github.com/mauriciobenjamin700/tempest-agents/issues/16)).
+- `pack_embedding`, `unpack_embedding` e `VoiceMatch` em
+  `tempest_agents.genai.audio`, vindos do `tempest-fastapi-sdk`: guardar uma
+  impressão vocal em bytes (float32 little-endian) e descrever uma voz
+  reconhecida, sobre a tabela que o projeto tiver
+  ([#16](https://github.com/mauriciobenjamin700/tempest-agents/issues/16)).
+
 ### Alterado
 
 - `OpenAICompatGenerator` repete a chamada uma vez, sem `temperature`, quando

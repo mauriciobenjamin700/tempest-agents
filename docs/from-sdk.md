@@ -21,6 +21,7 @@ projeto Django, um worker, um script.
 | `tempest_fastapi_sdk.genai` | `tempest_agents.genai` |
 | `tempest_fastapi_sdk.genai.rag` | `tempest_agents.genai.rag` |
 | `tempest_fastapi_sdk.genai.audio` | `tempest_agents.genai.audio` |
+| o cliente de `tempest_fastapi_sdk.mcp` (`MCPToolset`) | `tempest_agents.mcp` — veja [MCP](mcp.md) |
 | as exceções HTTP que o núcleo levantava (`ValidationException`...) | `tempest_agents.errors` — veja [Erros](errors.md) |
 
 Os nomes que vieram são os mesmos. A única troca de comportamento é a das
@@ -32,6 +33,7 @@ mesmas exceções HTTP de antes.
 
 | Extra do SDK | Extra aqui |
 | --- | --- |
+| `[fastmcp]` | `[mcp]` |
 | `[genai]` | `[local]` |
 | `[genai-audio]` | `[audio]` |
 | `[genai-chroma]` | `[chroma]` |
@@ -60,12 +62,13 @@ Tudo o que depende de FastAPI, Starlette ou SQLAlchemy:
 | Ficou no SDK | Por quê | Aqui, o equivalente |
 | --- | --- | --- |
 | `make_genai_router`, `make_agent_router`, `make_ai_chat_router`, `make_voice_router` | são routers FastAPI | a sua view chama `Agent`/`AIChatPipeline` direto ([receita Django](recipes/django.md)) |
+| `mount_mcp`, `add_agent_tools`, `add_fastapi_routes`, `mcp_principal` | montam o servidor FastMCP na sua app FastAPI | `AgentToolAdapter` num `FastMCP` que você roda ([MCP](mcp.md)) |
 | painel admin | é FastAPI + SQLAlchemy | — |
 | `genai.usage` | grava uso em tabela SQLAlchemy | — |
 | `PgVectorStore`, `PgChatMemory` | pgvector via SQLAlchemy | `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory`, ou o seu `VectorStore`/`ChatMemoryStore` |
-| `DbFactStore`, `RedisFactStore`, `DbAgentRunSink` | SQLAlchemy e o cliente Redis do SDK | `InMemoryFactStore`, `InMemoryAgentRunSink`, ou o seu `FactStore`/`AgentRunSink` |
+| `DbFactStore`, `DbAgentRunSink` | SQLAlchemy | `RedisFactStore`, `InMemoryFactStore`, `InMemoryAgentRunSink`, ou o seu `FactStore`/`AgentRunSink` |
 | `municipality_search_tool` | depende do módulo `geo` do SDK | `name_search_tool` sobre o seu índice |
-| perfis de voz (`VoiceProfileService`) | models SQLAlchemy | — |
+| perfis de voz (`VoiceProfileService`) | models SQLAlchemy | `VoiceEmbedder`, `pack_embedding`/`unpack_embedding`, `cosine_similarity` e `VoiceMatch`, sobre a sua tabela |
 
 ## Recapitulando
 

@@ -67,7 +67,7 @@ only.)
 | Extra | What for | Brings |
 | --- | --- | --- |
 | `[audio]` | transcription (`SpeechToText`) | `faster-whisper`, `torch` |
-| `[cache]` | embedding and generation cache in Redis | `redis` |
+| `[cache]` | embedding and generation cache in Redis, and `RedisFactStore` | `redis` |
 | `[chroma]` | `ChromaVectorStore` and `ChatMemory` | `chromadb` |
 | `[decision-http]` | a decision model behind a `/v1/systemone` server (`SystemOneHTTPDecisionModel`) | `httpx` (already in the base) |
 | `[decision-local]` | a Hugging Face decision model in this process, pinned to a commit (`TransformersDecisionModel`) | `transformers>=5.17.0`, `torch`, `huggingface-hub>=1.5.0`, `safetensors`, `accelerate` |
@@ -78,6 +78,7 @@ only.)
 | `[hub]` | download and list Hugging Face models | `huggingface-hub` |
 | `[image]` | image generation (`ImageGenerator`) | `diffusers`, `pillow`, `tempest-common[image]` |
 | `[local]` | Hugging Face models running on this host (`TextGenerator`, `Embedder`) | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` |
+| `[mcp]` | an MCP server's tools in the agent (`MCPToolset`) and yours on a FastMCP (`AgentToolAdapter`) | `fastmcp` |
 | `[metrics]` | hardware probe (CPU, RAM, NVIDIA GPU) | `psutil`, `nvidia-ml-py` |
 | `[ollama]` | `OllamaGenerator`, `OllamaEmbedder`, `OllamaSpeech` | `httpx` (already in the base) |
 | `[onnx]` | embeddings on ONNX Runtime (`OnnxEmbedder`) | `onnxruntime`, `tokenizers` |

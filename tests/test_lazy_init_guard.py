@@ -1,11 +1,12 @@
 """Guard: every lazy ``__init__`` resolves the names it promises, lazily.
 
-``genai``, ``genai.audio``, ``agents`` and ``decisions`` keep a ``_LAZY_ATTRIBUTES`` map
-and load a name's submodule on first access (``tempest_agents._lazy``), the
-shape ``tempest-fastapi-sdk`` adopted in #1099. Two things drift silently:
-a name added to ``__all__`` and not to the map (``AttributeError`` at the
-consumer), and an ``__init__`` that starts importing submodules eagerly
-again (every provider pays for every other one). Both are checked here.
+``genai``, ``genai.audio``, ``agents``, ``decisions`` and ``mcp`` keep a
+``_LAZY_ATTRIBUTES`` map and load a name's submodule on first access
+(``tempest_agents._lazy``), the shape ``tempest-fastapi-sdk`` adopted in #1099.
+Two things drift silently: a name added to ``__all__`` and not to the map
+(``AttributeError`` at the consumer), and an ``__init__`` that starts importing
+submodules eagerly again (every provider pays for every other one). Both are
+checked here.
 
 Blind spot: the ``TYPE_CHECKING`` imports are only compared by name, so a
 checker-only import pointing at a different module than the map passes.
@@ -27,6 +28,7 @@ LAZY_PACKAGES: tuple[str, ...] = (
     "tempest_agents.decisions.tabular",
     "tempest_agents.genai",
     "tempest_agents.genai.audio",
+    "tempest_agents.mcp",
 )
 """Packages whose ``__init__`` is lazy."""
 

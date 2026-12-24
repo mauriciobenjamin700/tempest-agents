@@ -72,6 +72,7 @@ if TYPE_CHECKING:
     from tempest_agents.agents.memory import Fact as Fact
     from tempest_agents.agents.memory import FactStore as FactStore
     from tempest_agents.agents.memory import InMemoryFactStore as InMemoryFactStore
+    from tempest_agents.agents.memory import RedisFactStore as RedisFactStore
     from tempest_agents.agents.memory import (
         SupportsMemorySearch as SupportsMemorySearch,
     )
@@ -173,6 +174,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "LoopResult": "tempest_agents.agents.loop",
     "name_search_tool": "tempest_agents.agents.search_tools",
     "recall_prompt": "tempest_agents.agents.memory",
+    "RedisFactStore": "tempest_agents.agents.memory",
     "refine": "tempest_agents.agents.loop",
     "retrieve_tool": "tempest_agents.agents.builtin",
     "run_structured": "tempest_agents.agents.structured",
@@ -266,6 +268,7 @@ __all__: list[str] = [
     "InMemoryFactStore",
     "LoopIteration",
     "LoopResult",
+    "RedisFactStore",
     "Skill",
     "StepKindEnum",
     "StopReasonEnum",

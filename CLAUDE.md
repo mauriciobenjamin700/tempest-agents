@@ -32,9 +32,14 @@ regras de infra).
   `errors.py` só reexporta `tempest_common.errors` (um registro por
   processo); classe ou função local ali é defeito. Guard:
   `tests/test_common_reexport_guard.py`.
-- **`__init__` preguiçosos** (`genai`, `genai.audio`, `agents`) com
+- **`__init__` preguiçosos** (`genai`, `genai.audio`, `agents`, `mcp`) com
   `_LAZY_ATTRIBUTES`; guard `tests/test_lazy_init_guard.py`. A raiz exporta só
   `__version__`.
+- **`mcp/adapter.py` é a exceção do guard de framework**: herda de
+  `fastmcp.tools.Tool`, e o `fastmcp` carrega o Starlette. Só é importado
+  quando alguém pede um nome dele (`THROUGH_AN_EXTRA` no guard). O `client.py`
+  importa o `fastmcp` dentro das funções. O que monta o servidor no FastAPI
+  (`mount_mcp` e companhia) fica no SDK.
 - **Extra sem o prefixo `genai-`** (`[genai]` do SDK é `[local]` aqui). Toda
   dependência opcional é importada dentro da função que a usa.
 - **Teste de exemplo de doc roda de verdade** (`tests/test_docs_examples_guard.py`),

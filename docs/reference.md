@@ -16,3 +16,4 @@ Gerada das docstrings (em inglês), um subpacote por página. A raiz
 | [`tempest_agents.genai`](reference/genai.md) | provedores, embeddings, `AIChatPipeline`, moderação, tokens, imagem, visão, hardware |
 | [`tempest_agents.genai.audio`](reference/audio.md) | transcrição, síntese de voz, diarização |
 | [`tempest_agents.genai.rag`](reference/rag.md) | `chunk_text`, `Retriever`, `HybridRetriever`, vector stores, memória de chat, busca na web |
+| [`tempest_agents.mcp`](reference/mcp.md) | `MCPToolset`, `AgentToolAdapter` (extra `[mcp]`) |

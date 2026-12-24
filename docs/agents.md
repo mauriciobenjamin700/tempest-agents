@@ -358,11 +358,37 @@ asyncio.run(main())
   espaço só — certo para um agente de propósito único, errado para qualquer
   coisa por usuário.
 
-!!! tip "Fatos no seu banco"
-    `InMemoryFactStore` some quando o processo reinicia. `FactStore` é um
-    `Protocol` de quatro métodos (`get`, `put`, `forget`, `all`): qualquer
-    classe com eles serve. A [receita Django](recipes/django.md) implementa um
-    sobre o ORM do Django.
+!!! tip "Fatos que sobrevivem ao reinício"
+    `InMemoryFactStore` some quando o processo reinicia. Com Redis, troque-o
+    por `RedisFactStore` (extra `[cache]`): um hash por `subject`, então todas
+    as réplicas leem os mesmos fatos. No seu banco, `FactStore` é um `Protocol`
+    de quatro métodos (`get`, `put`, `forget`, `all`): qualquer classe com eles
+    serve. A [receita Django](recipes/django.md) implementa um sobre o ORM do
+    Django.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_agents.agents import RedisFactStore
+
+
+async def main() -> None:
+    redis = FakeAsyncRedis(decode_responses=True)
+    store = RedisFactStore(redis, prefix="agent:facts")
+    await store.put("plan", "enterprise", subject="user-42")
+    fact = await store.get("plan", subject="user-42")
+    print(fact.value if fact else None)  # enterprise
+    print(await redis.keys())  # ['agent:facts:user-42']
+
+
+asyncio.run(main())
+```
+
+O exemplo usa o `fakeredis`, que guarda os dados na memória, para rodar sem
+servidor. Em produção, passe o cliente de verdade:
+`Redis.from_url("redis://localhost:6379/0")`, de `redis.asyncio`.
 
 ### Lembrança
 

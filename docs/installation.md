@@ -65,7 +65,7 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | Extra | Para quê | Traz |
 | --- | --- | --- |
 | `[audio]` | transcrição (`SpeechToText`) | `faster-whisper`, `torch` |
-| `[cache]` | cache de embedding e de geração no Redis | `redis` |
+| `[cache]` | cache de embedding e de geração no Redis, e `RedisFactStore` | `redis` |
 | `[chroma]` | `ChromaVectorStore` e `ChatMemory` | `chromadb` |
 | `[decision-http]` | modelo de decisão atrás de um servidor `/v1/systemone` (`SystemOneHTTPDecisionModel`) | `httpx` (já na base) |
 | `[decision-local]` | modelo de decisão do Hugging Face neste processo, com commit fixado (`TransformersDecisionModel`) | `transformers>=5.17.0`, `torch`, `huggingface-hub>=1.5.0`, `safetensors`, `accelerate` |
@@ -76,6 +76,7 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | `[hub]` | baixar e listar modelos do Hugging Face | `huggingface-hub` |
 | `[image]` | geração de imagem (`ImageGenerator`) | `diffusers`, `pillow`, `tempest-common[image]` |
 | `[local]` | modelos do Hugging Face rodando nesta máquina (`TextGenerator`, `Embedder`) | `transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub` |
+| `[mcp]` | ferramentas de um servidor MCP no agente (`MCPToolset`) e as suas num FastMCP (`AgentToolAdapter`) | `fastmcp` |
 | `[metrics]` | sonda de hardware (CPU, RAM, GPU NVIDIA) | `psutil`, `nvidia-ml-py` |
 | `[ollama]` | `OllamaGenerator`, `OllamaEmbedder`, `OllamaSpeech` | `httpx` (já na base) |
 | `[onnx]` | embeddings em ONNX Runtime (`OnnxEmbedder`) | `onnxruntime`, `tokenizers` |
