@@ -236,11 +236,11 @@ everything the batch's sources held, and `search` returns `[]` for
 
 For a chat (rather than an agent), `AIChatPipeline` assembles each turn: it
 searches long-term memory for what the user said in other conversations,
-puts it in the system prompt, generates the reply and indexes both sides of
-the turn.
+puts it in the user message, before the question, generates the reply and
+indexes both sides of the turn.
 
 The memory is any `ChatMemoryStore` — `ChatMemory` (ChromaDB) or your own.
-The example uses a list and a fake model that returns the system prompt it
+The example uses a list and a fake model that returns the last message it
 received:
 
 ```python
@@ -267,7 +267,7 @@ class EchoModel:
         config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> str:
-        return f"[{len(messages)} messages] {messages[0]['content']!r}"
+        return f"[{len(messages)} messages] {messages[-1]['content']!r}"
 
     async def stream(
         self, prompt: str, *, config: GenerationConfig | None = None, **kwargs: Any
@@ -322,7 +322,7 @@ async def main() -> None:
     )
     pipeline = AIChatPipeline(EchoModel(), memory=memory)
     result = await pipeline.respond(user_id="u1", chat_id="today", content="What do I prefer?")
-    print(result.reply)  # [2 messages] 'Relevant memory:\n- I prefer short answers.'
+    print(result.reply)  # [1 messages] 'Relevant memory:\n- I prefer short answers.\n\nWhat do I prefer?'
     print([hit.chat_id for hit in result.memory_hits])  # ['yesterday']
     print([(chat, role) for _, chat, role, _ in memory.rows])  # [('yesterday', 'user'), ('today', 'user'), ('today', 'assistant')]
 
@@ -333,9 +333,13 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-- The recollection from the `yesterday` chat went into the system prompt
+- The recollection from the `yesterday` chat went in before the question
   ("Relevant memory"), and the `today` turn was indexed: the question and
   the answer.
+- What changes on every turn (memory and web search) sits at the **end** of
+  the prompt. The system prompt and the history stay the same from one turn
+  to the next, and servers such as llama.cpp and Ollama reuse that start
+  instead of processing it again.
 - `user_id=None` skips memory entirely — no search, no indexing. That is
   what an unauthenticated caller must get: never search under an id the
   caller merely claimed.

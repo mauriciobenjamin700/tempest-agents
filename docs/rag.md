@@ -235,11 +235,12 @@ havia para as fontes do lote, e `search` devolve `[]` para `top_k <= 0`.
 ## Chat com memória: `AIChatPipeline`
 
 Para um chat (e não um agente), o `AIChatPipeline` monta cada volta: busca
-na memória de longo prazo o que o usuário disse em outras conversas, põe no
-system prompt, gera a resposta e indexa os dois lados da volta.
+na memória de longo prazo o que o usuário disse em outras conversas, põe na
+mensagem do usuário, antes da pergunta, gera a resposta e indexa os dois
+lados da volta.
 
 A memória é qualquer `ChatMemoryStore` — `ChatMemory` (ChromaDB) ou a sua.
-O exemplo usa uma lista e um modelo falso que devolve o system prompt que
+O exemplo usa uma lista e um modelo falso que devolve a última mensagem que
 recebeu:
 
 ```python
@@ -266,7 +267,7 @@ class EchoModel:
         config: GenerationConfig | None = None,
         **kwargs: Any,
     ) -> str:
-        return f"[{len(messages)} mensagens] {messages[0]['content']!r}"
+        return f"[{len(messages)} mensagens] {messages[-1]['content']!r}"
 
     async def stream(
         self, prompt: str, *, config: GenerationConfig | None = None, **kwargs: Any
@@ -321,7 +322,7 @@ async def main() -> None:
     )
     pipeline = AIChatPipeline(EchoModel(), memory=memory)
     result = await pipeline.respond(user_id="u1", chat_id="hoje", content="Como prefiro?")
-    print(result.reply)  # [2 mensagens] 'Relevant memory:\n- Prefiro respostas curtas.'
+    print(result.reply)  # [1 mensagens] 'Relevant memory:\n- Prefiro respostas curtas.\n\nComo prefiro?'
     print([hit.chat_id for hit in result.memory_hits])  # ['ontem']
     print([(chat, role) for _, chat, role, _ in memory.rows])  # [('ontem', 'user'), ('hoje', 'user'), ('hoje', 'assistant')]
 
@@ -332,8 +333,12 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-- A lembrança da conversa `ontem` entrou no system prompt ("Relevant
+- A lembrança da conversa `ontem` entrou antes da pergunta ("Relevant
   memory"), e a volta de `hoje` foi indexada: a pergunta e a resposta.
+- O que muda a cada volta (memória e busca na web) fica no **fim** do
+  prompt. O system prompt e o histórico ficam iguais de uma volta para a
+  outra, e servidores como llama.cpp e Ollama reaproveitam esse começo em
+  vez de processá-lo de novo.
 - `user_id=None` pula a memória inteira — nem busca, nem indexa. É o que um
   chamador não autenticado deve receber: nunca busque sob um id que ele só
   alegou ter.

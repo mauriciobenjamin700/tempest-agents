@@ -364,6 +364,14 @@ class TestBuildContext:
         assert "/k.pdf (page 2)" in out
         assert out.count("---") >= 3  # delimiters around 2 sources
 
+    def test_question_comes_after_the_sources(self) -> None:
+        """Two questions over the same sources share everything before them."""
+        sources = [Chunk(text="body", source="/k.pdf", index=0)]
+        first = build_context("first?", sources)
+        second = build_context("second?", sources)
+        assert first.endswith("Question: first?")
+        assert first.removesuffix("first?") == second.removesuffix("second?")
+
     def test_truncates_when_not_long_text(self) -> None:
         sources = [SearchResult(url="http://a", content="x" * 5000)]
         out = build_context("q", sources, long_text=False, max_chars=100)

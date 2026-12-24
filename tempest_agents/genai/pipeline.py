@@ -513,10 +513,11 @@ class AIChatPipeline:
     ) -> list[dict[str, Any]]:
         """Assemble the system message, history and the new user message.
 
-        The system message concatenates the base prompt, a "Relevant
-        memory" block built from ``hits`` and a "Web context" block from
-        ``context`` (each section omitted when empty). ``images`` are
-        attached to the user message when truthy.
+        The system message carries only the base prompt. What changes on
+        every turn — a "Relevant memory" block built from ``hits`` and a
+        "Web context" block from ``context``, each omitted when empty —
+        goes in the user message, before ``content``, so the model server
+        can reuse the already processed system prompt and history.
 
         Args:
             content (str): The user's message.
@@ -529,21 +530,23 @@ class AIChatPipeline:
             list[dict[str, Any]]: The message list for the backend.
         """
         sections: list[str] = []
-        if self.base_system_prompt:
-            sections.append(self.base_system_prompt)
         if hits:
             lines = ["Relevant memory:"]
             lines.extend(f"- {hit.content}" for hit in hits)
             sections.append("\n".join(lines))
         if context:
             sections.append(f"Web context:\n{context}")
+        sections.append(content)
 
         messages: list[dict[str, Any]] = []
-        if sections:
-            messages.append({"role": "system", "content": "\n\n".join(sections)})
+        if self.base_system_prompt:
+            messages.append({"role": "system", "content": self.base_system_prompt})
         messages.extend(history)
 
-        user_message: dict[str, Any] = {"role": "user", "content": content}
+        user_message: dict[str, Any] = {
+            "role": "user",
+            "content": "\n\n".join(sections),
+        }
         if images:
             user_message["images"] = images
         messages.append(user_message)
