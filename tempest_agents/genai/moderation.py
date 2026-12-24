@@ -21,7 +21,15 @@ from __future__ import annotations
 import asyncio
 import re
 import unicodedata
-from typing import TYPE_CHECKING, Any, Literal, Protocol, get_args, runtime_checkable
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Final,
+    Literal,
+    Protocol,
+    get_args,
+    runtime_checkable,
+)
 
 from pydantic import Field
 from tempest_common.lifecycle import ModelLifecycle
@@ -119,6 +127,38 @@ class ModerationBackend(Protocol):
         ...
 
 
+_MAX_COMBINING_RUN: Final[int] = 30
+"""Combining marks in a row kept before NFKC.
+
+The limit of the Stream-Safe Text Format (Unicode Standard Annex #15, section
+13). ``unicodedata.normalize`` sorts a run in quadratic time on Python 3.12 and
+3.13, so a 64 KB message of loose accents held the event loop for a second.
+"""
+
+
+def _cut_combining_runs(text: str) -> str:
+    """Drop the combining marks past :data:`_MAX_COMBINING_RUN` in a row.
+
+    Same bound as ``tempest_common.text.normalize_unicode`` (0.7.1), kept here
+    while this package accepts an older ``tempest-common``.
+
+    Args:
+        text (str): The raw text.
+
+    Returns:
+        str: The text, unchanged unless a run is longer than the limit.
+    """
+    if text.isascii():
+        return text
+    kept: list[str] = []
+    run = 0
+    for char in text:
+        run = run + 1 if unicodedata.combining(char) else 0
+        if run <= _MAX_COMBINING_RUN:
+            kept.append(char)
+    return "".join(kept)
+
+
 def _normalize_for_matching(text: str) -> str:
     """Fold ``text`` into the form the block list is matched against.
 
@@ -135,7 +175,7 @@ def _normalize_for_matching(text: str) -> str:
     Returns:
         str: The normalized text.
     """
-    composed = unicodedata.normalize("NFKC", text)
+    composed = unicodedata.normalize("NFKC", _cut_combining_runs(text))
     visible = "".join(char for char in composed if unicodedata.category(char) != "Cf")
     return visible.casefold()
 

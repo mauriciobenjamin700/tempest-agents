@@ -6,6 +6,15 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Corrigido
+
+- `RuleModerator` não trava mais o event loop com uma mensagem de milhares de
+  acentos avulsos. No Python 3.12 e no 3.13, `unicodedata.normalize` é quadrático
+  nesse caso: uma mensagem de 64 KB levava 1 050 ms, e agora leva 1 ms
+  (`test_a_wall_of_accents_does_not_reach_the_quadratic_sort`). A sequência é
+  cortada em 30 marcas antes, o limite do Stream-Safe Text Format (UAX #15). O
+  Python 3.14 não tem o problema.
+
 ## [0.6.0] — 2026-12-24
 
 ### Adicionado

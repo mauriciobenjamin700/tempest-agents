@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, ClassVar
@@ -42,6 +43,26 @@ class TestRuleModerator:
 
     def test_satisfies_protocol(self) -> None:
         assert isinstance(RuleModerator(["x"]), ModerationBackend)
+
+    async def test_a_wall_of_accents_does_not_reach_the_quadratic_sort(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """64 KB of loose marks held the event loop for a second on 3.12."""
+        received: list[int] = []
+        real = unicodedata.normalize
+
+        def spy(form: Any, text: str) -> str:
+            received.append(len(text))
+            return real(form, text)
+
+        mod = RuleModerator(["secret"])
+        monkeypatch.setattr(
+            "tempest_agents.genai.moderation.unicodedata.normalize", spy
+        )
+        wall = "a" + "\u0301" * 16_000 + "\u0327" * 16_000
+        assert (await mod.check(f"{wall} secret")).flagged is True
+        assert (await mod.check(wall)).flagged is False
+        assert max(received) < 100
 
 
 class TestRuleModeratorEvasion:
