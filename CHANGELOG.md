@@ -6,6 +6,11 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-24
+
+A 0.6.0 não foi ao PyPI: quem vem da 0.5.0 recebe nesta versão tudo o que está
+na seção dela, abaixo.
+
 ### Corrigido
 
 - `RuleModerator` não trava mais o event loop com uma mensagem de milhares de

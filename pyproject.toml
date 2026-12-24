@@ -142,7 +142,7 @@ requires = ["hatchling>=1.32.4,<2"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
-exclude = [".claude", ".agent-*.md"]
+exclude = [".claude", ".agent-*.md", "CLAUDE.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["tempest_agents"]
