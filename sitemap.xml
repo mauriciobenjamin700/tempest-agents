@@ -2,294 +2,322 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/agents/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/agents/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/agents/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/decisions/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/decisions/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/errors/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/errors/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/errors/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/from-sdk/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/from-sdk/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/from-sdk/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/installation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/installation/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/installation/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/local-models/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/local-models/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/local-models/"/>
     </url>
     <url>
+        <loc>https://mauriciobenjamin700.github.io/tempest-agents/mcp/</loc>
+        <lastmod>2026-12-25</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/mcp/"/>
+    </url>
+    <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/providers/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/providers/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/providers/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/rag/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/rag/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/rag/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/testing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/testing/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/testing/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/recipes/django/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/django/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/recipes/ticket-triage/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/ticket-triage/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/ticket-triage/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/recipes/visual-inspection/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/visual-inspection/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/visual-inspection/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/agents/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/agents/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/agents/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/audio/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/audio/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/audio/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/decisions/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/decisions/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/errors/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/errors/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/errors/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/genai/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/genai/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/genai/"/>
     </url>
     <url>
+        <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/mcp/</loc>
+        <lastmod>2026-12-25</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/mcp/"/>
+    </url>
+    <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/rag/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/rag/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/rag/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/reference/testing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/testing/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/testing/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/agents/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/agents/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/agents/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/decisions/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/decisions/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/errors/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/errors/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/errors/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/from-sdk/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/from-sdk/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/from-sdk/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/installation/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/installation/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/installation/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/local-models/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/local-models/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/local-models/"/>
     </url>
     <url>
+        <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/mcp/</loc>
+        <lastmod>2026-12-25</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/mcp/"/>
+    </url>
+    <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/providers/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/providers/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/providers/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/rag/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/rag/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/rag/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/testing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/testing/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/testing/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/django/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/ticket-triage/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/ticket-triage/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/ticket-triage/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/visual-inspection/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/visual-inspection/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/visual-inspection/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/agents/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/agents/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/agents/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/audio/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/audio/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/audio/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/decisions/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/decisions/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/decisions/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/errors/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/errors/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/errors/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/genai/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/genai/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/genai/"/>
     </url>
     <url>
+        <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/mcp/</loc>
+        <lastmod>2026-12-25</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/mcp/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/mcp/"/>
+    </url>
+    <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/rag/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/rag/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/rag/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/reference/testing/</loc>
-        <lastmod>2026-12-24</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/reference/testing/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/reference/testing/"/>

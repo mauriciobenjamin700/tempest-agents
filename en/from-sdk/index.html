@@ -366,6 +366,8 @@
       
         
       
+        
+      
     
     
     
@@ -510,6 +512,34 @@
     
   
     Local models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP
   
 
     
@@ -908,6 +938,8 @@
       
         
       
+        
+      
     
     
     
@@ -1177,6 +1209,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mcp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1312,6 +1372,10 @@ Django project, a worker, a script.</p>
 <td><code>tempest_agents.genai.audio</code></td>
 </tr>
 <tr>
+<td>the client in <code>tempest_fastapi_sdk.mcp</code> (<code>MCPToolset</code>)</td>
+<td><code>tempest_agents.mcp</code> — see <a href="../mcp/">MCP</a></td>
+</tr>
+<tr>
 <td>the HTTP exceptions the core used to raise (<code>ValidationException</code>...)</td>
 <td><code>tempest_agents.errors</code> — see <a href="../errors/">Errors</a></td>
 </tr>
@@ -1330,6 +1394,10 @@ before.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>[fastmcp]</code></td>
+<td><code>[mcp]</code></td>
+</tr>
 <tr>
 <td><code>[genai]</code></td>
 <td><code>[local]</code></td>
@@ -1414,6 +1482,11 @@ packages the AI core reads: <code>[cache]</code> (<code>redis</code>), <code>[me
 <td>your view calls <code>Agent</code>/<code>AIChatPipeline</code> directly (<a href="../recipes/django/">Django recipe</a>)</td>
 </tr>
 <tr>
+<td><code>mount_mcp</code>, <code>add_agent_tools</code>, <code>add_fastapi_routes</code>, <code>mcp_principal</code></td>
+<td>they mount the FastMCP server in your FastAPI app</td>
+<td><code>AgentToolAdapter</code> on a <code>FastMCP</code> you run (<a href="../mcp/">MCP</a>)</td>
+</tr>
+<tr>
 <td>admin panel</td>
 <td>it is FastAPI + SQLAlchemy</td>
 <td>—</td>
@@ -1429,9 +1502,9 @@ packages the AI core reads: <code>[cache]</code> (<code>redis</code>), <code>[me
 <td><code>InMemoryVectorStore</code>, <code>ChromaVectorStore</code>, <code>ChatMemory</code>, or your own <code>VectorStore</code>/<code>ChatMemoryStore</code></td>
 </tr>
 <tr>
-<td><code>DbFactStore</code>, <code>RedisFactStore</code>, <code>DbAgentRunSink</code></td>
-<td>SQLAlchemy and the SDK's Redis client</td>
-<td><code>InMemoryFactStore</code>, <code>InMemoryAgentRunSink</code>, or your own <code>FactStore</code>/<code>AgentRunSink</code></td>
+<td><code>DbFactStore</code>, <code>DbAgentRunSink</code></td>
+<td>SQLAlchemy</td>
+<td><code>RedisFactStore</code>, <code>InMemoryFactStore</code>, <code>InMemoryAgentRunSink</code>, or your own <code>FactStore</code>/<code>AgentRunSink</code></td>
 </tr>
 <tr>
 <td><code>municipality_search_tool</code></td>
@@ -1441,7 +1514,7 @@ packages the AI core reads: <code>[cache]</code> (<code>redis</code>), <code>[me
 <tr>
 <td>voice profiles (<code>VoiceProfileService</code>)</td>
 <td>SQLAlchemy models</td>
-<td>—</td>
+<td><code>VoiceEmbedder</code>, <code>pack_embedding</code>/<code>unpack_embedding</code>, <code>cosine_similarity</code> and <code>VoiceMatch</code>, over your own table</td>
 </tr>
 </tbody>
 </table>

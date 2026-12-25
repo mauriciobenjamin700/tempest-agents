@@ -468,6 +468,8 @@
       
         
       
+        
+      
     
     
     
@@ -612,6 +614,34 @@
     
   
     Local models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP
   
 
     
@@ -919,6 +949,8 @@
       
         
       
+        
+      
     
     
     
@@ -1188,6 +1220,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mcp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1349,7 +1409,7 @@ there.</p>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaGenerator</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai.rag</span><span class="w"> </span><span class="kn">import</span> <span class="n">InMemoryVectorStore</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">tempest_agents</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>  <span class="c1"># 0.5.0</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">tempest_agents</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>  <span class="c1"># 0.6.1</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">Agent</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">OllamaGenerator</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">InMemoryVectorStore</span><span class="p">()))</span>  <span class="c1"># Agent OllamaGenerator 0</span>
 </code></pre></div>
 <h2 id="the-extras">The extras<a class="headerlink" href="#the-extras" title="Permanent link">&para;</a></h2>
@@ -1377,7 +1437,7 @@ only.)</p>
 </tr>
 <tr>
 <td><code>[cache]</code></td>
-<td>embedding and generation cache in Redis</td>
+<td>embedding and generation cache in Redis, and <code>RedisFactStore</code></td>
 <td><code>redis</code></td>
 </tr>
 <tr>
@@ -1429,6 +1489,11 @@ only.)</p>
 <td><code>[local]</code></td>
 <td>Hugging Face models running on this host (<code>TextGenerator</code>, <code>Embedder</code>)</td>
 <td><code>transformers</code>, <code>torch</code>, <code>accelerate</code>, <code>safetensors</code>, <code>huggingface-hub</code></td>
+</tr>
+<tr>
+<td><code>[mcp]</code></td>
+<td>an MCP server's tools in the agent (<code>MCPToolset</code>) and yours on a FastMCP (<code>AgentToolAdapter</code>)</td>
+<td><code>fastmcp</code></td>
 </tr>
 <tr>
 <td><code>[metrics]</code></td>

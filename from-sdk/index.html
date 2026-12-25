@@ -364,6 +364,8 @@
       
         
       
+        
+      
     
     
     
@@ -452,6 +454,34 @@
     
   
     Erros
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP
   
 
     
@@ -906,6 +936,8 @@
       
         
       
+        
+      
     
     
     
@@ -1175,6 +1207,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    mcp
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1309,6 +1369,10 @@ projeto Django, um worker, um script.</p>
 <td><code>tempest_agents.genai.audio</code></td>
 </tr>
 <tr>
+<td>o cliente de <code>tempest_fastapi_sdk.mcp</code> (<code>MCPToolset</code>)</td>
+<td><code>tempest_agents.mcp</code> — veja <a href="../mcp/">MCP</a></td>
+</tr>
+<tr>
 <td>as exceções HTTP que o núcleo levantava (<code>ValidationException</code>...)</td>
 <td><code>tempest_agents.errors</code> — veja <a href="../errors/">Erros</a></td>
 </tr>
@@ -1327,6 +1391,10 @@ mesmas exceções HTTP de antes.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>[fastmcp]</code></td>
+<td><code>[mcp]</code></td>
+</tr>
 <tr>
 <td><code>[genai]</code></td>
 <td><code>[local]</code></td>
@@ -1410,6 +1478,11 @@ IA lê: <code>[cache]</code> (<code>redis</code>), <code>[metrics]</code> (<code
 <td>a sua view chama <code>Agent</code>/<code>AIChatPipeline</code> direto (<a href="../recipes/django/">receita Django</a>)</td>
 </tr>
 <tr>
+<td><code>mount_mcp</code>, <code>add_agent_tools</code>, <code>add_fastapi_routes</code>, <code>mcp_principal</code></td>
+<td>montam o servidor FastMCP na sua app FastAPI</td>
+<td><code>AgentToolAdapter</code> num <code>FastMCP</code> que você roda (<a href="../mcp/">MCP</a>)</td>
+</tr>
+<tr>
 <td>painel admin</td>
 <td>é FastAPI + SQLAlchemy</td>
 <td>—</td>
@@ -1425,9 +1498,9 @@ IA lê: <code>[cache]</code> (<code>redis</code>), <code>[metrics]</code> (<code
 <td><code>InMemoryVectorStore</code>, <code>ChromaVectorStore</code>, <code>ChatMemory</code>, ou o seu <code>VectorStore</code>/<code>ChatMemoryStore</code></td>
 </tr>
 <tr>
-<td><code>DbFactStore</code>, <code>RedisFactStore</code>, <code>DbAgentRunSink</code></td>
-<td>SQLAlchemy e o cliente Redis do SDK</td>
-<td><code>InMemoryFactStore</code>, <code>InMemoryAgentRunSink</code>, ou o seu <code>FactStore</code>/<code>AgentRunSink</code></td>
+<td><code>DbFactStore</code>, <code>DbAgentRunSink</code></td>
+<td>SQLAlchemy</td>
+<td><code>RedisFactStore</code>, <code>InMemoryFactStore</code>, <code>InMemoryAgentRunSink</code>, ou o seu <code>FactStore</code>/<code>AgentRunSink</code></td>
 </tr>
 <tr>
 <td><code>municipality_search_tool</code></td>
@@ -1437,7 +1510,7 @@ IA lê: <code>[cache]</code> (<code>redis</code>), <code>[metrics]</code> (<code
 <tr>
 <td>perfis de voz (<code>VoiceProfileService</code>)</td>
 <td>models SQLAlchemy</td>
-<td>—</td>
+<td><code>VoiceEmbedder</code>, <code>pack_embedding</code>/<code>unpack_embedding</code>, <code>cosine_similarity</code> e <code>VoiceMatch</code>, sobre a sua tabela</td>
 </tr>
 </tbody>
 </table>
