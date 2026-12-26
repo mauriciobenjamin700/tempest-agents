@@ -98,7 +98,7 @@ smoke: build ## Install the built wheel in a clean venv (no extra) and import ev
 	@rm -rf /tmp/$(PACKAGE)-smoke
 	uv venv --quiet --python $(PYTHON_VERSION) /tmp/$(PACKAGE)-smoke
 	uv pip install --python /tmp/$(PACKAGE)-smoke/bin/python --quiet "$$(ls dist/*.whl)"
-	/tmp/$(PACKAGE)-smoke/bin/python -c "import asyncio, importlib.util, sys; \
+	/tmp/$(PACKAGE)-smoke/bin/python -I -c "import asyncio, importlib.util, sys; \
 		import $(PACKAGE) as m; \
 		from $(PACKAGE).agents import Agent, AgentTool, InMemoryFactStore; \
 		from $(PACKAGE).agents.testing import ScriptedBackend, replies; \
