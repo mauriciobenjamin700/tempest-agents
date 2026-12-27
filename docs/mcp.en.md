@@ -287,3 +287,4 @@ on shutdown instead of reconnecting for every job.
 - `AgentToolAdapter.wrap(tool, timeout=...)` publishes one of your tools on a
   `FastMCP`.
 - Next step: [Providers](providers.md).
+- Recipe: [ai-memory and skills](recipes/ai-memory-and-skills.md).

@@ -285,3 +285,4 @@ descida, em vez de reconectar a cada tarefa.
 - `AgentToolAdapter.wrap(tool, timeout=...)` publica uma ferramenta sua num
   `FastMCP`.
 - Próximo passo: [Modelos de decisão](decisions.md).
+- Receita prática: [ai-memory e skills](recipes/ai-memory-and-skills.md).

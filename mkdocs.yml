@@ -79,6 +79,7 @@ plugins:
               - RAG: rag.md
               - Testing agents: testing.md
             - Recipes:
+              - ai-memory and skills: recipes/ai-memory-and-skills.md
               - Django: recipes/django.md
               - Ticket triage: recipes/ticket-triage.md
               - Visual inspection: recipes/visual-inspection.md
@@ -137,6 +138,7 @@ nav:
     - RAG: rag.md
     - Testando agentes: testing.md
   - Receitas:
+    - ai-memory e skills: recipes/ai-memory-and-skills.md
     - Django: recipes/django.md
     - Inspeção visual: recipes/visual-inspection.md
     - Triagem de chamados: recipes/ticket-triage.md
