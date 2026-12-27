@@ -6,6 +6,47 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-27
+
+### Adicionado
+
+- Adaptadores opcionais de geração de texto via CLI local para uso pessoal e
+  de estudo: `ClaudeCLIGenerator` (`claude` / Claude Code) e `AgyCLIGenerator`
+  (`agy` / Antigravity), além da factory `cli_generator`, sem dependências
+  obrigatórias no pacote base
+  ([#20](https://github.com/mauriciobenjamin700/tempest-agents/issues/20),
+  [PR #22](https://github.com/mauriciobenjamin700/tempest-agents/pull/22)).
+  Executam sempre via `asyncio.create_subprocess_exec` (nunca `shell=True`),
+  com `shutil.which`, prompt em `stdin`, timeout com encerramento limpo e
+  cancelamento, allowlist mínima de ambiente (`DEFAULT_CLI_ENV_ALLOWLIST`),
+  ferramentas desabilitadas/sandboxed por padrão (`allow_tools=False`),
+  implementação de `ChatBackend` e `StructuredCompletionBackend`, erros via
+  `make_error` (`CLI_BINARY_NOT_FOUND`, `CLI_NOT_AUTHENTICATED`,
+  `CLI_RATE_LIMITED`, `CLI_TIMEOUT`, `CLI_EXIT_ERROR`, `CLI_MALFORMED_OUTPUT`,
+  `CLI_INVALID_INPUT`) e dublê `FakeCLIRunner` para testes unitários. Inclui
+  página bilíngue **Provedores via CLI / CLI providers** avisando que o escopo
+  é exclusivamente local, pessoal e de estudo.
+- Catálogo atualizado com base no estudo `energy-bench`: `TextModelEnum` ganha
+  `QWEN3_8B`, `QWEN3_14B`, `QWEN3_30B_A3B_INSTRUCT_2507`,
+  `QWEN3_30B_A3B_THINKING_2507`, `GPT_OSS_20B` e `GEMMA_3_12B_IT`;
+  `EmbeddingModelEnum` ganha `EMBEDDING_GEMMA_300M`
+  (`google/embeddinggemma-300m`, gated)
+  ([#21](https://github.com/mauriciobenjamin700/tempest-agents/issues/21),
+  [PR #23](https://github.com/mauriciobenjamin700/tempest-agents/pull/23)).
+- Recomendação por caso de uso (`recommend_model`, `TaskEnum`, `ServingHints`,
+  `ModelRecommendation`) e constantes `ENERGY_BENCH_*` cobrindo cenários em
+  `ollama` (GGUF) e `transformers` (`bitsandbytes`) com dicas de serviço
+  (slots, KV `q8_0`, flash attention, speculative decoding, thinking/esforço e
+  limite de contexto), além da página bilíngue **Escolhendo o modelo /
+  Choosing a model**
+  ([#21](https://github.com/mauriciobenjamin700/tempest-agents/issues/21),
+  [PR #23](https://github.com/mauriciobenjamin700/tempest-agents/pull/23)).
+- `DEFAULT_DESKTOP_VRAM_MARGIN_BYTES` (4 GiB) e parâmetro opcional
+  `reserve_vram_bytes: int = 0` em `can_run()` e `recommend()` para considerar
+  a VRAM ocupada pelo desktop no WSL/Windows (retrocompatível)
+  ([#21](https://github.com/mauriciobenjamin700/tempest-agents/issues/21),
+  [PR #23](https://github.com/mauriciobenjamin700/tempest-agents/pull/23)).
+
 ## [0.6.1] — 2026-12-24
 
 A 0.6.0 não foi ao PyPI: quem vem da 0.5.0 recebe nesta versão também tudo o
