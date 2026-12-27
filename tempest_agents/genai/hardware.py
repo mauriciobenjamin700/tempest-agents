@@ -149,6 +149,14 @@ def _read_proc_meminfo(path: str) -> tuple[int, int] | None:
 _MIB: int = 1024 * 1024
 """Bytes per MiB, the unit a cgroup limit is usually set in (``--memory=512m``)."""
 
+DEFAULT_DESKTOP_VRAM_MARGIN_BYTES: int = 4 * 1024 * 1024 * 1024
+"""Typical VRAM occupied by a desktop session on WSL/Windows (3-5 GiB).
+
+Ported from energy-bench (``language-models/energy-bench``, PRs #99-#109): on
+WSL/Windows, exceeding VRAM does not raise an error — the driver spills
+weights over PCIe and decode speed drops to roughly 1/4.
+"""
+
 
 def _is_linux() -> bool:
     """Return whether this process runs on Linux (WSL and containers too).
@@ -537,6 +545,7 @@ def can_run(
     device: str = "auto",
     hardware: HardwareInfo | None = None,
     token: str | None = None,
+    reserve_vram_bytes: int = 0,
 ) -> CapacityReport:
     """Report whether the host can run a model, and what to do if not.
 
@@ -558,6 +567,10 @@ def can_run(
         hardware (HardwareInfo | None): Inject a snapshot (tests, or to
             reuse one probe); defaults to a fresh :func:`probe_hardware`.
         token (str | None): Hub token for the ``model_id`` lookup.
+        reserve_vram_bytes (int): Optional CUDA VRAM headroom reserved for
+            the desktop/OS (for example
+            :data:`DEFAULT_DESKTOP_VRAM_MARGIN_BYTES` on WSL/Windows). Defaults
+            to ``0`` so callers passing already-free VRAM keep prior behavior.
 
     Returns:
         CapacityReport: The verdict, chosen device, estimate vs available,
@@ -572,8 +585,10 @@ def can_run(
 
     Raises:
         ValueError: When neither ``num_params`` nor a resolvable
-            ``model_id`` is available.
+            ``model_id`` is available, or ``reserve_vram_bytes`` is negative.
     """
+    if reserve_vram_bytes < 0:
+        raise ValueError("reserve_vram_bytes must be non-negative")
     hw = hardware or probe_hardware()
     params = num_params
     if params is None and model_id is not None:
@@ -587,8 +602,8 @@ def can_run(
     chosen = _pick_device(hw) if device == "auto" else device
     planned = dtype if dtype is not None else _native_dtype(chosen)
     estimated = estimate_model_bytes(params, planned)
-    available = _device_capacity(hw, chosen)
-    if available is None:
+    raw_available = _device_capacity(hw, chosen)
+    if raw_available is None:
         return CapacityReport(
             fits=False,
             device=chosen,
@@ -607,6 +622,8 @@ def can_run(
             ),
             memory_measured=False,
         )
+    applied_margin = reserve_vram_bytes if (chosen == "cuda" and hw.gpus) else 0
+    available = max(0, raw_available - applied_margin)
     fits = estimated <= available
     headroom = ((available - estimated) / available * 100) if available else -100.0
 
@@ -621,7 +638,9 @@ def can_run(
             f"~{estimated / 1e9:.1f} GB needed at {planned.value} exceeds the "
             f"~{available / 1e9:.1f} GB free on {chosen}."
         )
-        suggestion = _suggest(hw, params, planned, chosen)
+        suggestion = _suggest(hw, params, planned, chosen, applied_margin)
+    if applied_margin > 0:
+        reason += f" (reserved {applied_margin / 1e9:.1f} GB VRAM margin)."
     if hw.ram_cgroup_limited and not (chosen == "cuda" and hw.gpus):
         reason += (
             f" RAM is limited by the container's cgroup to "
@@ -645,6 +664,7 @@ def _suggest(
     num_params: int,
     dtype: ModelDtypeEnum,
     device: str,
+    reserve_vram_bytes: int = 0,
 ) -> str:
     """Return the best next step when a model doesn't fit as asked.
 
@@ -659,12 +679,18 @@ def _suggest(
         num_params (int): The model's parameter count.
         dtype (ModelDtypeEnum): The precision that did not fit.
         device (str): The device it did not fit on.
+        reserve_vram_bytes (int): CUDA headroom reserved for desktop/OS.
 
     Returns:
         str: The suggested next step.
     """
     order = [_native_dtype(device), ModelDtypeEnum.INT8, ModelDtypeEnum.INT4]
-    available = _device_capacity(hardware, device) or 0
+    raw_available = _device_capacity(hardware, device) or 0
+    available = (
+        max(0, raw_available - reserve_vram_bytes)
+        if device == "cuda" and hardware.gpus
+        else raw_available
+    )
     for candidate in order:
         if bytes_per_param(candidate) >= bytes_per_param(dtype):
             continue
@@ -704,6 +730,7 @@ def recommend(
     model_id: str | None = None,
     hardware: HardwareInfo | None = None,
     token: str | None = None,
+    reserve_vram_bytes: int = 0,
 ) -> CapacityReport:
     """Pick the best precision that fits, from the native one down to int4.
 
@@ -721,6 +748,8 @@ def recommend(
         hardware (HardwareInfo | None): Injected snapshot; defaults to a
             fresh probe.
         token (str | None): Hub token for the lookup.
+        reserve_vram_bytes (int): Optional CUDA VRAM margin reserved for
+            desktop/OS (e.g. :data:`DEFAULT_DESKTOP_VRAM_MARGIN_BYTES`).
 
     Returns:
         CapacityReport: The recommended configuration. When the free memory
@@ -731,7 +760,7 @@ def recommend(
 
     Raises:
         ValueError: When neither ``num_params`` nor a resolvable
-            ``model_id`` is available.
+            ``model_id`` is available, or ``reserve_vram_bytes`` is negative.
 
     Notes:
         Two fallbacks are tried in order: a smaller precision on the same
@@ -745,7 +774,12 @@ def recommend(
     native = _native_dtype(_pick_device(hw))
     report = None
     for dtype in (native, ModelDtypeEnum.INT8, ModelDtypeEnum.INT4):
-        report = can_run(num_params=params, dtype=dtype, hardware=hw)
+        report = can_run(
+            num_params=params,
+            dtype=dtype,
+            hardware=hw,
+            reserve_vram_bytes=reserve_vram_bytes,
+        )
         if report.fits or not report.memory_measured:
             return report
     assert report is not None
@@ -753,6 +787,7 @@ def recommend(
 
 
 __all__: list[str] = [
+    "DEFAULT_DESKTOP_VRAM_MARGIN_BYTES",
     "bytes_per_param",
     "can_run",
     "estimate_model_bytes",

@@ -69,6 +69,7 @@ plugins:
             - Installation: installation.md
             - Guide:
               - Agents: agents.md
+              - Choosing a model: choosing-a-model.md
               - CLI providers: cli-providers.md
               - Decision models: decisions.md
               - Errors: errors.md
@@ -127,6 +128,7 @@ nav:
   - Guia:
     - Agentes: agents.md
     - Erros: errors.md
+    - Escolhendo o modelo: choosing-a-model.md
     - MCP: mcp.md
     - Modelos de decisão: decisions.md
     - Modelos locais: local-models.md
