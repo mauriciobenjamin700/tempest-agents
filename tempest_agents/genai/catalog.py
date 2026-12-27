@@ -32,12 +32,18 @@ class TextModelEnum(StrEnum):
     | Member | Params | Use it when |
     | --- | --- | --- |
     | `QWEN2_5_0_5B_INSTRUCT` | 0.5B | CI, tests, laptop CPU |
-    | `QWEN2_5_1_5B_INSTRUCT` | 1.5B | Smallest that tool-calls reliably |
-    | `QWEN2_5_3B_INSTRUCT` | 3B | Small GPU (6 GB) or patient CPU |
-    | `QWEN2_5_7B_INSTRUCT` | 7B | Default for real work, 8-16 GB VRAM |
+    | `QWEN2_5_1_5B_INSTRUCT` | 1.5B | JSON / extract (16 GB), small tool-caller |
+    | `QWEN2_5_3B_INSTRUCT` | 3B | Small GPU (6 GB) or CPU fallback with RAG |
+    | `QWEN2_5_7B_INSTRUCT` | 7B | General baseline, 8-16 GB VRAM |
     | `QWEN2_5_14B_INSTRUCT` | 14B | 24 GB VRAM, better multi-step goals |
     | `QWEN2_5_CODER_7B_INSTRUCT` | 7B | Code generation and review |
-    | `PHI_3_5_MINI_INSTRUCT` | 3.8B | Best reasoning per gigabyte |
+    | `QWEN3_8B` | 8B | High-accuracy JSON extract w/ draft (GGUF) |
+    | `QWEN3_14B` | 14B | Practical 16 GB `transformers` int4 ceiling |
+    | `QWEN3_30B_A3B_INSTRUCT_2507` | 30B/3B | Balanced 16 GB pick (`IQ3_XXS`) |
+    | `QWEN3_30B_A3B_THINKING_2507` | 30B/3B | High-acc math (`IQ3_XXS`, 1024 tok) |
+    | `GPT_OSS_20B` | 20B MoE | Top knowledge/code/16k needle (`MXFP4`) |
+    | `GEMMA_3_12B_IT` | 12B | Open-ended 16k doc QA (`Q4_K_M`) |
+    | `PHI_3_5_MINI_INSTRUCT` | 3.8B | Compact reasoning baseline |
     | `MISTRAL_7B_INSTRUCT_V03` | 7B | European multilingual, Apache-2.0 |
     | `LLAMA_3_1_8B_INSTRUCT` | 8B | Gated: needs licence + Hub token |
     """
@@ -48,6 +54,12 @@ class TextModelEnum(StrEnum):
     QWEN2_5_7B_INSTRUCT = "Qwen/Qwen2.5-7B-Instruct"
     QWEN2_5_14B_INSTRUCT = "Qwen/Qwen2.5-14B-Instruct"
     QWEN2_5_CODER_7B_INSTRUCT = "Qwen/Qwen2.5-Coder-7B-Instruct"
+    QWEN3_8B = "Qwen/Qwen3-8B"
+    QWEN3_14B = "Qwen/Qwen3-14B"
+    QWEN3_30B_A3B_INSTRUCT_2507 = "Qwen/Qwen3-30B-A3B-Instruct-2507"
+    QWEN3_30B_A3B_THINKING_2507 = "Qwen/Qwen3-30B-A3B-Thinking-2507"
+    GPT_OSS_20B = "openai/gpt-oss-20b"
+    GEMMA_3_12B_IT = "google/gemma-3-12b-it"
     PHI_3_5_MINI_INSTRUCT = "microsoft/Phi-3.5-mini-instruct"
     MISTRAL_7B_INSTRUCT_V03 = "mistralai/Mistral-7B-Instruct-v0.3"
     LLAMA_3_1_8B_INSTRUCT = "meta-llama/Llama-3.1-8B-Instruct"
@@ -62,6 +74,7 @@ class EmbeddingModelEnum(StrEnum):
     | `PARAPHRASE_MULTILINGUAL_MINILM_L12_V2` | 384 | Cheap PT-BR |
     | `MULTILINGUAL_E5_LARGE` | 1024 | Best PT-BR retrieval |
     | `BGE_M3` | 1024 | Multilingual, 8k context, dense+sparse |
+    | `EMBEDDING_GEMMA_300M` | 768 | Lightweight RAG (5-20 J); gated on Hub |
 
     `MULTILINGUAL_E5_LARGE` expects the ``query: `` / ``passage: ``
     prefixes on every text — without them retrieval quality drops to
@@ -74,6 +87,7 @@ class EmbeddingModelEnum(StrEnum):
     )
     MULTILINGUAL_E5_LARGE = "intfloat/multilingual-e5-large"
     BGE_M3 = "BAAI/bge-m3"
+    EMBEDDING_GEMMA_300M = "google/embeddinggemma-300m"
 
 
 class RerankerModelEnum(StrEnum):

@@ -27,7 +27,7 @@ function that needs it.
 | `tempest_agents.agents` | `Agent`, typed tools (`@tool`), memory (`FactStore`, `fact_tools`, `recall_prompt`), structured output, delegation (`agent_tool`), run sinks |
 | `tempest_agents.agents.testing` | `ScriptedBackend`, `FailingBackend` and asserts to test an agent without a model |
 | `tempest_agents.decisions` | decision models: typed questions in, probabilities out — HTTP, in-memory judge, pinned transformers, tabular ONNX, vision; `DecisionPolicy`, `evaluate_decisions`, `decision_tool` |
-| `tempest_agents.genai` | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `ClaudeCLIGenerator`, `AgyCLIGenerator`, `AIChatPipeline`, embeddings, moderation, tokens, image and vision |
+| `tempest_agents.genai` | `OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`, `hosted_generator`, `ClaudeCLIGenerator`, `AgyCLIGenerator`, `recommend_model`, `AIChatPipeline`, embeddings, moderation, tokens, image and vision |
 | `tempest_agents.genai.rag` | `chunk_text`, `Retriever`, `HybridRetriever`, `InMemoryVectorStore`, `ChromaVectorStore`, `ChatMemory`, `VectorStore`/`ChatMemoryStore` protocols, web search |
 | `tempest_agents.genai.audio` | transcription, speech synthesis, diarization |
 | `tempest_agents.errors` | `TempestError` (re-exported from `tempest-common`) and `register_error_factory`, to raise your framework's exception instead |

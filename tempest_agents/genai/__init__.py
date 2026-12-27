@@ -200,6 +200,9 @@ if TYPE_CHECKING:
     from tempest_agents.genai.grounding import VisionLocator as VisionLocator
     from tempest_agents.genai.grounding import parse_boxes as parse_boxes
     from tempest_agents.genai.hardware import (
+        DEFAULT_DESKTOP_VRAM_MARGIN_BYTES as DEFAULT_DESKTOP_VRAM_MARGIN_BYTES,
+    )
+    from tempest_agents.genai.hardware import (
         bytes_per_param as bytes_per_param,
     )
     from tempest_agents.genai.hardware import (
@@ -349,6 +352,40 @@ if TYPE_CHECKING:
     from tempest_agents.genai.providers import resolve_provider as resolve_provider
     from tempest_agents.genai.providers import (
         supports_documents as supports_documents,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_16GB_FREE_BYTES as ENERGY_BENCH_16GB_FREE_BYTES,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_16GB_TOTAL_BYTES as ENERGY_BENCH_16GB_TOTAL_BYTES,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_CPU_FALLBACK as ENERGY_BENCH_CPU_FALLBACK,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_OLLAMA_16GB_ACCURATE as ENERGY_BENCH_OLLAMA_16GB_ACCURATE,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_OLLAMA_16GB_BALANCED as ENERGY_BENCH_OLLAMA_16GB_BALANCED,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_RAG_EMBEDDERS as ENERGY_BENCH_RAG_EMBEDDERS,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_SOURCE as ENERGY_BENCH_SOURCE,
+    )
+    from tempest_agents.genai.recommendations import (
+        ENERGY_BENCH_TRANSFORMERS_16GB as ENERGY_BENCH_TRANSFORMERS_16GB,
+    )
+    from tempest_agents.genai.recommendations import MODEL_BACKENDS as MODEL_BACKENDS
+    from tempest_agents.genai.recommendations import ModelBackend as ModelBackend
+    from tempest_agents.genai.recommendations import (
+        ModelRecommendation as ModelRecommendation,
+    )
+    from tempest_agents.genai.recommendations import ServingHints as ServingHints
+    from tempest_agents.genai.recommendations import TaskEnum as TaskEnum
+    from tempest_agents.genai.recommendations import (
+        recommend_model as recommend_model,
     )
     from tempest_agents.genai.registry import ModelRegistry as ModelRegistry
     from tempest_agents.genai.schemas import (
@@ -531,6 +568,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "DEFAULT_ANTHROPIC_URL": "tempest_agents.genai.anthropic",
     "DEFAULT_DEEPSEEK_MODEL": "tempest_agents.genai.openai_compat",
     "DEFAULT_DEEPSEEK_URL": "tempest_agents.genai.openai_compat",
+    "DEFAULT_DESKTOP_VRAM_MARGIN_BYTES": "tempest_agents.genai.hardware",
     "DEFAULT_DOCUMENT_FILENAME": "tempest_agents.genai.completion",
     "DEFAULT_GOOGLE_OPENAI_URL": "tempest_agents.genai.providers",
     "DEFAULT_OLLAMA_URL": "tempest_agents.genai.ollama",
@@ -546,6 +584,14 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "EmbeddingCache": "tempest_agents.genai.embeddings",
     "EmbeddingModelEnum": "tempest_agents.genai.catalog",
     "EmbeddingPrefixes": "tempest_agents.genai.embedding_prefixes",
+    "ENERGY_BENCH_16GB_FREE_BYTES": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_16GB_TOTAL_BYTES": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_CPU_FALLBACK": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_OLLAMA_16GB_ACCURATE": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_OLLAMA_16GB_BALANCED": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_RAG_EMBEDDERS": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_SOURCE": "tempest_agents.genai.recommendations",
+    "ENERGY_BENCH_TRANSFORMERS_16GB": "tempest_agents.genai.recommendations",
     "estimate_model_bytes": "tempest_agents.genai.hardware",
     "extract_json_list": "tempest_agents.genai.structured",
     "extract_json_object": "tempest_agents.genai.structured",
@@ -587,8 +633,11 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "LOCATE_ANYTHING_BOXES": "tempest_agents.genai.grounding",
     "make_generation_key": "tempest_agents.genai.generation_cache",
     "model_disk_bytes": "tempest_agents.genai.hub",
+    "MODEL_BACKENDS": "tempest_agents.genai.recommendations",
     "MODEL_PREFIXES": "tempest_agents.genai.providers",
+    "ModelBackend": "tempest_agents.genai.recommendations",
     "ModelDtypeEnum": "tempest_agents.genai.schemas",
+    "ModelRecommendation": "tempest_agents.genai.recommendations",
     "ModelRef": "tempest_agents.genai.hub",
     "ModelRegistry": "tempest_agents.genai.registry",
     "ModelRuntimeReport": "tempest_agents.genai.inventory",
@@ -620,6 +669,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "probe_hardware": "tempest_agents.genai.hardware",
     "QWEN2_VL_BOXES": "tempest_agents.genai.grounding",
     "recommend": "tempest_agents.genai.hardware",
+    "recommend_model": "tempest_agents.genai.recommendations",
     "RedisEmbeddingCache": "tempest_agents.genai.embeddings",
     "RedisGenerationCache": "tempest_agents.genai.generation_cache",
     "remove_cached_model": "tempest_agents.genai.hub",
@@ -629,6 +679,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "resolve_revision": "tempest_agents.genai.hub",
     "RuleModerator": "tempest_agents.genai.moderation",
     "runtime_report": "tempest_agents.genai.inventory",
+    "ServingHints": "tempest_agents.genai.recommendations",
     "SPEECH_RESPONSE_FORMAT": "tempest_agents.genai.openai_compat_speech",
     "SpeechFormat": "tempest_agents.genai.ollama_speech",
     "SpeechToTextModelEnum": "tempest_agents.genai.catalog",
@@ -647,6 +698,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "supports_documents": "tempest_agents.genai.providers",
     "SupportsAudioGeneration": "tempest_agents.genai.audio_generation",
     "SupportsVisionChat": "tempest_agents.genai.grounding",
+    "TaskEnum": "tempest_agents.genai.recommendations",
     "TextBackend": "tempest_agents.genai.text",
     "TextGenerator": "tempest_agents.genai.text",
     "TextModelEnum": "tempest_agents.genai.catalog",
@@ -720,6 +772,7 @@ __all__: list[str] = [
     "DEFAULT_CLI_TIMEOUT",
     "DEFAULT_DEEPSEEK_MODEL",
     "DEFAULT_DEEPSEEK_URL",
+    "DEFAULT_DESKTOP_VRAM_MARGIN_BYTES",
     "DEFAULT_DOCUMENT_FILENAME",
     "DEFAULT_GOOGLE_OPENAI_URL",
     "DEFAULT_OLLAMA_URL",
@@ -727,9 +780,18 @@ __all__: list[str] = [
     "DEFAULT_SPEECH_MODEL",
     "DOCUMENT_MEDIA_TYPES",
     "DOCUMENT_PROVIDERS",
+    "ENERGY_BENCH_16GB_FREE_BYTES",
+    "ENERGY_BENCH_16GB_TOTAL_BYTES",
+    "ENERGY_BENCH_CPU_FALLBACK",
+    "ENERGY_BENCH_OLLAMA_16GB_ACCURATE",
+    "ENERGY_BENCH_OLLAMA_16GB_BALANCED",
+    "ENERGY_BENCH_RAG_EMBEDDERS",
+    "ENERGY_BENCH_SOURCE",
+    "ENERGY_BENCH_TRANSFORMERS_16GB",
     "GOOGLE_EFFORT_VALUES",
     "HOSTED_PROVIDERS",
     "LOCATE_ANYTHING_BOXES",
+    "MODEL_BACKENDS",
     "MODEL_PREFIXES",
     "MULTILINGUAL_E5_PREFIXES",
     "NOMIC_EMBED_TEXT_PREFIXES",
@@ -796,7 +858,9 @@ __all__: list[str] = [
     "InMemoryEmbeddingCache",
     "InMemoryGenerationCache",
     "LoadedModel",
+    "ModelBackend",
     "ModelDtypeEnum",
+    "ModelRecommendation",
     "ModelRef",
     "ModelRegistry",
     "ModelRuntimeReport",
@@ -822,6 +886,7 @@ __all__: list[str] = [
     "RedisGenerationCache",
     "RerankerModelEnum",
     "RuleModerator",
+    "ServingHints",
     "SpeechFormat",
     "SpeechToTextModelEnum",
     "StopReason",
@@ -837,6 +902,7 @@ __all__: list[str] = [
     "SubprocessCLIRunner",
     "SupportsAudioGeneration",
     "SupportsVisionChat",
+    "TaskEnum",
     "TextBackend",
     "TextGenerator",
     "TextModelEnum",
@@ -890,6 +956,7 @@ __all__: list[str] = [
     "parse_structured_list",
     "probe_hardware",
     "recommend",
+    "recommend_model",
     "remove_cached_model",
     "resolve_cli_binary",
     "resolve_device",
