@@ -442,10 +442,14 @@ class ClaudeCLIGenerator(CLIGenerator):
 class AgyCLIGenerator(CLIGenerator):
     """Adapter for the local ``agy`` (Antigravity) CLI.
 
-    Runs ``agy -p --output-format json --disable-slash-commands
-    --print-timeout <N>s``. When ``allow_tools`` is ``False`` (default), adds
-    ``--sandbox``. Because ``agy`` has no dedicated ``--system-prompt`` flag,
-    system instructions are prepended to the ``stdin`` payload.
+    Runs ``agy --output-format json --disable-slash-commands
+    --print-timeout <N>s`` with the prompt on ``stdin``, which is what puts
+    ``agy`` in print mode. ``-p`` is left out on purpose: unlike in
+    ``claude``, it takes the prompt as its value, so ``agy`` read the next
+    flag as the prompt and exited with status 2. When ``allow_tools`` is
+    ``False`` (default), adds ``--sandbox``. Because ``agy`` has no dedicated
+    ``--system-prompt`` flag, system instructions are prepended to the
+    ``stdin`` payload.
     """
 
     provider: CLIProvider = "agy"
@@ -464,7 +468,6 @@ class AgyCLIGenerator(CLIGenerator):
         timeout_seconds = max(1, int(self.timeout))
         argv: list[str] = [
             resolved_binary,
-            "-p",
             "--output-format",
             "json",
             "--disable-slash-commands",

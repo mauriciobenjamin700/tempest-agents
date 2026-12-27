@@ -6,6 +6,14 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-27
+
+### Corrigido
+
+- `AgyCLIGenerator` não passa mais `-p`: no `agy` essa flag recebe o prompt
+  como valor, então a CLI lia `--output-format` como prompt e toda chamada
+  falhava com `CLI_EXIT_ERROR` (status 2). O prompt segue por `stdin`.
+
 ## [0.7.0] — 2026-12-27
 
 ### Adicionado

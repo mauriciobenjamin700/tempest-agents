@@ -194,7 +194,8 @@ class TestClaudeAndAgyAdapters:
         assert reply == "ok from agy"
         call = runner.calls[0]
         assert call.argv[0] == "/fake/bin/agy"
-        assert "-p" in call.argv
+        assert "-p" not in call.argv
+        assert "--print" not in call.argv
         assert "--disable-slash-commands" in call.argv
         assert "--sandbox" in call.argv
         assert "--print-timeout" in call.argv
