@@ -69,6 +69,7 @@ plugins:
             - Installation: installation.md
             - Guide:
               - Agents: agents.md
+              - CLI providers: cli-providers.md
               - Decision models: decisions.md
               - Errors: errors.md
               - Local models: local-models.md
@@ -130,6 +131,7 @@ nav:
     - Modelos de decisão: decisions.md
     - Modelos locais: local-models.md
     - Provedores: providers.md
+    - Provedores via CLI: cli-providers.md
     - RAG: rag.md
     - Testando agentes: testing.md
   - Receitas:

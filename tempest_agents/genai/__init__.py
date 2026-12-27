@@ -71,6 +71,54 @@ if TYPE_CHECKING:
         TextToSpeechModelEnum as TextToSpeechModelEnum,
     )
     from tempest_agents.genai.catalog import VisionModelEnum as VisionModelEnum
+    from tempest_agents.genai.cli import (
+        CLI_BINARY_NOT_FOUND as CLI_BINARY_NOT_FOUND,
+    )
+    from tempest_agents.genai.cli import CLI_EXIT_ERROR as CLI_EXIT_ERROR
+    from tempest_agents.genai.cli import CLI_INVALID_INPUT as CLI_INVALID_INPUT
+    from tempest_agents.genai.cli import (
+        CLI_MALFORMED_OUTPUT as CLI_MALFORMED_OUTPUT,
+    )
+    from tempest_agents.genai.cli import (
+        CLI_NOT_AUTHENTICATED as CLI_NOT_AUTHENTICATED,
+    )
+    from tempest_agents.genai.cli import CLI_PROVIDERS as CLI_PROVIDERS
+    from tempest_agents.genai.cli import CLI_RATE_LIMITED as CLI_RATE_LIMITED
+    from tempest_agents.genai.cli import CLI_TIMEOUT as CLI_TIMEOUT
+    from tempest_agents.genai.cli import (
+        DEFAULT_CLI_ENV_ALLOWLIST as DEFAULT_CLI_ENV_ALLOWLIST,
+    )
+    from tempest_agents.genai.cli import (
+        DEFAULT_CLI_MAX_OUTPUT_BYTES as DEFAULT_CLI_MAX_OUTPUT_BYTES,
+    )
+    from tempest_agents.genai.cli import DEFAULT_CLI_TIMEOUT as DEFAULT_CLI_TIMEOUT
+    from tempest_agents.genai.cli import AgyCLIGenerator as AgyCLIGenerator
+    from tempest_agents.genai.cli import ClaudeCLIGenerator as ClaudeCLIGenerator
+    from tempest_agents.genai.cli import CLIGenerator as CLIGenerator
+    from tempest_agents.genai.cli import CLIProcessResult as CLIProcessResult
+    from tempest_agents.genai.cli import CLIProvider as CLIProvider
+    from tempest_agents.genai.cli import CLIRunner as CLIRunner
+    from tempest_agents.genai.cli import (
+        SubprocessCLIRunner as SubprocessCLIRunner,
+    )
+    from tempest_agents.genai.cli import build_cli_env as build_cli_env
+    from tempest_agents.genai.cli import cli_generator as cli_generator
+    from tempest_agents.genai.cli import (
+        format_cli_messages as format_cli_messages,
+    )
+    from tempest_agents.genai.cli import resolve_cli_binary as resolve_cli_binary
+    from tempest_agents.genai.cli_testing import FakeCLIRunner as FakeCLIRunner
+    from tempest_agents.genai.cli_testing import (
+        RecordedCLICall as RecordedCLICall,
+    )
+    from tempest_agents.genai.cli_testing import (
+        cli_error_reply as cli_error_reply,
+    )
+    from tempest_agents.genai.cli_testing import cli_json_reply as cli_json_reply
+    from tempest_agents.genai.cli_testing import (
+        cli_timeout_reply as cli_timeout_reply,
+    )
+    from tempest_agents.genai.cli_testing import fake_which as fake_which
     from tempest_agents.genai.completion import (
         DEFAULT_DOCUMENT_FILENAME as DEFAULT_DOCUMENT_FILENAME,
     )
@@ -447,6 +495,34 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ChatStreamingBackend": "tempest_agents.genai.text",
     "ClassifierModerator": "tempest_agents.genai.moderation",
     "choose_threshold": "tempest_agents.genai.calibration",
+    "AgyCLIGenerator": "tempest_agents.genai.cli",
+    "build_cli_env": "tempest_agents.genai.cli",
+    "CLI_BINARY_NOT_FOUND": "tempest_agents.genai.cli",
+    "cli_error_reply": "tempest_agents.genai.cli_testing",
+    "CLI_EXIT_ERROR": "tempest_agents.genai.cli",
+    "cli_generator": "tempest_agents.genai.cli",
+    "CLI_INVALID_INPUT": "tempest_agents.genai.cli",
+    "cli_json_reply": "tempest_agents.genai.cli_testing",
+    "CLI_MALFORMED_OUTPUT": "tempest_agents.genai.cli",
+    "CLI_NOT_AUTHENTICATED": "tempest_agents.genai.cli",
+    "CLI_PROVIDERS": "tempest_agents.genai.cli",
+    "CLI_RATE_LIMITED": "tempest_agents.genai.cli",
+    "CLI_TIMEOUT": "tempest_agents.genai.cli",
+    "cli_timeout_reply": "tempest_agents.genai.cli_testing",
+    "CLIGenerator": "tempest_agents.genai.cli",
+    "CLIProcessResult": "tempest_agents.genai.cli",
+    "CLIProvider": "tempest_agents.genai.cli",
+    "CLIRunner": "tempest_agents.genai.cli",
+    "ClaudeCLIGenerator": "tempest_agents.genai.cli",
+    "DEFAULT_CLI_ENV_ALLOWLIST": "tempest_agents.genai.cli",
+    "DEFAULT_CLI_MAX_OUTPUT_BYTES": "tempest_agents.genai.cli",
+    "DEFAULT_CLI_TIMEOUT": "tempest_agents.genai.cli",
+    "fake_which": "tempest_agents.genai.cli_testing",
+    "FakeCLIRunner": "tempest_agents.genai.cli_testing",
+    "format_cli_messages": "tempest_agents.genai.cli",
+    "RecordedCLICall": "tempest_agents.genai.cli_testing",
+    "resolve_cli_binary": "tempest_agents.genai.cli",
+    "SubprocessCLIRunner": "tempest_agents.genai.cli",
     "cosine_similarity": "tempest_agents.genai.embeddings",
     "count_message_tokens": "tempest_agents.genai.tokens",
     "count_tokens": "tempest_agents.genai.tokens",
@@ -628,9 +704,20 @@ def __dir__() -> list[str]:
 __all__: list[str] = [
     "ANTHROPIC_STOP_REASONS",
     "ANTHROPIC_VERSION",
+    "CLI_BINARY_NOT_FOUND",
+    "CLI_EXIT_ERROR",
+    "CLI_INVALID_INPUT",
+    "CLI_MALFORMED_OUTPUT",
+    "CLI_NOT_AUTHENTICATED",
+    "CLI_PROVIDERS",
+    "CLI_RATE_LIMITED",
+    "CLI_TIMEOUT",
     "DEFAULT_ANTHROPIC_MAX_TOKENS",
     "DEFAULT_ANTHROPIC_MODEL",
     "DEFAULT_ANTHROPIC_URL",
+    "DEFAULT_CLI_ENV_ALLOWLIST",
+    "DEFAULT_CLI_MAX_OUTPUT_BYTES",
+    "DEFAULT_CLI_TIMEOUT",
     "DEFAULT_DEEPSEEK_MODEL",
     "DEFAULT_DEEPSEEK_URL",
     "DEFAULT_DOCUMENT_FILENAME",
@@ -656,6 +743,7 @@ __all__: list[str] = [
     "TRANSCRIPTION_RESPONSE_FORMAT",
     "AIChatPipeline",
     "AIChatResult",
+    "AgyCLIGenerator",
     "AnthropicGenerator",
     "AsyncEmbeddingCache",
     "AsyncGenerationCache",
@@ -666,17 +754,23 @@ __all__: list[str] = [
     "BatchScheduler",
     "BoundingBox",
     "BoxFormat",
+    "CLIGenerator",
+    "CLIProcessResult",
+    "CLIProvider",
+    "CLIRunner",
     "CachedModel",
     "CachedRevision",
     "CapacityReport",
     "ChatStreamEvent",
     "ChatStreamingBackend",
     "ClassifierModerator",
+    "ClaudeCLIGenerator",
     "Effort",
     "Embedder",
     "EmbeddingCache",
     "EmbeddingModelEnum",
     "EmbeddingPrefixes",
+    "FakeCLIRunner",
     "GPUInfo",
     "GenAIMetrics",
     "GenAIRequestLimits",
@@ -723,6 +817,7 @@ __all__: list[str] = [
     "OpenAICompatSpeech",
     "PrefixAllowedTokensFn",
     "PrimedSpeechStream",
+    "RecordedCLICall",
     "RedisEmbeddingCache",
     "RedisGenerationCache",
     "RerankerModelEnum",
@@ -739,6 +834,7 @@ __all__: list[str] = [
     "StructuredOutputMode",
     "StructuredTextBackend",
     "StructuredTokenizer",
+    "SubprocessCLIRunner",
     "SupportsAudioGeneration",
     "SupportsVisionChat",
     "TextBackend",
@@ -756,6 +852,7 @@ __all__: list[str] = [
     "VisionModelEnum",
     "VisionTextGenerator",
     "auto_dtype_name",
+    "build_cli_env",
     "build_prefix_allowed_tokens_fn",
     "build_structured_completion",
     "bytes_per_param",
@@ -763,6 +860,10 @@ __all__: list[str] = [
     "cached_generate",
     "can_run",
     "choose_threshold",
+    "cli_error_reply",
+    "cli_generator",
+    "cli_json_reply",
+    "cli_timeout_reply",
     "cosine_similarity",
     "count_message_tokens",
     "count_tokens",
@@ -772,7 +873,9 @@ __all__: list[str] = [
     "estimate_model_bytes",
     "extract_json_list",
     "extract_json_object",
+    "fake_which",
     "fetch_num_params",
+    "format_cli_messages",
     "genai_span",
     "generate_structured_list",
     "hosted_generator",
@@ -788,6 +891,7 @@ __all__: list[str] = [
     "probe_hardware",
     "recommend",
     "remove_cached_model",
+    "resolve_cli_binary",
     "resolve_device",
     "resolve_provider",
     "resolve_revision",
