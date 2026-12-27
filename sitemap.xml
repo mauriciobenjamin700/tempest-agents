@@ -99,6 +99,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/testing/"/>
     </url>
     <url>
+        <loc>https://mauriciobenjamin700.github.io/tempest-agents/recipes/ai-memory-and-skills/</loc>
+        <lastmod>2026-12-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/ai-memory-and-skills/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/ai-memory-and-skills/"/>
+    </url>
+    <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/recipes/django/</loc>
         <lastmod>2026-12-27</lastmod>
         <changefreq>daily</changefreq>
@@ -272,6 +279,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/testing/"/>
         <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/testing/"/>
+    </url>
+    <url>
+        <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/ai-memory-and-skills/</loc>
+        <lastmod>2026-12-27</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/ai-memory-and-skills/"/>
+        <xhtml:link rel="alternate" hreflang="pt" href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/ai-memory-and-skills/"/>
     </url>
     <url>
         <loc>https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/</loc>
