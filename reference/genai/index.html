@@ -16164,10 +16164,14 @@ checkpoint wants ~4 steps and a full one ~30, so pass
 
 
         <p>Adapter for the local <code>agy</code> (Antigravity) CLI.</p>
-<p>Runs <code>agy -p --output-format json --disable-slash-commands
---print-timeout &lt;N&gt;s</code>. When <code>allow_tools</code> is <code>False</code> (default), adds
-<code>--sandbox</code>. Because <code>agy</code> has no dedicated <code>--system-prompt</code> flag,
-system instructions are prepended to the <code>stdin</code> payload.</p>
+<p>Runs <code>agy --output-format json --disable-slash-commands
+--print-timeout &lt;N&gt;s</code> with the prompt on <code>stdin</code>, which is what puts
+<code>agy</code> in print mode. <code>-p</code> is left out on purpose: unlike in
+<code>claude</code>, it takes the prompt as its value, so <code>agy</code> read the next
+flag as the prompt and exited with status 2. When <code>allow_tools</code> is
+<code>False</code> (default), adds <code>--sandbox</code>. Because <code>agy</code> has no dedicated
+<code>--system-prompt</code> flag, system instructions are prepended to the
+<code>stdin</code> payload.</p>
 
 
 
