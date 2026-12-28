@@ -6,6 +6,23 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-28
+
+### Adicionado
+
+- `OpenAICompatSpeech.health(timeout=3.0)` e
+  `OpenAICompatSpeech.health_detail(timeout=3.0)` (retornando
+  `SpeechHealthResult` com `ok`, `status_code` e `reason`) para verificar se o
+  backend de fala está acessível e aceitando a chave via
+  `GET {base_url}/models`, sem enviar áudio
+  ([#25](https://github.com/mauriciobenjamin700/tempest-agents/issues/25),
+  [PR #26](https://github.com/mauriciobenjamin700/tempest-agents/pull/26)).
+  Reutiliza `_http()`, `_headers()` e `extra_headers` da própria instância,
+  envolve a chamada em `asyncio.wait_for` para limitar também o backoff de
+  retry do `HTTPClient`, nunca levanta exceção em falhas HTTP/rede/breaker/timeout
+  e distingue chave recusada (`401`/`403` -> `"unauthorized"`) de erro HTTP
+  (`"http_<status>"`), timeout (`"timeout"`) e exceções de transporte.
+
 ## [0.7.1] — 2026-12-27
 
 ### Corrigido
