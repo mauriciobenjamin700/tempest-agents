@@ -56,8 +56,11 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+
+from tempest_common.schemas import BaseSchema
 
 from tempest_agents.errors import ErrorKindEnum, make_error
 from tempest_agents.genai.audio.language import LanguageEnum, whisper_language
@@ -222,6 +225,29 @@ async def _read_clip(clip: str | Path | bytes) -> bytes:
             f"speaker_wav must be a local file, got {path.name!r}",
         )
     return await asyncio.to_thread(path.read_bytes)
+
+
+logger: logging.Logger = logging.getLogger(__name__)
+
+_UNAUTHORIZED_STATUSES: frozenset[int] = frozenset({401, 403})
+"""HTTP statuses indicating a refused API key rather than a server outage."""
+
+
+class SpeechHealthResult(BaseSchema):
+    """Outcome of :meth:`OpenAICompatSpeech.health_detail`.
+
+    Attributes:
+        ok (bool): ``True`` only when ``GET {base_url}/models`` answered
+            ``2xx``.
+        status_code (int | None): HTTP status received, or ``None`` when the
+            request timed out or failed before a response arrived.
+        reason (str): Machine-readable summary: ``"ok"``, ``"unauthorized"``,
+            ``"http_<status>"``, ``"timeout"``, or the exception class name.
+    """
+
+    ok: bool
+    status_code: int | None = None
+    reason: str
 
 
 class OpenAICompatSpeech:
@@ -389,6 +415,98 @@ class OpenAICompatSpeech:
                 details=details,
             ) from hosted_error(self.provider, response)
         raise hosted_error(self.provider, response)
+
+    async def health_detail(self, *, timeout: float = 3.0) -> SpeechHealthResult:
+        """Check whether the speech backend is reachable and accepts the key.
+
+        Sends ``GET {base_url}/models`` using the instance's own HTTP client,
+        ``Authorization`` header and ``extra_headers`` — never sending audio.
+        Never raises on HTTP, network, circuit-breaker or timeout failures;
+        logs a warning with the status code or exception type instead (never
+        logging credentials or headers).
+
+        Args:
+            timeout (float): Maximum time in seconds for the probe. Also
+                bounds retry backoffs from the underlying ``HTTPClient``.
+                Defaults to ``3.0``.
+
+        Returns:
+            SpeechHealthResult: Structured status distinguishing ``ok``,
+            ``unauthorized`` (``401``/``403``), ``http_<status>``,
+            ``timeout``, and transport/breaker exception class names.
+
+        Raises:
+            ValueError: When ``timeout`` is not positive.
+        """
+        if timeout <= 0:
+            raise ValueError("timeout must be positive")
+        import httpx as _httpx
+
+        try:
+            response = await asyncio.wait_for(
+                self._http().get(
+                    f"{self.base_url}/models",
+                    headers=self._headers(),
+                    timeout=timeout,
+                ),
+                timeout=timeout,
+            )
+        except TimeoutError as exc:
+            logger.warning(
+                "OpenAICompatSpeech health check timed out: provider=%s error=%s",
+                self.provider,
+                type(exc).__name__,
+            )
+            return SpeechHealthResult(ok=False, status_code=None, reason="timeout")
+        except _httpx.TimeoutException as exc:
+            logger.warning(
+                "OpenAICompatSpeech health check timed out: provider=%s error=%s",
+                self.provider,
+                type(exc).__name__,
+            )
+            return SpeechHealthResult(ok=False, status_code=None, reason="timeout")
+        except Exception as exc:
+            logger.warning(
+                "OpenAICompatSpeech health check failed: provider=%s error=%s",
+                self.provider,
+                type(exc).__name__,
+            )
+            return SpeechHealthResult(
+                ok=False,
+                status_code=None,
+                reason=type(exc).__name__,
+            )
+
+        status = response.status_code
+        if response.is_success:
+            return SpeechHealthResult(ok=True, status_code=status, reason="ok")
+        reason = (
+            "unauthorized" if status in _UNAUTHORIZED_STATUSES else f"http_{status}"
+        )
+        logger.warning(
+            "OpenAICompatSpeech health check failed: provider=%s status=%d",
+            self.provider,
+            status,
+        )
+        return SpeechHealthResult(ok=False, status_code=status, reason=reason)
+
+    async def health(self, *, timeout: float = 3.0) -> bool:
+        """Return whether the speech backend is up and accepts the API key.
+
+        Calls :meth:`health_detail` (``GET {base_url}/models`` with this
+        instance's client and headers) and returns its :attr:`ok` flag. Never
+        raises on HTTP, network or timeout errors.
+
+        Args:
+            timeout (float): Maximum time in seconds for the probe.
+
+        Returns:
+            bool: ``True`` only on a ``2xx`` response.
+
+        Raises:
+            ValueError: When ``timeout`` is not positive.
+        """
+        return (await self.health_detail(timeout=timeout)).ok
 
     async def transcribe(
         self,
@@ -729,4 +847,5 @@ __all__: list[str] = [
     "STREAM_RESPONSE_FORMAT",
     "TRANSCRIPTION_RESPONSE_FORMAT",
     "OpenAICompatSpeech",
+    "SpeechHealthResult",
 ]

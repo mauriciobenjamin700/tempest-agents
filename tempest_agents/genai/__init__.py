@@ -327,6 +327,9 @@ if TYPE_CHECKING:
     from tempest_agents.genai.openai_compat_speech import (
         OpenAICompatSpeech as OpenAICompatSpeech,
     )
+    from tempest_agents.genai.openai_compat_speech import (
+        SpeechHealthResult as SpeechHealthResult,
+    )
     from tempest_agents.genai.pipeline import AIChatPipeline as AIChatPipeline
     from tempest_agents.genai.pipeline import AIChatResult as AIChatResult
     from tempest_agents.genai.pipeline import StreamModeration as StreamModeration
@@ -681,6 +684,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "runtime_report": "tempest_agents.genai.inventory",
     "ServingHints": "tempest_agents.genai.recommendations",
     "SPEECH_RESPONSE_FORMAT": "tempest_agents.genai.openai_compat_speech",
+    "SpeechHealthResult": "tempest_agents.genai.openai_compat_speech",
     "SpeechFormat": "tempest_agents.genai.ollama_speech",
     "SpeechToTextModelEnum": "tempest_agents.genai.catalog",
     "StopReason": "tempest_agents.genai.completion",
@@ -888,6 +892,7 @@ __all__: list[str] = [
     "RuleModerator",
     "ServingHints",
     "SpeechFormat",
+    "SpeechHealthResult",
     "SpeechToTextModelEnum",
     "StopReason",
     "StreamModeration",

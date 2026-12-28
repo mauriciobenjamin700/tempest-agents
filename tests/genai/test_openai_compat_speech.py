@@ -8,6 +8,7 @@ error bodies are the shapes ``tempest-ai`` documents in its OpenAPI
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from tempest_agents.genai import (
     HostedAuthenticationError,
     HostedServerError,
     OpenAICompatSpeech,
+    SpeechHealthResult,
 )
 from tempest_agents.genai.audio import LanguageEnum, SpeechTranscriber
 
@@ -509,3 +511,137 @@ class TestProtocols:
     def test_satisfies_speech_transcriber(self) -> None:
         speech = OpenAICompatSpeech("base", api_key="tk")
         assert isinstance(speech, SpeechTranscriber)
+
+
+class TestHealth:
+    async def test_health_returns_true_and_reuses_headers(self) -> None:
+        seen: list[httpx.Request] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return httpx.Response(200, json={"data": [{"id": "base"}]})
+
+        speech = _speech(handler, extra_headers={"X-Tenant": "acme"})
+        assert await speech.health() is True
+        detail = await speech.health_detail()
+        assert detail == SpeechHealthResult(ok=True, status_code=200, reason="ok")
+        assert seen[0].method == "GET"
+        assert str(seen[0].url) == f"{BASE_URL}/models"
+        assert seen[0].headers["Authorization"] == "Bearer tk-test"
+        assert seen[0].headers["X-Tenant"] == "acme"
+        await speech.aclose()
+
+    @pytest.mark.parametrize("status", [401, 403])
+    async def test_health_reports_unauthorized_and_logs_warning(
+        self,
+        caplog: pytest.LogCaptureFixture,
+        status: int,
+    ) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return _error(status, "bad key", "invalid_api_key")
+
+        speech = _speech(handler, retry_policy=RetryPolicy(max_attempts=1))
+        with caplog.at_level("WARNING"):
+            assert await speech.health() is False
+            detail = await speech.health_detail()
+        assert detail == SpeechHealthResult(
+            ok=False,
+            status_code=status,
+            reason="unauthorized",
+        )
+        assert f"status={status}" in caplog.text
+        await speech.aclose()
+
+    async def test_health_reports_server_error_and_logs_warning(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return _error(503, "down", "unavailable")
+
+        speech = _speech(handler, retry_policy=RetryPolicy(max_attempts=1))
+        with caplog.at_level("WARNING"):
+            assert await speech.health() is False
+            detail = await speech.health_detail()
+        assert detail == SpeechHealthResult(
+            ok=False,
+            status_code=503,
+            reason="http_503",
+        )
+        assert "status=503" in caplog.text
+        await speech.aclose()
+
+    async def test_health_reports_connect_error_and_logs_warning(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("connection refused", request=request)
+
+        speech = _speech(handler, retry_policy=RetryPolicy(max_attempts=1))
+        with caplog.at_level("WARNING"):
+            assert await speech.health() is False
+            detail = await speech.health_detail()
+        assert detail == SpeechHealthResult(
+            ok=False,
+            status_code=None,
+            reason="ConnectError",
+        )
+        assert "ConnectError" in caplog.text
+        await speech.aclose()
+
+    async def test_health_reports_read_timeout(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            raise httpx.ReadTimeout("timed out", request=request)
+
+        speech = _speech(handler, retry_policy=RetryPolicy(max_attempts=1))
+        with caplog.at_level("WARNING"):
+            assert await speech.health() is False
+            detail = await speech.health_detail()
+        assert detail == SpeechHealthResult(
+            ok=False,
+            status_code=None,
+            reason="timeout",
+        )
+        assert "timed out" in caplog.text
+        await speech.aclose()
+
+    async def test_health_enforces_asyncio_timeout_wall_clock(self) -> None:
+        async def handler(request: httpx.Request) -> httpx.Response:
+            await asyncio.sleep(5.0)
+            return httpx.Response(200, json={"data": []})
+
+        speech = _speech(handler, retry_policy=RetryPolicy(max_attempts=1))
+        detail = await speech.health_detail(timeout=0.05)
+        assert detail == SpeechHealthResult(
+            ok=False,
+            status_code=None,
+            reason="timeout",
+        )
+        await speech.aclose()
+
+    async def test_health_reuses_injected_http_client(self) -> None:
+        seen: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(str(request.url))
+            return httpx.Response(200, json={"data": []})
+
+        client = HTTPClient(transport=httpx.MockTransport(handler))
+        speech = OpenAICompatSpeech(
+            "base",
+            api_key="tk-injected",
+            base_url=BASE_URL,
+            http_client=client,
+        )
+        assert await speech.health(timeout=1.5) is True
+        assert seen == [f"{BASE_URL}/models"]
+        await client.aclose()
+
+    async def test_health_rejects_non_positive_timeout(self) -> None:
+        speech = OpenAICompatSpeech("base", api_key="tk")
+        with pytest.raises(ValueError, match="positive"):
+            await speech.health(timeout=0)
