@@ -6,6 +6,36 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-31
+
+### Adicionado
+
+- Catálogo expandido de geração de imagem em `ImageModelEnum` (14 checkpoints
+  verificados na API do Hugging Face e no `diffusers 0.43.0`, mantendo os 3
+  membros anteriores), com perfis imutáveis em `IMAGE_MODEL_PROFILES`,
+  `ImageUsageEnum` (`STUDY`, `RESEARCH`, `COMMERCIAL`), `ImageLicenseKindEnum`
+  (`PERMISSIVE`, `CONDITIONAL_COMMERCIAL`, `NON_COMMERCIAL`),
+  `ImageModelProfile`, `ImageModelRecommendation`, `get_image_model_profile()`,
+  `list_image_models()`, `resolve_cpu_offload_mode()`,
+  `should_use_cpu_offload()` e `recommend_image_model()`
+  ([PR #27](https://github.com/mauriciobenjamin700/tempest-agents/pull/27)).
+  Em `COMMERCIAL`, o padrão aceita apenas licenças permissivas (`Apache-2.0` /
+  `MIT`) e modelos não gated; `allow_conditional_license=True` e
+  `allow_gated=True` liberam as demais opções explicitamente.
+- `ImageGenerator.from_profile(model_id, ...)`, layering de `default_config`
+  em `generate()` / `edit()` (sem herdar `width`/`height` em `edit()`),
+  `cpu_offload: Literal["auto", "model", "sequential", "none"] = "auto"` com
+  `cpu_offload_mode_active` / `cpu_offload_active` (ativando
+  `enable_model_cpu_offload()` quando o maior submódulo cabe na VRAM livre e
+  `enable_sequential_cpu_offload()` quando até um único submódulo excede a
+  VRAM livre), RNG do `torch.Generator` em `"cpu"` com offload ativo e suporte
+  a `diffusers_pipeline_class` explícita (ex.: `HiDreamImagePipeline`).
+- Comparativo real de 6 modelos não gated (`SD_TURBO`, `SD_1_5`, `SDXL_TURBO`,
+  `SDXL_BASE_1_0`, `SANA_1600M_1024PX` e `FLUX_2_KLEIN_4B`) em prompt de anime
+  na RTX 4070 Ti SUPER, medições de `none`/`model`/`sequential` no `sd-turbo`
+  e seção sobre tiering VRAM/RAM/NVMe em MoEs híbridos (`Qwen4-35B-A3B`) em
+  `docs/choosing-a-model.md` e `docs/choosing-a-model.en.md`.
+
 ## [0.8.0] — 2026-12-28
 
 ### Adicionado

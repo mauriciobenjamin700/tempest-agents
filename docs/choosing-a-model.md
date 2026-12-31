@@ -190,6 +190,31 @@ mantêm `pipeline.to(device)`.
     1 step, `fp16`), medimos 3 097 MiB / 0,15 s em `none`, 1 749 MiB / 1,09 s
     em `model` e 620 MiB / 1,16 s em `sequential`.
 
+### Comparativo medido (RTX 4070 Ti SUPER, 11,96 GiB livres)
+
+Os 6 modelos **não gated** leves/médios foram testados localmente com o mesmo
+tema (ilustração anime detalhada de personagem carregando aura dourada em
+campo rochoso ao pôr do sol), cada um com seus parâmetros nativos (`steps`,
+`guidance_scale`, `negative_prompt` só para modelos com CFG e `cpu_offload`).
+O tempo inclui carga do pipeline + geração:
+
+| Modelo | Licença | Config | Offload | Tempo | Pico VRAM | Avaliação |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| `FLUX_2_KLEIN_4B` | `Apache-2.0` | `1024²` · 4 · `1.0` | `model` | 28,89 s | 7 996 MiB | Melhor fidelidade ao prompt, anatomia e line art limpo. |
+| `SDXL_BASE_1_0` | `OpenRAIL++-M` | `1024²` · 30 · `7.5` | `none` | 10,03 s | 10 737 MiB | 2º lugar; corpo inteiro, mãos e rosto limpos, cenário rochoso. |
+| `SANA_1600M_1024PX` | `Apache-2.0` (Gemma) | `1024²` · 20 · `4.5` | `none` | 5,76 s | 10 403 MiB | Melhor velocidade/`1024²`; seguiu todo o cenário, rosto menos nítido. |
+| `SDXL_TURBO` | `sai-nc-community` | `512²` · 4 · `0.0` | `none` | 2,48 s | 7 856 MiB | Mais rápido; rosto levemente torto e fundo fora do prompt. |
+| `SD_TURBO` | `sai-nc-community` | `512²` · 4 · `0.0` | `none` | 4,70 s | 3 097 MiB | Levíssimo e reconhecível, porém estilizado e com artefatos. |
+| `SD_1_5` | `OpenRAIL-M` | `512²` · 30 · `7.5` | `none` | 6,85 s | 2 675 MiB | Mais fraco sem LoRA (olhos/rosto e fundo abstrato). |
+
+!!! tip "Dois achados práticos da bateria"
+    - **`SDXL_BASE_1_0` em `1024×1024`** chegou a **10 737 MiB** de VRAM
+      alocada (acima dos `8,1 GiB` da estimativa simples `6,5 × 1,25`), devido
+      ao decode do VAE em `1024²`.
+    - **`FLUX_2_KLEIN_4B`** precisa do arquivo `tokenizer/chat_template.jinja`
+      no cache local; sem ele o carregamento offline falha com
+      `tokenizer.chat_template is not set`.
+
 ## Tiering VRAM / RAM / NVMe em MoEs híbridos (`Qwen4-35B-A3B`)
 
 Relatos com motores específicos para Blackwell (como `Basalt 0.7.2` + `NVFP4`)

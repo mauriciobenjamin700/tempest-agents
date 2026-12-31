@@ -191,6 +191,31 @@ keep `pipeline.to(device)`.
     with `none`, 1,749 MiB / 1.09 s with `model` and 620 MiB / 1.16 s with
     `sequential`.
 
+### Measured comparison (RTX 4070 Ti SUPER, 11.96 GiB free)
+
+All 6 small/medium **non-gated** models were tested locally with the same
+subject (detailed anime illustration of a character powering up a golden aura
+on a rocky battlefield at sunset), using each model's native settings
+(`steps`, `guidance_scale`, `negative_prompt` only where CFG applies, and
+`cpu_offload`). Time includes pipeline load + generation:
+
+| Model | License | Config | Offload | Time | Peak VRAM | Visual note |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| `FLUX_2_KLEIN_4B` | `Apache-2.0` | `1024²` · 4 · `1.0` | `model` | 28.89 s | 7,996 MiB | Best prompt fidelity, anatomy and clean line art. |
+| `SDXL_BASE_1_0` | `OpenRAIL++-M` | `1024²` · 30 · `7.5` | `none` | 10.03 s | 10,737 MiB | Runner-up; full body, clean hands/face, rocky ground. |
+| `SANA_1600M_1024PX` | `Apache-2.0` (Gemma) | `1024²` · 20 · `4.5` | `none` | 5.76 s | 10,403 MiB | Fastest `1024²`; followed the full scene, softer face. |
+| `SDXL_TURBO` | `sai-nc-community` | `512²` · 4 · `0.0` | `none` | 2.48 s | 7,856 MiB | Fastest overall; slightly skewed face and background. |
+| `SD_TURBO` | `sai-nc-community` | `512²` · 4 · `0.0` | `none` | 4.70 s | 3,097 MiB | Very light and recognizable, but stylized with artifacts. |
+| `SD_1_5` | `OpenRAIL-M` | `512²` · 30 · `7.5` | `none` | 6.85 s | 2,675 MiB | Weakest without a LoRA (distorted eyes/abstract bg). |
+
+!!! tip "Two practical findings from the run"
+    - **`SDXL_BASE_1_0` at `1024×1024`** peaked at **10,737 MiB** allocated
+      VRAM (above the naive `6.5 × 1.25 = 8.1 GiB` estimate) due to `1024²`
+      VAE decoding.
+    - **`FLUX_2_KLEIN_4B`** requires `tokenizer/chat_template.jinja` in the
+      local cache; without it offline loading fails with
+      `tokenizer.chat_template is not set`.
+
 ## VRAM / RAM / NVMe tiering for hybrid MoEs (`Qwen4-35B-A3B`)
 
 Reports using Blackwell-focused engines (such as `Basalt 0.7.2` + `NVFP4`)
