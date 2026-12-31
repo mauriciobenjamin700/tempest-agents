@@ -546,6 +546,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#image-generation-imagemodelenum-and-recommend_image_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image generation (ImageModelEnum and recommend_image_model)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Image generation (ImageModelEnum and recommend_image_model)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-comparison-rtx-4070-ti-super-1196-gib-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured comparison (RTX 4070 Ti SUPER, 11.96 GiB free)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vram-ram-nvme-tiering-for-hybrid-moes-qwen4-35b-a3b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM / RAM / NVMe tiering for hybrid MoEs (Qwen4-35B-A3B)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1384,6 +1423,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#image-generation-imagemodelenum-and-recommend_image_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image generation (ImageModelEnum and recommend_image_model)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Image generation (ImageModelEnum and recommend_image_model)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-comparison-rtx-4070-ti-super-1196-gib-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured comparison (RTX 4070 Ti SUPER, 11.96 GiB free)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vram-ram-nvme-tiering-for-hybrid-moes-qwen4-35b-a3b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM / RAM / NVMe tiering for hybrid MoEs (Qwen4-35B-A3B)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1540,6 +1618,317 @@ uses 3–5 GB):</p>
 <code>Qwen3-30B-A3B</code> in bitsandbytes <code>int4</code> exceeds 16 GB and <code>gpt-oss-20b</code>
 depends on MXFP4 kernels, so <code>Qwen/Qwen3-14B</code> in <code>int4</code> is the practical
 16 GB ceiling. Measure 2–3 points locally before fixing defaults.</p>
+</div>
+<h2 id="image-generation-imagemodelenum-and-recommend_image_model">Image generation (<code>ImageModelEnum</code> and <code>recommend_image_model</code>)<a class="headerlink" href="#image-generation-imagemodelenum-and-recommend_image_model" title="Permanent link">&para;</a></h2>
+<p>For local rendering with <code>diffusers</code> (extra <code>[image]</code>), <code>ImageModelEnum</code> and
+the immutable <code>IMAGE_MODEL_PROFILES</code> mapping classify checkpoints by
+<strong>intended use</strong> (<code>ImageUsageEnum</code>: <code>STUDY</code>, <code>RESEARCH</code>, <code>COMMERCIAL</code>),
+<strong>license tier</strong> (<code>PERMISSIVE</code>, <code>CONDITIONAL_COMMERCIAL</code>, <code>NON_COMMERCIAL</code>),
+whether the Hub repository is gated, and runtime weight footprint (measured
+from Hugging Face blobs on 2026-12-31).</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>License</th>
+<th>Gated</th>
+<th>Weights</th>
+<th>Recommended use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SD_TURBO</code></td>
+<td><code>sai-nc-community</code></td>
+<td>No</td>
+<td>2.4 GiB (<code>fp16</code>)</td>
+<td>Study / research (1 step, 512²)</td>
+</tr>
+<tr>
+<td><code>SDXL_TURBO</code></td>
+<td><code>sai-nc-community</code></td>
+<td>No</td>
+<td>6.5 GiB (<code>fp16</code>)</td>
+<td>Study / research (4 steps, 512²)</td>
+</tr>
+<tr>
+<td><code>SD_1_5</code></td>
+<td><code>CreativeML-OpenRAIL-M</code></td>
+<td>No</td>
+<td>2.6 GiB (<code>fp16</code>)</td>
+<td>Study / conditional commercial</td>
+</tr>
+<tr>
+<td><code>SDXL_BASE_1_0</code></td>
+<td><code>CreativeML-OpenRAIL++-M</code></td>
+<td>No</td>
+<td>6.5 GiB (<code>fp16</code>)</td>
+<td>Study / research / conditional commercial</td>
+</tr>
+<tr>
+<td><code>SANA_1600M_1024PX</code></td>
+<td><code>Apache-2.0</code> (Gemma encoder)</td>
+<td>No</td>
+<td>9.0 GiB (<code>fp16</code>)</td>
+<td>Study / research / commercial</td>
+</tr>
+<tr>
+<td><code>FLUX_2_KLEIN_4B</code></td>
+<td><code>Apache-2.0</code></td>
+<td>No</td>
+<td>14.9 GiB (<code>bf16</code>)</td>
+<td>Study / research / commercial</td>
+</tr>
+<tr>
+<td><code>Z_IMAGE_TURBO</code></td>
+<td><code>Apache-2.0</code></td>
+<td>No</td>
+<td>30.6 GiB (<code>bf16</code>)</td>
+<td>Research / commercial</td>
+</tr>
+<tr>
+<td><code>FLUX_1_SCHNELL</code></td>
+<td><code>Apache-2.0</code></td>
+<td>Yes</td>
+<td>~24 GiB (<code>bf16</code>)</td>
+<td>Research / commercial</td>
+</tr>
+<tr>
+<td><code>HIDREAM_I1_FAST</code></td>
+<td><code>MIT</code> (Llama 3.1 encoder)</td>
+<td>No*</td>
+<td>~32 GiB (<code>bf16</code>)</td>
+<td>Research / commercial</td>
+</tr>
+<tr>
+<td><code>SD_3_5_MEDIUM</code></td>
+<td><code>stabilityai-ai-community</code></td>
+<td>Yes</td>
+<td>~14 GiB (<code>bf16</code>)</td>
+<td>Research / conditional commercial (&lt; US$1M/yr)</td>
+</tr>
+<tr>
+<td><code>SD_3_5_LARGE</code></td>
+<td><code>stabilityai-ai-community</code></td>
+<td>Yes</td>
+<td>~24 GiB (<code>bf16</code>)</td>
+<td>Research / conditional commercial (&lt; US$1M/yr)</td>
+</tr>
+<tr>
+<td><code>FLUX_1_DEV</code></td>
+<td><code>flux-1-dev-non-commercial-license</code></td>
+<td>Yes</td>
+<td>~24 GiB (<code>bf16</code>)</td>
+<td>Research only</td>
+</tr>
+<tr>
+<td><code>FLUX_2_KLEIN_9B</code></td>
+<td><code>flux-non-commercial-license</code></td>
+<td>Yes</td>
+<td>32.3 GiB (<code>bf16</code>)</td>
+<td>Research only</td>
+</tr>
+<tr>
+<td><code>QWEN_IMAGE_2_1</code></td>
+<td><code>qwen-research</code></td>
+<td>No</td>
+<td>30.8 GiB (<code>bf16</code>)</td>
+<td>Research only</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Conditional licenses and third-party encoders</p>
+<p>For <code>ImageUsageEnum.COMMERCIAL</code>, <code>recommend_image_model()</code> selects
+<strong>only</strong> permissive licenses (<code>Apache-2.0</code> / <code>MIT</code>). Pass
+<code>allow_conditional_license=True</code> to opt into <code>OpenRAIL</code> or
+<code>Stability AI Community</code> checkpoints (US$1M annual revenue cap). Models
+that bundle external text encoders (<code>SANA_1600M_1024PX</code> uses Gemma;
+<code>HIDREAM_I1_FAST</code> uses Llama 3.1, which may require an HF token) carry
+their encoder's terms as well.</p>
+</div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">GPUInfo</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">HardwareInfo</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">ImageUsageEnum</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">recommend_image_model</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="p">)</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">hw</span> <span class="o">=</span> <span class="n">HardwareInfo</span><span class="p">(</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">cpu_cores</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">ram_total_bytes</span><span class="o">=</span><span class="mi">32</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">ram_available_bytes</span><span class="o">=</span><span class="mi">20</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">has_cuda</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">gpus</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">GPUInfo</span><span class="p">(</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>            <span class="n">index</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>            <span class="n">name</span><span class="o">=</span><span class="s2">"RTX 4070 Ti SUPER"</span><span class="p">,</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>            <span class="n">vram_total_bytes</span><span class="o">=</span><span class="mi">16</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>            <span class="n">vram_free_bytes</span><span class="o">=</span><span class="mi">16</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>        <span class="p">)</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="p">],</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="p">)</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="n">study</span> <span class="o">=</span> <span class="n">recommend_image_model</span><span class="p">(</span><span class="n">ImageUsageEnum</span><span class="o">.</span><span class="n">STUDY</span><span class="p">,</span> <span class="n">hardware</span><span class="o">=</span><span class="n">hw</span><span class="p">)</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">model_id</span><span class="p">,</span> <span class="n">study</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">steps</span><span class="p">)</span>  <span class="c1"># Efficient-Large-Model/Sana_1600M_1024px_diffusers 20</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="n">commercial</span> <span class="o">=</span> <span class="n">recommend_image_model</span><span class="p">(</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>    <span class="n">ImageUsageEnum</span><span class="o">.</span><span class="n">COMMERCIAL</span><span class="p">,</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>    <span class="n">hardware</span><span class="o">=</span><span class="n">hw</span><span class="p">,</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>    <span class="n">prefer_quality</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="p">)</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="nb">print</span><span class="p">(</span><span class="n">commercial</span><span class="o">.</span><span class="n">model_id</span><span class="p">,</span> <span class="n">commercial</span><span class="o">.</span><span class="n">use_cpu_offload</span><span class="p">)</span>  <span class="c1"># Tongyi-MAI/Z-Image-Turbo True</span>
+</code></pre></div>
+<p>To build a generator directly from a profile — carrying <code>dtype</code>, <code>variant</code>,
+<code>default_config</code> (<code>steps</code>, <code>guidance_scale</code>, <code>width</code>, <code>height</code>) and
+automatic CPU offload when VRAM is tight:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># docs-example: skip (downloads weights from Hugging Face)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">ImageGenerator</span><span class="p">,</span> <span class="n">ImageModelEnum</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">gen</span> <span class="o">=</span> <span class="n">ImageGenerator</span><span class="o">.</span><span class="n">from_profile</span><span class="p">(</span><span class="n">ImageModelEnum</span><span class="o">.</span><span class="n">SD_TURBO</span><span class="p">)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">images</span> <span class="o">=</span> <span class="k">await</span> <span class="n">gen</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="s2">"a red lighthouse at dawn"</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">gen</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
+</code></pre></div>
+<p>With the default <code>cpu_offload="auto"</code>, catalogued models that exceed free
+VRAM (after subtracting <code>reserve_vram_bytes</code>) automatically call
+<code>enable_model_cpu_offload()</code> when the largest submodule still fits, and
+<code>enable_sequential_cpu_offload()</code> when even a single submodule exceeds free
+VRAM (for example <code>Z_IMAGE_TURBO</code> at 22.9 GiB, <code>FLUX_2_KLEIN_9B</code> at 16.9 GiB
+and <code>QWEN_IMAGE_2_1</code> at 16.3 GiB on a 16 GiB GPU). You can also force
+<code>cpu_offload="model"</code>, <code>"sequential"</code> or <code>"none"</code>. Uncatalogued model ids
+keep <code>pipeline.to(device)</code>.</p>
+<div class="admonition note">
+<p class="admonition-title"><code>sd-turbo</code> measurement and desktop margin</p>
+<p>On an RTX 4070 Ti SUPER (16 GiB total / 11.96 GiB free with the desktop
+already running), subtracting <code>DEFAULT_DESKTOP_VRAM_MARGIN_BYTES</code> (4 GiB)
+double-reserves and sees only 7.96 GiB. When free VRAM already reflects
+the desktop, pass a smaller margin (e.g. <code>reserve_vram_bytes=1 * 1024**3</code>).
+On <code>sd-turbo</code> (512×512, 1 step, <code>fp16</code>), we measured 3,097 MiB / 0.15 s
+with <code>none</code>, 1,749 MiB / 1.09 s with <code>model</code> and 620 MiB / 1.16 s with
+<code>sequential</code>.</p>
+</div>
+<h3 id="measured-comparison-rtx-4070-ti-super-1196-gib-free">Measured comparison (RTX 4070 Ti SUPER, 11.96 GiB free)<a class="headerlink" href="#measured-comparison-rtx-4070-ti-super-1196-gib-free" title="Permanent link">&para;</a></h3>
+<p>All 6 small/medium <strong>non-gated</strong> models were tested locally with the same
+subject (detailed anime illustration of a character powering up a golden aura
+on a rocky battlefield at sunset), using each model's native settings
+(<code>steps</code>, <code>guidance_scale</code>, <code>negative_prompt</code> only where CFG applies, and
+<code>cpu_offload</code>). Time includes pipeline load + generation:</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>License</th>
+<th>Config</th>
+<th>Offload</th>
+<th style="text-align: right;">Time</th>
+<th style="text-align: right;">Peak VRAM</th>
+<th>Visual note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FLUX_2_KLEIN_4B</code></td>
+<td><code>Apache-2.0</code></td>
+<td><code>1024²</code> · 4 · <code>1.0</code></td>
+<td><code>model</code></td>
+<td style="text-align: right;">28.89 s</td>
+<td style="text-align: right;">7,996 MiB</td>
+<td>Best prompt fidelity, anatomy and clean line art.</td>
+</tr>
+<tr>
+<td><code>SDXL_BASE_1_0</code></td>
+<td><code>OpenRAIL++-M</code></td>
+<td><code>1024²</code> · 30 · <code>7.5</code></td>
+<td><code>none</code></td>
+<td style="text-align: right;">10.03 s</td>
+<td style="text-align: right;">10,737 MiB</td>
+<td>Runner-up; full body, clean hands/face, rocky ground.</td>
+</tr>
+<tr>
+<td><code>SANA_1600M_1024PX</code></td>
+<td><code>Apache-2.0</code> (Gemma)</td>
+<td><code>1024²</code> · 20 · <code>4.5</code></td>
+<td><code>none</code></td>
+<td style="text-align: right;">5.76 s</td>
+<td style="text-align: right;">10,403 MiB</td>
+<td>Fastest <code>1024²</code>; followed the full scene, softer face.</td>
+</tr>
+<tr>
+<td><code>SDXL_TURBO</code></td>
+<td><code>sai-nc-community</code></td>
+<td><code>512²</code> · 4 · <code>0.0</code></td>
+<td><code>none</code></td>
+<td style="text-align: right;">2.48 s</td>
+<td style="text-align: right;">7,856 MiB</td>
+<td>Fastest overall; slightly skewed face and background.</td>
+</tr>
+<tr>
+<td><code>SD_TURBO</code></td>
+<td><code>sai-nc-community</code></td>
+<td><code>512²</code> · 4 · <code>0.0</code></td>
+<td><code>none</code></td>
+<td style="text-align: right;">4.70 s</td>
+<td style="text-align: right;">3,097 MiB</td>
+<td>Very light and recognizable, but stylized with artifacts.</td>
+</tr>
+<tr>
+<td><code>SD_1_5</code></td>
+<td><code>OpenRAIL-M</code></td>
+<td><code>512²</code> · 30 · <code>7.5</code></td>
+<td><code>none</code></td>
+<td style="text-align: right;">6.85 s</td>
+<td style="text-align: right;">2,675 MiB</td>
+<td>Weakest without a LoRA (distorted eyes/abstract bg).</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Two practical findings from the run</p>
+<ul>
+<li><strong><code>SDXL_BASE_1_0</code> at <code>1024×1024</code></strong> peaked at <strong>10,737 MiB</strong> allocated
+  VRAM (above the naive <code>6.5 × 1.25 = 8.1 GiB</code> estimate) due to <code>1024²</code>
+  VAE decoding.</li>
+<li><strong><code>FLUX_2_KLEIN_4B</code></strong> requires <code>tokenizer/chat_template.jinja</code> in the
+  local cache; without it offline loading fails with
+  <code>tokenizer.chat_template is not set</code>.</li>
+</ul>
+</div>
+<h2 id="vram-ram-nvme-tiering-for-hybrid-moes-qwen4-35b-a3b">VRAM / RAM / NVMe tiering for hybrid MoEs (<code>Qwen4-35B-A3B</code>)<a class="headerlink" href="#vram-ram-nvme-tiering-for-hybrid-moes-qwen4-35b-a3b" title="Permanent link">&para;</a></h2>
+<p>Reports using Blackwell-focused engines (such as <code>Basalt 0.7.2</code> + <code>NVFP4</code>)
+demonstrate hybrid architectures running on a 16 GB GPU with three-tier
+placement: hot experts in VRAM, cold experts in system RAM, and static n-gram
+lookup tables on NVMe.</p>
+<p>What was <strong>verified</strong> in the local <code>Qwen/Qwen4-35B-A3B</code> <code>config.json</code>:</p>
+<ul>
+<li><strong>40 layers:</strong> 30 linear-attention layers (<code>linear_attention</code>, Gated
+  DeltaNet) + 10 sparse-attention layers (<code>full_attention</code> with
+  <code>indexer_budget: 2048</code> and <code>indexer_compress_ratio: 4</code>, QSA).</li>
+<li><strong>MoE:</strong> 256 routed experts, Top-8 (<code>num_experts_per_tok: 8</code>) + 1 shared
+  expert (<code>shared_expert_intermediate_size: 512</code>), totaling ~32.2B routed
+  expert parameters (~18 GiB in <code>NVFP4</code> at ~0.56 B/param).</li>
+<li><strong>PLE / Engram on layer 2</strong> (<code>ple_layer_ids: [2]</code>, <code>ngram_size: 3</code>,
+  <code>ngram_vocab_size_base: 10000000</code>): static lookup table — on-demand NVMe
+  reads are cheap because there is no matrix multiplication.</li>
+<li><strong>Built-in MTP</strong> (<code>mtp_num_hidden_layers: 1</code>): enables speculative
+  decoding directly from the model.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Caveats when reading third-party benchmarks</p>
+<ul>
+<li><strong>Variables are not isolated:</strong> <code>Basalt NVFP4</code> vs. <code>llama.cpp</code>
+  (<code>UD-IQ4_NL</code>) comparisons often bundle quantization format, adaptive
+  expert caching and speculative decoding into a single headline speedup.</li>
+<li><strong>Accuracy without a BF16 baseline:</strong> custom task suites (e.g. 59/60 on
+  everyday tasks) show the setup works, not that <code>NVFP4</code> matches <code>BF16</code>
+  on edge cases or full long-context windows.</li>
+<li><strong>Inconsistent RAM accounting:</strong> on a 128 GB RAM host, lowering a system
+  RAM reserve from 6 to 4 GiB does not explain eliminating 4.5 GiB of SSD
+  spill (likely VRAM, a cgroup/VM cap, or a reporting typo).</li>
+<li><strong>Blackwell vs. Ada:</strong> an <code>RTX 5060 Ti</code> (448 GB/s GDDR7) has native
+  <code>FP4</code> Tensor Cores (<code>NVFP4</code>); an <code>RTX 4070 Ti SUPER</code> (672 GB/s) has 50%
+  higher VRAM bandwidth but <strong>no</strong> native <code>FP4</code> — the VRAM/RAM/NVMe
+  tiering pattern still applies, without the same <code>FP4</code> prefill jump.</li>
+</ul>
 </div>
 
 
