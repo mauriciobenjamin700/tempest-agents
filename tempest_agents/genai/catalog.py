@@ -121,20 +121,50 @@ class VisionModelEnum(StrEnum):
 class ImageModelEnum(StrEnum):
     """Diffusion checkpoints for `ImageGenerator`.
 
-    Step counts differ by an order of magnitude between these — a turbo
-    checkpoint wants ~4 steps and a full one ~30, so pass
-    ``default_steps`` on the tool rather than letting a model guess.
+    Step counts and guidance scales differ by an order of magnitude across
+    these checkpoints — a distilled turbo model wants 1-9 steps and
+    ``guidance_scale=0.0``, while a full model wants 20-50 steps and CFG
+    3.5-7.5. Prefer :func:`~tempest_agents.genai.image_models.recommend_image_model`
+    or :meth:`~tempest_agents.genai.ImageGenerator.from_profile` so those
+    defaults and the license/VRAM trade-offs travel with the model id.
 
-    | Member | Steps | Use it when |
-    | --- | --- | --- |
-    | `SDXL_TURBO` | ~4 | Fast previews, agent loops, CPU-tolerable. |
-    | `SDXL_BASE_1_0` | ~30 | Final quality at 1024², 10+ GB VRAM. |
-    | `FLUX_1_SCHNELL` | ~4 | Best prompt adherence of the fast ones; 16+ GB VRAM. |
+    | Member | License | Gated | Weights | Use |
+    | --- | --- | --- | --- | --- |
+    | `SD_TURBO` | `sai-nc-community` | No | 2.4 GiB | Study, research |
+    | `SDXL_TURBO` | `sai-nc-community` | No | 6.5 GiB | Study, research |
+    | `SD_1_5` | `OpenRAIL-M` | No | 2.0 GiB | Study, commercial* |
+    | `SDXL_BASE_1_0` | `OpenRAIL++-M` | No | 6.5 GiB | Study, commercial* |
+    | `SANA_1600M_1024PX` | `Apache-2.0`** | No | 9.0 GiB | Study, commercial |
+    | `FLUX_2_KLEIN_4B` | `Apache-2.0` | No | 14.9 GiB | Study, commercial |
+    | `Z_IMAGE_TURBO` | `Apache-2.0` | No | 30.6 GiB | Research, commercial |
+    | `FLUX_1_SCHNELL` | `Apache-2.0` | Yes | ~24 GiB | Research, commercial |
+    | `HIDREAM_I1_FAST` | `MIT`** | No*** | ~32 GiB | Research, commercial |
+    | `SD_3_5_MEDIUM` | `stabilityai-comm` | Yes | ~14 GiB | Research, commercial* |
+    | `SD_3_5_LARGE` | `stabilityai-comm` | Yes | ~24 GiB | Research, commercial* |
+    | `FLUX_1_DEV` | `flux-1-dev-nc` | Yes | ~24 GiB | Research only |
+    | `FLUX_2_KLEIN_9B` | `flux-nc` | Yes | 32.3 GiB | Research only |
+    | `QWEN_IMAGE_2_1` | `qwen-research` | No | 30.8 GiB | Research only |
+
+    *Conditional commercial terms (OpenRAIL or Stability AI < US$1M/yr).
+    **Check bundled text-encoder terms (Gemma for Sana; Llama 3.1 for
+    HiDream). ***HiDream repo is non-gated, but Llama 3.1 encoder may
+    require a Hub token.
     """
 
+    SD_TURBO = "stabilityai/sd-turbo"
     SDXL_TURBO = "stabilityai/sdxl-turbo"
+    SD_1_5 = "stable-diffusion-v1-5/stable-diffusion-v1-5"
     SDXL_BASE_1_0 = "stabilityai/stable-diffusion-xl-base-1.0"
+    SANA_1600M_1024PX = "Efficient-Large-Model/Sana_1600M_1024px_diffusers"
+    FLUX_2_KLEIN_4B = "black-forest-labs/FLUX.2-klein-4B"
+    Z_IMAGE_TURBO = "Tongyi-MAI/Z-Image-Turbo"
     FLUX_1_SCHNELL = "black-forest-labs/FLUX.1-schnell"
+    HIDREAM_I1_FAST = "HiDream-ai/HiDream-I1-Fast"
+    SD_3_5_MEDIUM = "stabilityai/stable-diffusion-3.5-medium"
+    SD_3_5_LARGE = "stabilityai/stable-diffusion-3.5-large"
+    FLUX_1_DEV = "black-forest-labs/FLUX.1-dev"
+    FLUX_2_KLEIN_9B = "black-forest-labs/FLUX.2-klein-9B"
+    QWEN_IMAGE_2_1 = "Qwen/Qwen-Image-2.1"
 
 
 class SpeechToTextModelEnum(StrEnum):

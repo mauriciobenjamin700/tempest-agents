@@ -22,9 +22,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.anthropic import (
         ANTHROPIC_STOP_REASONS as ANTHROPIC_STOP_REASONS,
     )
-    from tempest_agents.genai.anthropic import (
-        ANTHROPIC_VERSION as ANTHROPIC_VERSION,
-    )
+    from tempest_agents.genai.anthropic import ANTHROPIC_VERSION as ANTHROPIC_VERSION
     from tempest_agents.genai.anthropic import (
         DEFAULT_ANTHROPIC_MAX_TOKENS as DEFAULT_ANTHROPIC_MAX_TOKENS,
     )
@@ -34,21 +32,15 @@ if TYPE_CHECKING:
     from tempest_agents.genai.anthropic import (
         DEFAULT_ANTHROPIC_URL as DEFAULT_ANTHROPIC_URL,
     )
-    from tempest_agents.genai.anthropic import (
-        AnthropicGenerator as AnthropicGenerator,
-    )
+    from tempest_agents.genai.anthropic import AnthropicGenerator as AnthropicGenerator
     from tempest_agents.genai.anthropic import (
         to_anthropic_document as to_anthropic_document,
     )
-    from tempest_agents.genai.anthropic import (
-        to_anthropic_image as to_anthropic_image,
-    )
+    from tempest_agents.genai.anthropic import to_anthropic_image as to_anthropic_image
     from tempest_agents.genai.audio_generation import (
         AudioDiffusionPipeline as AudioDiffusionPipeline,
     )
-    from tempest_agents.genai.audio_generation import (
-        AudioGenerator as AudioGenerator,
-    )
+    from tempest_agents.genai.audio_generation import AudioGenerator as AudioGenerator
     from tempest_agents.genai.audio_generation import (
         AudioPipelineOutput as AudioPipelineOutput,
     )
@@ -58,9 +50,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.batching import BatchScheduler as BatchScheduler
     from tempest_agents.genai.calibration import ThresholdChoice as ThresholdChoice
     from tempest_agents.genai.calibration import choose_threshold as choose_threshold
-    from tempest_agents.genai.catalog import (
-        EmbeddingModelEnum as EmbeddingModelEnum,
-    )
+    from tempest_agents.genai.catalog import EmbeddingModelEnum as EmbeddingModelEnum
     from tempest_agents.genai.catalog import ImageModelEnum as ImageModelEnum
     from tempest_agents.genai.catalog import RerankerModelEnum as RerankerModelEnum
     from tempest_agents.genai.catalog import (
@@ -71,17 +61,11 @@ if TYPE_CHECKING:
         TextToSpeechModelEnum as TextToSpeechModelEnum,
     )
     from tempest_agents.genai.catalog import VisionModelEnum as VisionModelEnum
-    from tempest_agents.genai.cli import (
-        CLI_BINARY_NOT_FOUND as CLI_BINARY_NOT_FOUND,
-    )
+    from tempest_agents.genai.cli import CLI_BINARY_NOT_FOUND as CLI_BINARY_NOT_FOUND
     from tempest_agents.genai.cli import CLI_EXIT_ERROR as CLI_EXIT_ERROR
     from tempest_agents.genai.cli import CLI_INVALID_INPUT as CLI_INVALID_INPUT
-    from tempest_agents.genai.cli import (
-        CLI_MALFORMED_OUTPUT as CLI_MALFORMED_OUTPUT,
-    )
-    from tempest_agents.genai.cli import (
-        CLI_NOT_AUTHENTICATED as CLI_NOT_AUTHENTICATED,
-    )
+    from tempest_agents.genai.cli import CLI_MALFORMED_OUTPUT as CLI_MALFORMED_OUTPUT
+    from tempest_agents.genai.cli import CLI_NOT_AUTHENTICATED as CLI_NOT_AUTHENTICATED
     from tempest_agents.genai.cli import CLI_PROVIDERS as CLI_PROVIDERS
     from tempest_agents.genai.cli import CLI_RATE_LIMITED as CLI_RATE_LIMITED
     from tempest_agents.genai.cli import CLI_TIMEOUT as CLI_TIMEOUT
@@ -98,26 +82,16 @@ if TYPE_CHECKING:
     from tempest_agents.genai.cli import CLIProcessResult as CLIProcessResult
     from tempest_agents.genai.cli import CLIProvider as CLIProvider
     from tempest_agents.genai.cli import CLIRunner as CLIRunner
-    from tempest_agents.genai.cli import (
-        SubprocessCLIRunner as SubprocessCLIRunner,
-    )
+    from tempest_agents.genai.cli import SubprocessCLIRunner as SubprocessCLIRunner
     from tempest_agents.genai.cli import build_cli_env as build_cli_env
     from tempest_agents.genai.cli import cli_generator as cli_generator
-    from tempest_agents.genai.cli import (
-        format_cli_messages as format_cli_messages,
-    )
+    from tempest_agents.genai.cli import format_cli_messages as format_cli_messages
     from tempest_agents.genai.cli import resolve_cli_binary as resolve_cli_binary
     from tempest_agents.genai.cli_testing import FakeCLIRunner as FakeCLIRunner
-    from tempest_agents.genai.cli_testing import (
-        RecordedCLICall as RecordedCLICall,
-    )
-    from tempest_agents.genai.cli_testing import (
-        cli_error_reply as cli_error_reply,
-    )
+    from tempest_agents.genai.cli_testing import RecordedCLICall as RecordedCLICall
+    from tempest_agents.genai.cli_testing import cli_error_reply as cli_error_reply
     from tempest_agents.genai.cli_testing import cli_json_reply as cli_json_reply
-    from tempest_agents.genai.cli_testing import (
-        cli_timeout_reply as cli_timeout_reply,
-    )
+    from tempest_agents.genai.cli_testing import cli_timeout_reply as cli_timeout_reply
     from tempest_agents.genai.cli_testing import fake_which as fake_which
     from tempest_agents.genai.completion import (
         DEFAULT_DOCUMENT_FILENAME as DEFAULT_DOCUMENT_FILENAME,
@@ -139,9 +113,7 @@ if TYPE_CHECKING:
     )
     from tempest_agents.genai.completion import document_part as document_part
     from tempest_agents.genai.completion import image_part as image_part
-    from tempest_agents.genai.completion import (
-        is_document_part as is_document_part,
-    )
+    from tempest_agents.genai.completion import is_document_part as is_document_part
     from tempest_agents.genai.embedding_prefixes import (
         MULTILINGUAL_E5_PREFIXES as MULTILINGUAL_E5_PREFIXES,
     )
@@ -162,24 +134,18 @@ if TYPE_CHECKING:
     from tempest_agents.genai.embeddings import (
         RedisEmbeddingCache as RedisEmbeddingCache,
     )
-    from tempest_agents.genai.embeddings import (
-        cosine_similarity as cosine_similarity,
-    )
+    from tempest_agents.genai.embeddings import cosine_similarity as cosine_similarity
     from tempest_agents.genai.generation_cache import (
         AsyncGenerationCache as AsyncGenerationCache,
     )
-    from tempest_agents.genai.generation_cache import (
-        GenerationCache as GenerationCache,
-    )
+    from tempest_agents.genai.generation_cache import GenerationCache as GenerationCache
     from tempest_agents.genai.generation_cache import (
         InMemoryGenerationCache as InMemoryGenerationCache,
     )
     from tempest_agents.genai.generation_cache import (
         RedisGenerationCache as RedisGenerationCache,
     )
-    from tempest_agents.genai.generation_cache import (
-        cached_generate as cached_generate,
-    )
+    from tempest_agents.genai.generation_cache import cached_generate as cached_generate
     from tempest_agents.genai.generation_cache import (
         is_deterministic as is_deterministic,
     )
@@ -202,31 +168,19 @@ if TYPE_CHECKING:
     from tempest_agents.genai.hardware import (
         DEFAULT_DESKTOP_VRAM_MARGIN_BYTES as DEFAULT_DESKTOP_VRAM_MARGIN_BYTES,
     )
-    from tempest_agents.genai.hardware import (
-        bytes_per_param as bytes_per_param,
-    )
-    from tempest_agents.genai.hardware import (
-        can_run as can_run,
-    )
+    from tempest_agents.genai.hardware import bytes_per_param as bytes_per_param
+    from tempest_agents.genai.hardware import can_run as can_run
     from tempest_agents.genai.hardware import (
         estimate_model_bytes as estimate_model_bytes,
     )
-    from tempest_agents.genai.hardware import (
-        fetch_num_params as fetch_num_params,
-    )
-    from tempest_agents.genai.hardware import (
-        probe_hardware as probe_hardware,
-    )
-    from tempest_agents.genai.hardware import (
-        recommend as recommend,
-    )
+    from tempest_agents.genai.hardware import fetch_num_params as fetch_num_params
+    from tempest_agents.genai.hardware import probe_hardware as probe_hardware
+    from tempest_agents.genai.hardware import recommend as recommend
     from tempest_agents.genai.hosted import HostedAPIError as HostedAPIError
     from tempest_agents.genai.hosted import (
         HostedAuthenticationError as HostedAuthenticationError,
     )
-    from tempest_agents.genai.hosted import (
-        HostedRateLimitError as HostedRateLimitError,
-    )
+    from tempest_agents.genai.hosted import HostedRateLimitError as HostedRateLimitError
     from tempest_agents.genai.hosted import HostedServerError as HostedServerError
     from tempest_agents.genai.hub import CachedModel as CachedModel
     from tempest_agents.genai.hub import CachedRevision as CachedRevision
@@ -238,37 +192,57 @@ if TYPE_CHECKING:
     from tempest_agents.genai.hub import model_disk_bytes as model_disk_bytes
     from tempest_agents.genai.hub import remove_cached_model as remove_cached_model
     from tempest_agents.genai.hub import resolve_revision as resolve_revision
+    from tempest_agents.genai.image import CPU_OFFLOAD_MODES as CPU_OFFLOAD_MODES
+    from tempest_agents.genai.image import CpuOffloadMode as CpuOffloadMode
     from tempest_agents.genai.image import (
         ImageDiffusionPipeline as ImageDiffusionPipeline,
     )
     from tempest_agents.genai.image import ImageGenerator as ImageGenerator
-    from tempest_agents.genai.image import (
-        ImagePipelineOutput as ImagePipelineOutput,
-    )
+    from tempest_agents.genai.image import ImagePipelineOutput as ImagePipelineOutput
     from tempest_agents.genai.image import ImageSource as ImageSource
-    from tempest_agents.genai.inventory import LoadedModel as LoadedModel
-    from tempest_agents.genai.inventory import (
-        ModelRuntimeReport as ModelRuntimeReport,
+    from tempest_agents.genai.image_models import (
+        IMAGE_MODEL_PROFILES as IMAGE_MODEL_PROFILES,
     )
+    from tempest_agents.genai.image_models import (
+        IMAGE_VRAM_OVERHEAD_MULTIPLIER as IMAGE_VRAM_OVERHEAD_MULTIPLIER,
+    )
+    from tempest_agents.genai.image_models import (
+        ImageLicenseKindEnum as ImageLicenseKindEnum,
+    )
+    from tempest_agents.genai.image_models import ImageModelProfile as ImageModelProfile
+    from tempest_agents.genai.image_models import (
+        ImageModelRecommendation as ImageModelRecommendation,
+    )
+    from tempest_agents.genai.image_models import ImageUsageEnum as ImageUsageEnum
+    from tempest_agents.genai.image_models import (
+        ResolvedOffloadMode as ResolvedOffloadMode,
+    )
+    from tempest_agents.genai.image_models import (
+        get_image_model_profile as get_image_model_profile,
+    )
+    from tempest_agents.genai.image_models import list_image_models as list_image_models
+    from tempest_agents.genai.image_models import (
+        recommend_image_model as recommend_image_model,
+    )
+    from tempest_agents.genai.image_models import (
+        resolve_cpu_offload_mode as resolve_cpu_offload_mode,
+    )
+    from tempest_agents.genai.image_models import (
+        should_use_cpu_offload as should_use_cpu_offload,
+    )
+    from tempest_agents.genai.inventory import LoadedModel as LoadedModel
+    from tempest_agents.genai.inventory import ModelRuntimeReport as ModelRuntimeReport
     from tempest_agents.genai.inventory import describe_model as describe_model
     from tempest_agents.genai.inventory import runtime_report as runtime_report
     from tempest_agents.genai.metrics import GenAIMetrics as GenAIMetrics
     from tempest_agents.genai.moderation import (
         ClassifierModerator as ClassifierModerator,
     )
-    from tempest_agents.genai.moderation import (
-        ModerationBackend as ModerationBackend,
-    )
-    from tempest_agents.genai.moderation import (
-        ModerationResult as ModerationResult,
-    )
+    from tempest_agents.genai.moderation import ModerationBackend as ModerationBackend
+    from tempest_agents.genai.moderation import ModerationResult as ModerationResult
     from tempest_agents.genai.moderation import RuleModerator as RuleModerator
-    from tempest_agents.genai.music_generation import (
-        MusicGenerator as MusicGenerator,
-    )
-    from tempest_agents.genai.ollama import (
-        DEFAULT_OLLAMA_URL as DEFAULT_OLLAMA_URL,
-    )
+    from tempest_agents.genai.music_generation import MusicGenerator as MusicGenerator
+    from tempest_agents.genai.ollama import DEFAULT_OLLAMA_URL as DEFAULT_OLLAMA_URL
     from tempest_agents.genai.ollama import (
         OllamaContextExceededError as OllamaContextExceededError,
     )
@@ -315,9 +289,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.openai_compat_speech import (
         SPEECH_RESPONSE_FORMAT as SPEECH_RESPONSE_FORMAT,
     )
-    from tempest_agents.genai.openai_compat_speech import (
-        STREAM_FORMAT as STREAM_FORMAT,
-    )
+    from tempest_agents.genai.openai_compat_speech import STREAM_FORMAT as STREAM_FORMAT
     from tempest_agents.genai.openai_compat_speech import (
         STREAM_RESPONSE_FORMAT as STREAM_RESPONSE_FORMAT,
     )
@@ -337,15 +309,11 @@ if TYPE_CHECKING:
     from tempest_agents.genai.providers import (
         DEFAULT_GOOGLE_OPENAI_URL as DEFAULT_GOOGLE_OPENAI_URL,
     )
-    from tempest_agents.genai.providers import (
-        DOCUMENT_PROVIDERS as DOCUMENT_PROVIDERS,
-    )
+    from tempest_agents.genai.providers import DOCUMENT_PROVIDERS as DOCUMENT_PROVIDERS
     from tempest_agents.genai.providers import (
         GOOGLE_EFFORT_VALUES as GOOGLE_EFFORT_VALUES,
     )
-    from tempest_agents.genai.providers import (
-        HOSTED_PROVIDERS as HOSTED_PROVIDERS,
-    )
+    from tempest_agents.genai.providers import HOSTED_PROVIDERS as HOSTED_PROVIDERS
     from tempest_agents.genai.providers import MODEL_PREFIXES as MODEL_PREFIXES
     from tempest_agents.genai.providers import (
         OPENAI_MAX_TOKENS_FIELD as OPENAI_MAX_TOKENS_FIELD,
@@ -353,9 +321,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.providers import HostedProvider as HostedProvider
     from tempest_agents.genai.providers import hosted_generator as hosted_generator
     from tempest_agents.genai.providers import resolve_provider as resolve_provider
-    from tempest_agents.genai.providers import (
-        supports_documents as supports_documents,
-    )
+    from tempest_agents.genai.providers import supports_documents as supports_documents
     from tempest_agents.genai.recommendations import (
         ENERGY_BENCH_16GB_FREE_BYTES as ENERGY_BENCH_16GB_FREE_BYTES,
     )
@@ -387,40 +353,22 @@ if TYPE_CHECKING:
     )
     from tempest_agents.genai.recommendations import ServingHints as ServingHints
     from tempest_agents.genai.recommendations import TaskEnum as TaskEnum
-    from tempest_agents.genai.recommendations import (
-        recommend_model as recommend_model,
-    )
+    from tempest_agents.genai.recommendations import recommend_model as recommend_model
     from tempest_agents.genai.registry import ModelRegistry as ModelRegistry
     from tempest_agents.genai.schemas import (
         AudioGenerationConfig as AudioGenerationConfig,
     )
-    from tempest_agents.genai.schemas import (
-        CapacityReport as CapacityReport,
-    )
-    from tempest_agents.genai.schemas import (
-        GenAIRequestLimits as GenAIRequestLimits,
-    )
-    from tempest_agents.genai.schemas import (
-        GeneratedAudio as GeneratedAudio,
-    )
-    from tempest_agents.genai.schemas import (
-        GeneratedImage as GeneratedImage,
-    )
-    from tempest_agents.genai.schemas import (
-        GenerationConfig as GenerationConfig,
-    )
-    from tempest_agents.genai.schemas import (
-        GPUInfo as GPUInfo,
-    )
-    from tempest_agents.genai.schemas import (
-        HardwareInfo as HardwareInfo,
-    )
+    from tempest_agents.genai.schemas import CapacityReport as CapacityReport
+    from tempest_agents.genai.schemas import GenAIRequestLimits as GenAIRequestLimits
+    from tempest_agents.genai.schemas import GeneratedAudio as GeneratedAudio
+    from tempest_agents.genai.schemas import GeneratedImage as GeneratedImage
+    from tempest_agents.genai.schemas import GenerationConfig as GenerationConfig
+    from tempest_agents.genai.schemas import GPUInfo as GPUInfo
+    from tempest_agents.genai.schemas import HardwareInfo as HardwareInfo
     from tempest_agents.genai.schemas import (
         ImageGenerationConfig as ImageGenerationConfig,
     )
-    from tempest_agents.genai.schemas import (
-        ModelDtypeEnum as ModelDtypeEnum,
-    )
+    from tempest_agents.genai.schemas import ModelDtypeEnum as ModelDtypeEnum
     from tempest_agents.genai.structured import (
         PrefixAllowedTokensFn as PrefixAllowedTokensFn,
     )
@@ -430,78 +378,42 @@ if TYPE_CHECKING:
     from tempest_agents.genai.structured import (
         StructuredTokenizer as StructuredTokenizer,
     )
-    from tempest_agents.genai.structured import (
-        TokenIdSequence as TokenIdSequence,
-    )
+    from tempest_agents.genai.structured import TokenIdSequence as TokenIdSequence
     from tempest_agents.genai.structured import (
         build_prefix_allowed_tokens_fn as build_prefix_allowed_tokens_fn,
     )
-    from tempest_agents.genai.structured import (
-        extract_json_list as extract_json_list,
-    )
+    from tempest_agents.genai.structured import extract_json_list as extract_json_list
     from tempest_agents.genai.structured import (
         extract_json_object as extract_json_object,
     )
     from tempest_agents.genai.structured import (
         generate_structured_list as generate_structured_list,
     )
-    from tempest_agents.genai.structured import (
-        parse_structured as parse_structured,
-    )
+    from tempest_agents.genai.structured import parse_structured as parse_structured
     from tempest_agents.genai.structured import (
         parse_structured_list as parse_structured_list,
     )
-    from tempest_agents.genai.text import (
-        ChatStreamingBackend as ChatStreamingBackend,
-    )
+    from tempest_agents.genai.text import ChatStreamingBackend as ChatStreamingBackend
     from tempest_agents.genai.text import (
         GenerationStoppedError as GenerationStoppedError,
     )
-    from tempest_agents.genai.text import (
-        StructuredTextBackend as StructuredTextBackend,
-    )
-    from tempest_agents.genai.text import (
-        TextBackend as TextBackend,
-    )
-    from tempest_agents.genai.text import (
-        TextGenerator as TextGenerator,
-    )
-    from tempest_agents.genai.text import (
-        auto_dtype_name as auto_dtype_name,
-    )
-    from tempest_agents.genai.text import (
-        resolve_device as resolve_device,
-    )
-    from tempest_agents.genai.tokens import (
-        TokenEncoder as TokenEncoder,
-    )
-    from tempest_agents.genai.tokens import (
-        TokenUsage as TokenUsage,
-    )
-    from tempest_agents.genai.tokens import (
-        count_message_tokens as count_message_tokens,
-    )
-    from tempest_agents.genai.tokens import (
-        count_tokens as count_tokens,
-    )
-    from tempest_agents.genai.tokens import (
-        truncate_messages as truncate_messages,
-    )
-    from tempest_agents.genai.tool_streaming import (
-        ChatStreamEvent as ChatStreamEvent,
-    )
-    from tempest_agents.genai.tool_streaming import (
-        StreamTextDelta as StreamTextDelta,
-    )
-    from tempest_agents.genai.tool_streaming import (
-        StreamToolCalls as StreamToolCalls,
-    )
+    from tempest_agents.genai.text import StructuredTextBackend as StructuredTextBackend
+    from tempest_agents.genai.text import TextBackend as TextBackend
+    from tempest_agents.genai.text import TextGenerator as TextGenerator
+    from tempest_agents.genai.text import auto_dtype_name as auto_dtype_name
+    from tempest_agents.genai.text import resolve_device as resolve_device
+    from tempest_agents.genai.tokens import TokenEncoder as TokenEncoder
+    from tempest_agents.genai.tokens import TokenUsage as TokenUsage
+    from tempest_agents.genai.tokens import count_message_tokens as count_message_tokens
+    from tempest_agents.genai.tokens import count_tokens as count_tokens
+    from tempest_agents.genai.tokens import truncate_messages as truncate_messages
+    from tempest_agents.genai.tool_streaming import ChatStreamEvent as ChatStreamEvent
+    from tempest_agents.genai.tool_streaming import StreamTextDelta as StreamTextDelta
+    from tempest_agents.genai.tool_streaming import StreamToolCalls as StreamToolCalls
     from tempest_agents.genai.tool_streaming import (
         ToolStreamingBackend as ToolStreamingBackend,
     )
-    from tempest_agents.genai.tracing import (
-        genai_span as genai_span,
-    )
+    from tempest_agents.genai.tracing import genai_span as genai_span
     from tempest_agents.genai.vision_text import (
         VisionTextGenerator as VisionTextGenerator,
     )
@@ -620,13 +532,23 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "HostedProvider": "tempest_agents.genai.providers",
     "HostedRateLimitError": "tempest_agents.genai.hosted",
     "HostedServerError": "tempest_agents.genai.hosted",
+    "CPU_OFFLOAD_MODES": "tempest_agents.genai.image",
+    "CpuOffloadMode": "tempest_agents.genai.image",
+    "get_image_model_profile": "tempest_agents.genai.image_models",
+    "IMAGE_MODEL_PROFILES": "tempest_agents.genai.image_models",
+    "IMAGE_VRAM_OVERHEAD_MULTIPLIER": "tempest_agents.genai.image_models",
     "image_part": "tempest_agents.genai.completion",
     "ImageDiffusionPipeline": "tempest_agents.genai.image",
     "ImageGenerationConfig": "tempest_agents.genai.schemas",
     "ImageGenerator": "tempest_agents.genai.image",
+    "ImageLicenseKindEnum": "tempest_agents.genai.image_models",
     "ImageModelEnum": "tempest_agents.genai.catalog",
+    "ImageModelProfile": "tempest_agents.genai.image_models",
+    "ImageModelRecommendation": "tempest_agents.genai.image_models",
     "ImagePipelineOutput": "tempest_agents.genai.image",
     "ImageSource": "tempest_agents.genai.image",
+    "ImageUsageEnum": "tempest_agents.genai.image_models",
+    "list_image_models": "tempest_agents.genai.image_models",
     "InMemoryEmbeddingCache": "tempest_agents.genai.embeddings",
     "InMemoryGenerationCache": "tempest_agents.genai.generation_cache",
     "is_deterministic": "tempest_agents.genai.generation_cache",
@@ -672,11 +594,15 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "probe_hardware": "tempest_agents.genai.hardware",
     "QWEN2_VL_BOXES": "tempest_agents.genai.grounding",
     "recommend": "tempest_agents.genai.hardware",
+    "recommend_image_model": "tempest_agents.genai.image_models",
     "recommend_model": "tempest_agents.genai.recommendations",
+    "should_use_cpu_offload": "tempest_agents.genai.image_models",
     "RedisEmbeddingCache": "tempest_agents.genai.embeddings",
     "RedisGenerationCache": "tempest_agents.genai.generation_cache",
     "remove_cached_model": "tempest_agents.genai.hub",
     "RerankerModelEnum": "tempest_agents.genai.catalog",
+    "resolve_cpu_offload_mode": "tempest_agents.genai.image_models",
+    "ResolvedOffloadMode": "tempest_agents.genai.image_models",
     "resolve_device": "tempest_agents.genai.text",
     "resolve_provider": "tempest_agents.genai.providers",
     "resolve_revision": "tempest_agents.genai.hub",
@@ -768,6 +694,7 @@ __all__: list[str] = [
     "CLI_PROVIDERS",
     "CLI_RATE_LIMITED",
     "CLI_TIMEOUT",
+    "CPU_OFFLOAD_MODES",
     "DEFAULT_ANTHROPIC_MAX_TOKENS",
     "DEFAULT_ANTHROPIC_MODEL",
     "DEFAULT_ANTHROPIC_URL",
@@ -794,6 +721,8 @@ __all__: list[str] = [
     "ENERGY_BENCH_TRANSFORMERS_16GB",
     "GOOGLE_EFFORT_VALUES",
     "HOSTED_PROVIDERS",
+    "IMAGE_MODEL_PROFILES",
+    "IMAGE_VRAM_OVERHEAD_MULTIPLIER",
     "LOCATE_ANYTHING_BOXES",
     "MODEL_BACKENDS",
     "MODEL_PREFIXES",
@@ -831,6 +760,7 @@ __all__: list[str] = [
     "ChatStreamingBackend",
     "ClassifierModerator",
     "ClaudeCLIGenerator",
+    "CpuOffloadMode",
     "Effort",
     "Embedder",
     "EmbeddingCache",
@@ -856,9 +786,13 @@ __all__: list[str] = [
     "ImageDiffusionPipeline",
     "ImageGenerationConfig",
     "ImageGenerator",
+    "ImageLicenseKindEnum",
     "ImageModelEnum",
+    "ImageModelProfile",
+    "ImageModelRecommendation",
     "ImagePipelineOutput",
     "ImageSource",
+    "ImageUsageEnum",
     "InMemoryEmbeddingCache",
     "InMemoryGenerationCache",
     "LoadedModel",
@@ -889,6 +823,7 @@ __all__: list[str] = [
     "RedisEmbeddingCache",
     "RedisGenerationCache",
     "RerankerModelEnum",
+    "ResolvedOffloadMode",
     "RuleModerator",
     "ServingHints",
     "SpeechFormat",
@@ -949,11 +884,13 @@ __all__: list[str] = [
     "format_cli_messages",
     "genai_span",
     "generate_structured_list",
+    "get_image_model_profile",
     "hosted_generator",
     "image_part",
     "is_deterministic",
     "is_document_part",
     "list_cached_models",
+    "list_image_models",
     "make_generation_key",
     "model_disk_bytes",
     "parse_boxes",
@@ -961,13 +898,16 @@ __all__: list[str] = [
     "parse_structured_list",
     "probe_hardware",
     "recommend",
+    "recommend_image_model",
     "recommend_model",
     "remove_cached_model",
     "resolve_cli_binary",
+    "resolve_cpu_offload_mode",
     "resolve_device",
     "resolve_provider",
     "resolve_revision",
     "runtime_report",
+    "should_use_cpu_offload",
     "supports_documents",
     "to_anthropic_document",
     "to_anthropic_image",

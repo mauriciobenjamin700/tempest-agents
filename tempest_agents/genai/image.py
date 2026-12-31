@@ -28,12 +28,20 @@ import io
 import secrets
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from tempest_common.lifecycle import ModelLifecycle
 
 from tempest_agents.genai._images import load_upright_rgb
+from tempest_agents.genai.catalog import ImageModelEnum
+from tempest_agents.genai.hardware import DEFAULT_DESKTOP_VRAM_MARGIN_BYTES
 from tempest_agents.genai.hub import ModelRef
+from tempest_agents.genai.image_models import (
+    ImageModelProfile,
+    ResolvedOffloadMode,
+    get_image_model_profile,
+    resolve_cpu_offload_mode,
+)
 from tempest_agents.genai.metrics import GenAIMetrics
 from tempest_agents.genai.schemas import (
     GeneratedImage,
@@ -52,6 +60,43 @@ type ImageSource = str | Path | bytes | bytearray | PILImage | NDArray[Any]
 """Supported input image forms accepted by :meth:`ImageGenerator.edit`."""
 
 _MAX_SEED: int = 2**32 - 1
+
+CpuOffloadMode = Literal["auto", "model", "sequential", "none"]
+"""How :class:`ImageGenerator` places pipeline weights on CUDA."""
+
+CPU_OFFLOAD_MODES: tuple[CpuOffloadMode, ...] = ("auto", "model", "sequential", "none")
+"""Runtime values of :data:`CpuOffloadMode`."""
+
+
+def _layer_image_config(
+    base: ImageGenerationConfig | None,
+    call: ImageGenerationConfig | None,
+    *,
+    drop_size_from_base: bool = False,
+) -> ImageGenerationConfig | None:
+    """Layer a per-call image config on top of a generator default.
+
+    Args:
+        base (ImageGenerationConfig | None): Generator default config.
+        call (ImageGenerationConfig | None): Config passed to this call.
+        drop_size_from_base (bool): When ``True`` (used by ``edit``), omit
+            ``width`` and ``height`` inherited from ``base`` so the input
+            image keeps dictating the output dimensions unless the caller
+            sets them explicitly.
+
+    Returns:
+        ImageGenerationConfig | None: Combined config, or ``None``.
+    """
+    if base is None:
+        return call
+    base_data = base.model_dump(exclude_unset=True)
+    if drop_size_from_base:
+        base_data.pop("width", None)
+        base_data.pop("height", None)
+    if call is None:
+        return ImageGenerationConfig.model_validate(base_data) if base_data else None
+    base_data.update(call.model_dump(exclude_unset=True))
+    return ImageGenerationConfig.model_validate(base_data)
 
 
 class ImagePipelineOutput(Protocol):
@@ -183,6 +228,9 @@ class ImageGenerator:
         trust_remote_code: bool = False,
         image_format: str = "png",
         pipeline_kwargs: dict[str, Any] | None = None,
+        default_config: ImageGenerationConfig | None = None,
+        cpu_offload: CpuOffloadMode = "auto",
+        reserve_vram_bytes: int = DEFAULT_DESKTOP_VRAM_MARGIN_BYTES,
         max_concurrent: int = 1,
         idle_unload_seconds: float | None = None,
         hardware: HardwareInfo | None = None,
@@ -227,22 +275,44 @@ class ImageGenerator:
                 ``{"use_safetensors": True}`` refuses a pickle checkpoint.
                 Keys here win over the ones the SDK computes, so this is
                 also the way to override ``torch_dtype``.
+            default_config (ImageGenerationConfig | None): Optional default
+                generation config layered beneath each call's ``config``.
+            cpu_offload (CpuOffloadMode): CUDA placement strategy:
+                ``"auto"`` (default) picks ``"none"`` when a catalogued
+                model fits in effective free VRAM, ``"model"`` when its
+                largest submodule fits, and ``"sequential"`` when even a
+                single submodule exceeds effective VRAM (uncatalogued ids
+                keep ``"none"``); ``"model"`` calls
+                ``enable_model_cpu_offload()``; ``"sequential"`` calls
+                ``enable_sequential_cpu_offload()``; ``"none"`` always
+                calls ``pipeline.to(device)``.
+            reserve_vram_bytes (int): CUDA VRAM margin reserved for the
+                desktop/OS during automatic offload checks.
             max_concurrent (int): Simultaneous renders. Defaults to ``1``
                 because one diffusion call already saturates the GPU.
             idle_unload_seconds (float | None): When set,
                 :meth:`unload_if_idle` frees the pipeline after this many
                 idle seconds.
             hardware (HardwareInfo | None): Injected snapshot for device
-                resolution (tests); probed when ``None``.
+                and offload resolution (tests); probed when ``None``.
             metrics (GenAIMetrics | None): Optional Prometheus metrics;
                 when set, :meth:`generate` / :meth:`edit` record request
                 count and latency (op ``"image"`` / ``"image_edit"``).
 
         Raises:
-            ValueError: When ``max_concurrent`` is not positive.
+            ValueError: When ``max_concurrent`` is not positive,
+                ``cpu_offload`` is invalid, or ``reserve_vram_bytes`` is
+                negative.
         """
         if max_concurrent <= 0:
             raise ValueError("max_concurrent must be positive")
+        if cpu_offload not in CPU_OFFLOAD_MODES:
+            raise ValueError(
+                f"unknown cpu_offload {cpu_offload!r}; expected one of "
+                f"{', '.join(CPU_OFFLOAD_MODES)}.",
+            )
+        if reserve_vram_bytes < 0:
+            raise ValueError("reserve_vram_bytes must be non-negative")
         self.model_id = model_id
         self.device = resolve_device(device, hardware)
         self.dtype = (
@@ -260,8 +330,13 @@ class ImageGenerator:
         )
         self.image_format = image_format.lower()
         self.pipeline_kwargs: dict[str, Any] = dict(pipeline_kwargs or {})
+        self.default_config = default_config
+        self.cpu_offload: CpuOffloadMode = cpu_offload
+        self.reserve_vram_bytes = reserve_vram_bytes
         self.idle_unload_seconds = idle_unload_seconds
         self.metrics = metrics
+        self._hardware = hardware
+        self._cpu_offload_mode_active: ResolvedOffloadMode = "none"
         self._pipeline: ImageDiffusionPipeline | None = None
         self._edit_pipeline: Any = None
         self._semaphore = asyncio.Semaphore(max_concurrent)
@@ -270,6 +345,133 @@ class ImageGenerator:
             release=self._release,
             is_loaded=lambda: self._pipeline is not None,
         )
+
+    @classmethod
+    def from_profile(
+        cls,
+        model_id: str | ImageModelEnum,
+        *,
+        device: str = "auto",
+        dtype: str | ModelDtypeEnum = "auto",
+        cache_dir: str | None = None,
+        hf_token: str | None = None,
+        revision: str | None = None,
+        local_files_only: bool | None = None,
+        trust_remote_code: bool = False,
+        image_format: str = "png",
+        pipeline_kwargs: dict[str, Any] | None = None,
+        default_config: ImageGenerationConfig | None = None,
+        cpu_offload: CpuOffloadMode = "auto",
+        reserve_vram_bytes: int = DEFAULT_DESKTOP_VRAM_MARGIN_BYTES,
+        max_concurrent: int = 1,
+        idle_unload_seconds: float | None = None,
+        hardware: HardwareInfo | None = None,
+        metrics: GenAIMetrics | None = None,
+    ) -> ImageGenerator:
+        """Build an :class:`ImageGenerator` pre-configured from its profile.
+
+        Applies the catalogued ``default_dtype`` (on GPU when
+        ``dtype="auto"``), ``variant`` loader kwarg and
+        ``default_config`` (steps, guidance scale and native size). Any
+        explicit argument passed by the caller overrides the profile.
+
+        Args:
+            model_id (str | ImageModelEnum): Catalogued model id.
+            device (str): Target device or ``"auto"``.
+            dtype (str | ModelDtypeEnum): Precision override, or ``"auto"``.
+            cache_dir (str | None): Local Hub cache directory.
+            hf_token (str | None): Optional Hugging Face token.
+            revision (str | None): Optional Hub revision.
+            local_files_only (bool | None): Offline loading flag.
+            trust_remote_code (bool): Allow repository code at load time.
+            image_format (str): Output format (``"png"``, ``"jpeg"``,
+                ``"webp"``).
+            pipeline_kwargs (dict[str, Any] | None): Extra loader kwargs
+                merged on top of the profile's defaults.
+            default_config (ImageGenerationConfig | None): Config layered
+                on top of the profile's defaults.
+            cpu_offload (CpuOffloadMode): Offload strategy.
+            reserve_vram_bytes (int): CUDA desktop VRAM margin.
+            max_concurrent (int): Simultaneous renders.
+            idle_unload_seconds (float | None): Idle unload threshold.
+            hardware (HardwareInfo | None): Optional hardware snapshot.
+            metrics (GenAIMetrics | None): Optional Prometheus metrics.
+
+        Returns:
+            ImageGenerator: Configured generator instance.
+
+        Raises:
+            ValueError: When ``model_id`` is not in
+                :data:`~tempest_agents.genai.image_models.IMAGE_MODEL_PROFILES`.
+        """
+        resolved_id = str(model_id)
+        profile = get_image_model_profile(resolved_id)
+        if profile is None:
+            raise ValueError(
+                f"unknown image model {resolved_id!r}; use ImageGenerator() "
+                "directly or pick a member of ImageModelEnum.",
+            )
+        resolved_device = resolve_device(device, hardware)
+        effective_dtype: str | ModelDtypeEnum = (
+            profile.default_dtype
+            if dtype == "auto" and resolved_device != "cpu"
+            else dtype
+        )
+        merged_kwargs: dict[str, Any] = {
+            **profile.to_pipeline_kwargs(),
+            **(pipeline_kwargs or {}),
+        }
+        effective_config = _layer_image_config(
+            profile.to_default_config(),
+            default_config,
+        )
+        return cls(
+            resolved_id,
+            device=resolved_device,
+            dtype=effective_dtype,
+            cache_dir=cache_dir,
+            hf_token=hf_token,
+            revision=revision,
+            local_files_only=local_files_only,
+            trust_remote_code=trust_remote_code,
+            image_format=image_format,
+            pipeline_kwargs=merged_kwargs,
+            default_config=effective_config,
+            cpu_offload=cpu_offload,
+            reserve_vram_bytes=reserve_vram_bytes,
+            max_concurrent=max_concurrent,
+            idle_unload_seconds=idle_unload_seconds,
+            hardware=hardware,
+            metrics=metrics,
+        )
+
+    @property
+    def profile(self) -> ImageModelProfile | None:
+        """Return the catalogued profile for :attr:`model_id`, if any.
+
+        Returns:
+            ImageModelProfile | None: Matching profile or ``None``.
+        """
+        return get_image_model_profile(self.model_id)
+
+    @property
+    def cpu_offload_mode_active(self) -> ResolvedOffloadMode:
+        """Return the active CUDA offload mode for the loaded pipeline.
+
+        Returns:
+            ResolvedOffloadMode: ``"none"``, ``"model"`` or ``"sequential"``.
+        """
+        return self._cpu_offload_mode_active
+
+    @property
+    def cpu_offload_active(self) -> bool:
+        """Return whether the loaded pipeline uses CPU offload.
+
+        Returns:
+            bool: ``True`` after :meth:`load` enabled ``model`` or
+            ``sequential`` offload.
+        """
+        return self._cpu_offload_mode_active != "none"
 
     @property
     def is_loaded(self) -> bool:
@@ -322,6 +524,23 @@ class ImageGenerator:
         """
         self._lifecycle.load()
 
+    def _resolve_offload_mode(self) -> ResolvedOffloadMode:
+        """Resolve which offload strategy :meth:`_build` should apply."""
+        if self.device != "cuda":
+            return "none"
+        if self.cpu_offload == "model":
+            return "model"
+        if self.cpu_offload == "sequential":
+            return "sequential"
+        if self.cpu_offload == "none":
+            return "none"
+        return resolve_cpu_offload_mode(
+            self.model_id,
+            device=self.device,
+            hardware=self._hardware,
+            reserve_vram_bytes=self.reserve_vram_bytes,
+        )
+
     def _build(self) -> None:  # pragma: no cover - needs torch + a real model
         """Build the pipeline; called once, under the load lock.
 
@@ -334,11 +553,27 @@ class ImageGenerator:
             **self.source.loader_kwargs(),
             **self.pipeline_kwargs,
         }
-        pipeline = diffusers.AutoPipelineForText2Image.from_pretrained(
+        profile = self.profile
+        if profile is not None and profile.diffusers_pipeline_class is not None:
+            loader_cls = getattr(diffusers, profile.diffusers_pipeline_class)
+        else:
+            loader_cls = diffusers.AutoPipelineForText2Image
+        pipeline = loader_cls.from_pretrained(
             self.model_id,
             **kwargs,
         )
-        self._pipeline = pipeline.to(self.device)
+        mode = self._resolve_offload_mode()
+        if mode == "sequential":
+            pipeline.enable_sequential_cpu_offload()
+            self._cpu_offload_mode_active = "sequential"
+            self._pipeline = pipeline
+        elif mode == "model":
+            pipeline.enable_model_cpu_offload()
+            self._cpu_offload_mode_active = "model"
+            self._pipeline = pipeline
+        else:
+            self._cpu_offload_mode_active = "none"
+            self._pipeline = pipeline.to(self.device)
 
     def unload(self) -> None:
         """Free the pipeline and its memory (VRAM/RAM).
@@ -353,6 +588,7 @@ class ImageGenerator:
         """Drop both pipelines and return cached CUDA memory."""
         self._pipeline = None
         self._edit_pipeline = None
+        self._cpu_offload_mode_active = "none"
         try:  # pragma: no cover - only meaningful with torch + CUDA
             import torch
 
@@ -421,7 +657,10 @@ class ImageGenerator:
             else:
                 pipeline = self._load_edit_pipeline()
                 kwargs = {**kwargs, "image": _load_image(edit_source)}
-            generator = torch.Generator(device=self.device).manual_seed(seed)
+            generator_device = (
+                "cpu" if self._cpu_offload_mode_active != "none" else self.device
+            )
+            generator = torch.Generator(device=generator_device).manual_seed(seed)
             result = pipeline(generator=generator, **kwargs)
             return [
                 GeneratedImage(
@@ -491,10 +730,11 @@ class ImageGenerator:
         Raises:
             ImportError: When the ``[image]`` extra is missing.
         """
-        seed = self._resolve_seed(config)
+        effective = _layer_image_config(self.default_config, config)
+        seed = self._resolve_seed(effective)
         kwargs: dict[str, Any] = {"prompt": prompt}
-        if config is not None:
-            kwargs.update(config.to_pipeline_kwargs())
+        if effective is not None:
+            kwargs.update(effective.to_pipeline_kwargs())
         async with genai_span("image", self.model_id):
             if self.metrics is None:
                 return await self._render(kwargs, seed)
@@ -563,10 +803,15 @@ class ImageGenerator:
         """
         if not 0.0 <= strength <= 1.0:
             raise ValueError("strength must be between 0.0 and 1.0")
-        seed = self._resolve_seed(config)
+        effective = _layer_image_config(
+            self.default_config,
+            config,
+            drop_size_from_base=True,
+        )
+        seed = self._resolve_seed(effective)
         kwargs: dict[str, Any] = {"prompt": prompt, "strength": strength}
-        if config is not None:
-            kwargs.update(config.to_pipeline_kwargs())
+        if effective is not None:
+            kwargs.update(effective.to_pipeline_kwargs())
         async with genai_span("image_edit", self.model_id):
             if self.metrics is None:
                 return await self._render(kwargs, seed, edit_source=image)
@@ -575,6 +820,8 @@ class ImageGenerator:
 
 
 __all__: list[str] = [
+    "CPU_OFFLOAD_MODES",
+    "CpuOffloadMode",
     "ImageDiffusionPipeline",
     "ImageGenerator",
     "ImagePipelineOutput",
