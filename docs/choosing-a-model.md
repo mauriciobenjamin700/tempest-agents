@@ -91,3 +91,139 @@ print(tf_rec.model_id)  # Qwen/Qwen3-14B
     `transformers`, o `Qwen3-30B-A3B` em `int4` (bitsandbytes) passa de 16 GB
     e o `gpt-oss-20b` depende dos kernels MXFP4 — ali o teto prático em 16 GB
     é o `Qwen/Qwen3-14B` em `int4`. Meça 2–3 pontos antes de fixar padrões.
+
+## Geração de imagem (`ImageModelEnum` e `recommend_image_model`)
+
+Para geração local com `diffusers` (extra `[image]`), o `ImageModelEnum` e o
+mapa imutável `IMAGE_MODEL_PROFILES` separam os checkpoints por **uso
+pretendido** (`ImageUsageEnum`: `STUDY`, `RESEARCH`, `COMMERCIAL`), **tipo de
+licença** (`PERMISSIVE`, `CONDITIONAL_COMMERCIAL`, `NON_COMMERCIAL`), se o
+repositório é *gated* e o tamanho real dos pesos (blobs do Hugging Face
+medidos em 2026-12-31).
+
+| Membro | Licença | Gated | Pesos | Uso recomendado |
+| --- | --- | --- | --- | --- |
+| `SD_TURBO` | `sai-nc-community` | Não | 2,4 GiB (`fp16`) | Estudos / pesquisa (1 step, 512²) |
+| `SDXL_TURBO` | `sai-nc-community` | Não | 6,5 GiB (`fp16`) | Estudos / pesquisa (4 steps, 512²) |
+| `SD_1_5` | `CreativeML-OpenRAIL-M` | Não | 2,6 GiB (`fp16`) | Estudos / comercial condicional |
+| `SDXL_BASE_1_0` | `CreativeML-OpenRAIL++-M` | Não | 6,5 GiB (`fp16`) | Estudos / pesquisa / comercial condicional |
+| `SANA_1600M_1024PX` | `Apache-2.0` (encoder Gemma) | Não | 9,0 GiB (`fp16`) | Estudos / pesquisa / comercial |
+| `FLUX_2_KLEIN_4B` | `Apache-2.0` | Não | 14,9 GiB (`bf16`) | Estudos / pesquisa / comercial |
+| `Z_IMAGE_TURBO` | `Apache-2.0` | Não | 30,6 GiB (`bf16`) | Pesquisa / comercial |
+| `FLUX_1_SCHNELL` | `Apache-2.0` | Sim | ~24 GiB (`bf16`) | Pesquisa / comercial |
+| `HIDREAM_I1_FAST` | `MIT` (encoder Llama 3.1) | Não* | ~32 GiB (`bf16`) | Pesquisa / comercial |
+| `SD_3_5_MEDIUM` | `stabilityai-ai-community` | Sim | ~14 GiB (`bf16`) | Pesquisa / comercial condicional (< US$ 1M/ano) |
+| `SD_3_5_LARGE` | `stabilityai-ai-community` | Sim | ~24 GiB (`bf16`) | Pesquisa / comercial condicional (< US$ 1M/ano) |
+| `FLUX_1_DEV` | `flux-1-dev-non-commercial-license` | Sim | ~24 GiB (`bf16`) | Somente pesquisa |
+| `FLUX_2_KLEIN_9B` | `flux-non-commercial-license` | Sim | 32,3 GiB (`bf16`) | Somente pesquisa |
+| `QWEN_IMAGE_2_1` | `qwen-research` | Não | 30,8 GiB (`bf16`) | Somente pesquisa |
+
+!!! warning "Licenças condicionais e encoders de terceiros"
+    Em `ImageUsageEnum.COMMERCIAL`, o `recommend_image_model()` escolhe
+    **apenas** licenças permissivas (`Apache-2.0` / `MIT`). Para liberar
+    modelos `OpenRAIL` ou `Stability AI Community` (teto de US$ 1M/ano), passe
+    `allow_conditional_license=True`. Modelos marcados com encoder externo
+    (`SANA_1600M_1024PX` usa Gemma; `HIDREAM_I1_FAST` usa Llama 3.1, que pode
+    exigir token HF) também exigem conferência dos termos do encoder.
+
+```python
+from tempest_agents.genai import (
+    GPUInfo,
+    HardwareInfo,
+    ImageUsageEnum,
+    recommend_image_model,
+)
+
+hw = HardwareInfo(
+    cpu_cores=16,
+    ram_total_bytes=32 * 1024**3,
+    ram_available_bytes=20 * 1024**3,
+    has_cuda=True,
+    gpus=[
+        GPUInfo(
+            index=0,
+            name="RTX 4070 Ti SUPER",
+            vram_total_bytes=16 * 1024**3,
+            vram_free_bytes=16 * 1024**3,
+        )
+    ],
+)
+
+study = recommend_image_model(ImageUsageEnum.STUDY, hardware=hw)
+print(study.model_id, study.config.steps)  # Efficient-Large-Model/Sana_1600M_1024px_diffusers 20
+
+commercial = recommend_image_model(
+    ImageUsageEnum.COMMERCIAL,
+    hardware=hw,
+    prefer_quality=True,
+)
+print(commercial.model_id, commercial.use_cpu_offload)  # Tongyi-MAI/Z-Image-Turbo True
+```
+
+Para já carregar o pipeline com `dtype`, `variant`, `default_config` (`steps`,
+`guidance_scale`, `width`, `height`) e CPU offload automático quando a GPU não
+comporta os pesos inteiros:
+
+```python
+# docs-example: skip (downloads weights from Hugging Face)
+from tempest_agents.genai import ImageGenerator, ImageModelEnum
+
+gen = ImageGenerator.from_profile(ImageModelEnum.SD_TURBO)
+images = await gen.generate("a red lighthouse at dawn")
+gen.unload()
+```
+
+No `ImageGenerator(..., cpu_offload="auto")` (padrão), modelos do catálogo que
+ultrapassam a VRAM livre (descontando `reserve_vram_bytes`) ativam
+`enable_model_cpu_offload()` automaticamente quando o maior submódulo cabe na
+GPU, e `enable_sequential_cpu_offload()` quando até um único submódulo passa
+da VRAM livre (ex.: `Z_IMAGE_TURBO` 22,9 GiB, `FLUX_2_KLEIN_9B` 16,9 GiB e
+`QWEN_IMAGE_2_1` 16,3 GiB em GPUs de 16 GiB). Também é possível forçar
+`cpu_offload="model"`, `"sequential"` ou `"none"`. Modelos fora do catálogo
+mantêm `pipeline.to(device)`.
+
+!!! note "Medição de `sd-turbo` e margem de desktop"
+    Na RTX 4070 Ti SUPER (16 GiB total / 11,96 GiB livres já com o desktop),
+    descontar `DEFAULT_DESKTOP_VRAM_MARGIN_BYTES` (4 GiB) faz dupla reserva e
+    enxerga só 7,96 GiB. Se a VRAM livre já reflete o desktop, passe uma margem
+    menor (ex.: `reserve_vram_bytes=1 * 1024**3`). Em `sd-turbo` (512×512,
+    1 step, `fp16`), medimos 3 097 MiB / 0,15 s em `none`, 1 749 MiB / 1,09 s
+    em `model` e 620 MiB / 1,16 s em `sequential`.
+
+## Tiering VRAM / RAM / NVMe em MoEs híbridos (`Qwen4-35B-A3B`)
+
+Relatos com motores específicos para Blackwell (como `Basalt 0.7.2` + `NVFP4`)
+mostram arquiteturas híbridas rodando em GPU de 16 GB com tiering em três
+níveis: especialistas quentes na VRAM, frios na RAM e tabela estática de
+n-gramas no NVMe.
+
+O que foi **conferido** no `config.json` local de `Qwen/Qwen4-35B-A3B`:
+
+- **40 camadas:** 30 de atenção linear (`linear_attention`, Gated DeltaNet) +
+  10 de atenção esparsa (`full_attention` com `indexer_budget: 2048` e
+  `indexer_compress_ratio: 4`, QSA).
+- **MoE:** 256 especialistas roteados, Top-8 (`num_experts_per_tok: 8`) +
+  1 especialista compartilhado (`shared_expert_intermediate_size: 512`),
+  totalizando ~32,2B parâmetros de especialistas roteados (~18 GiB em
+  `NVFP4` a ~0,56 B/param).
+- **PLE / Engram na camada 2** (`ple_layer_ids: [2]`, `ngram_size: 3`,
+  `ngram_vocab_size_base: 10000000`): tabela de lookup estática — leitura sob
+  demanda em NVMe custa pouco porque não há *matmul*.
+- **MTP embutido** (`mtp_num_hidden_layers: 1`): viabiliza decodificação
+  especulativa com o próprio modelo.
+
+!!! warning "Ressalvas ao ler benchmarks de terceiros"
+    - **Não isolam variáveis:** comparações `Basalt NVFP4` vs. `llama.cpp`
+      (`UD-IQ4_NL`) costumam misturar formato de quantização, cache adaptativo
+      de especialistas e decodificação especulativa no mesmo número.
+    - **Acurácia sem baseline BF16:** baterias caseiras (ex.: 59/60 em tarefas
+      cotidianas) indicam que o setup funciona, não que o `NVFP4` preservou a
+      qualidade de `BF16` em casos de borda ou contexto cheio.
+    - **Orçamento de memória inconsistente:** em hosts com 128 GB de RAM, uma
+      redução de reserva de sistema de 6 para 4 GiB não explica eliminar
+      4,5 GiB de *spill* no SSD (provavelmente trata-se de limite de VRAM,
+      cgroup/VM ou erro de relato).
+    - **Blackwell vs. Ada:** uma `RTX 5060 Ti` (448 GB/s GDDR7) tem Tensor
+      Cores `FP4` nativos (`NVFP4`); uma `RTX 4070 Ti SUPER` (672 GB/s) tem
+      50% mais banda de VRAM, mas **não** tem `FP4` nativo — o tiering
+      VRAM/RAM/NVMe se aplica, mas sem o mesmo salto de *prefill* em `FP4`.
