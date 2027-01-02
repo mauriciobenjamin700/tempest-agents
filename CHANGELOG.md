@@ -6,6 +6,45 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.10.0] — 2027-01-02
+
+### Adicionado
+
+- Catálogo Image-to-Video em `VideoModelEnum` (10 checkpoints verificados nos
+  blobs públicos, headers `safetensors` e arquivos de licença do Hugging Face
+  Hub em `2027-01-02`: `SVD_XT`, `SVD_XT_1_1`, `LTX_VIDEO`,
+  `LTX_VIDEO_0_9_5`, `SKYREELS_V2_I2V_1_3B`, `COGVIDEOX_5B_I2V`,
+  `COGVIDEOX_1_5_5B_I2V`, `WAN_2_1_I2V_14B_480P`, `WAN_2_1_I2V_14B_720P` e
+  `WAN_2_2_I2V_A14B`), com perfis imutáveis em `VIDEO_MODEL_PROFILES`,
+  `VIDEO_VRAM_OVERHEAD_MULTIPLIER = 1.35`, `VideoUsageEnum`,
+  `VideoLicenseKindEnum`, `VideoModelProfile`, `VideoModelRecommendation`,
+  `VideoGenerationConfig`, `get_video_model_profile()`, `list_video_models()`,
+  `resolve_video_cpu_offload_mode()`, `should_use_video_cpu_offload()` e
+  `recommend_video_model()`
+  ([#28](https://github.com/mauriciobenjamin700/tempest-agents/issues/28),
+  [PR #31](https://github.com/mauriciobenjamin700/tempest-agents/pull/31)).
+- Helper compartilhado `tempest_agents.genai._diffusion`
+  (`ResolvedOffloadMode`, `pick_device_and_vram`, `offload_mode_for_budget`),
+  reutilizado por `image_models` e `video_models` sem alterar a identidade dos
+  símbolos públicos de imagem.
+- `VideoGenerator` em `tempest_agents.genai.video` com `GeneratedVideo`, extra
+  opcional `[video]` (`av>=11.0.0`, `diffusers>=0.39.0`, `pillow>=13.0.0`,
+  `tempest-common[image]>=0.3.0`), encode MP4 em memória via PyAV (`libx264` +
+  `yuv420p`, sem arquivo temporário nem subprocesso), carga lazy com
+  `ModelLifecycle`, `from_profile()`, hooks automáticos de
+  `vae.enable_slicing()` / `vae.enable_tiling()`, orientação EXIF via
+  `load_upright_rgb`, adaptação de argumentos por família (`SVD`, `LTX`,
+  `CogVideoX`, `Wan`, `SkyReels`), `GenAIMetrics` e `genai_span`
+  (`"image_to_video"`)
+  ([#29](https://github.com/mauriciobenjamin700/tempest-agents/issues/29),
+  [PR #32](https://github.com/mauriciobenjamin700/tempest-agents/pull/32)).
+- Guia bilíngue de geração de vídeo (`docs/video-generation.md` e
+  `docs/video-generation.en.md`) com comparativo de modelos/VRAM/licenças,
+  exemplos executáveis, notas operacionais para serviços HTTP e atualização do
+  `README.md` e `mkdocs.yml`
+  ([#30](https://github.com/mauriciobenjamin700/tempest-agents/issues/30),
+  [PR #33](https://github.com/mauriciobenjamin700/tempest-agents/pull/33)).
+
 ## [0.9.0] — 2026-12-31
 
 ### Adicionado
