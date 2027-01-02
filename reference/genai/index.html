@@ -14793,7 +14793,7 @@ practical ceiling.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Immutable catalog of Image-to-Video profiles indexed by :class:<code>VideoModelEnum</code>.</p>
+        <p>Immutable catalog of Image-to-Video profiles indexed by <code>VideoModelEnum</code>.</p>
 
     </div>
 
@@ -45044,7 +45044,7 @@ under each call's config.</p>
             <td>
               <div class="doc-md-description">
                 <p>Idle threshold used by
-:meth:<code>unload_if_idle</code>.</p>
+<code>unload_if_idle</code>.</p>
               </div>
             </td>
           </tr>
@@ -45098,7 +45098,7 @@ under each call's config.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Return the catalogued profile for :attr:<code>model_id</code>, if any.</p>
+        <p>Return the catalogued profile for <code>model_id</code>, if any.</p>
 
     </div>
 
@@ -45263,7 +45263,7 @@ under each call's config.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Build a :class:<code>VideoGenerator</code> pre-configured from its profile.</p>
+        <p>Build a <code>VideoGenerator</code> pre-configured from its profile.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -45603,7 +45603,7 @@ top of profile defaults.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>model_id</code> is not in
-:data:<code>~tempest_agents.genai.video_models.VIDEO_MODEL_PROFILES</code>.</p>
+<code>VIDEO_MODEL_PROFILES</code>.</p>
               </div>
             </td>
           </tr>
@@ -45668,7 +45668,7 @@ top of profile defaults.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Free the pipeline when idle longer than :attr:<code>idle_unload_seconds</code>.</p>
+        <p>Free the pipeline when idle longer than <code>idle_unload_seconds</code>.</p>
 
 
     </div>
@@ -46337,7 +46337,7 @@ name used to load this checkpoint for Image-to-Video.</p>
             <td>
               <div class="doc-md-description">
                 <p>Relative ordering used by
-:func:<code>recommend_video_model</code> (higher is better).</p>
+<code>recommend_video_model</code> (higher is better).</p>
               </div>
             </td>
           </tr>
@@ -46390,7 +46390,7 @@ consumer GPU limitations.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Build a :class:<code>VideoGenerationConfig</code> with this model's defaults.</p>
+        <p>Build a <code>VideoGenerationConfig</code> with this model's defaults.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -46518,7 +46518,7 @@ consumer GPU limitations.</p>
 
 
 
-        <p>Result of :func:<code>recommend_video_model</code> for one usage tier and host.</p>
+        <p>Result of <code>recommend_video_model</code> for one usage tier and host.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -46549,7 +46549,7 @@ consumer GPU limitations.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Recommended model id from :class:<code>VideoModelEnum</code>.</p>
+                <p>Recommended model id from <code>VideoModelEnum</code>.</p>
               </div>
             </td>
           </tr>
@@ -55532,7 +55532,7 @@ instead of re-encoding what is left after every drop.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Model id or :class:<code>VideoModelEnum</code> value.</p>
+                <p>Model id or <code>VideoModelEnum</code> value.</p>
               </div>
             </td>
             <td>
@@ -55755,7 +55755,7 @@ require accepting Hub terms (and components gated on Hub).</p>
     <div class="doc doc-contents ">
 
         <p>Recommend an Image-to-Video model for <code>usage</code> and host hardware.</p>
-<p>For :attr:<code>VideoUsageEnum.COMMERCIAL</code>, only permissive licenses
+<p>For <code>VideoUsageEnum.COMMERCIAL</code>, only permissive licenses
 (Apache-2.0) are eligible unless <code>allow_conditional_license=True</code>. By
 default, non-gated checkpoints are preferred so callers can run without
 configuring a Hugging Face token.</p>
@@ -55969,7 +55969,7 @@ model matches the requested filters.</p>
         <p>Pick <code>"none"</code>, <code>"model"</code> or <code>"sequential"</code> offload for video.</p>
 <p>Only applies on CUDA: unknown model ids keep <code>"none"</code>. When effective
 free VRAM cannot hold the full pipeline (weights times
-:data:<code>VIDEO_VRAM_OVERHEAD_MULTIPLIER</code>), returns <code>"sequential"</code> if the
+<code>VIDEO_VRAM_OVERHEAD_MULTIPLIER</code>), returns <code>"sequential"</code> if the
 measured largest submodule alone exceeds effective VRAM, and <code>"model"</code>
 otherwise.</p>
 
