@@ -787,6 +787,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="I2V model comparison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#license-and-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License and size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-offload-and-native-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM, offload and native parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1434,6 +1462,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="I2V model comparison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#license-and-size" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        License and size
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#vram-offload-and-native-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VRAM, offload and native parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1525,6 +1581,7 @@ or an <code>ffmpeg</code> subprocess — safe alongside <code>faster-whisper</co
 headers on <code>2027-01-02</code>. When a repository ships <code>float32</code> shards loaded as
 <code>bfloat16</code> at runtime (such as <code>Wan2.1</code>, <code>Wan2.2</code> and T5 encoders), the table
 lists the <strong>runtime (<code>bf16</code>)</strong> footprint alongside the raw download size.</p>
+<h3 id="license-and-size">License and size<a class="headerlink" href="#license-and-size" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -1532,12 +1589,8 @@ lists the <strong>runtime (<code>bf16</code>)</strong> footprint alongside the r
 <th>License</th>
 <th>Kind</th>
 <th>Gated</th>
-<th>Runtime (largest comp.)</th>
+<th>Runtime (largest)</th>
 <th>Download</th>
-<th>Rec. VRAM</th>
-<th>Offload 16 / 8 / 6 GB</th>
-<th>Native (<code>W×H · frames · fps</code>)</th>
-<th><code>neg_prompt</code> / T2V</th>
 </tr>
 </thead>
 <tbody>
@@ -1546,128 +1599,185 @@ lists the <strong>runtime (<code>bf16</code>)</strong> footprint alongside the r
 <td><code>stabilityai-svd-community</code></td>
 <td>Conditional (&lt; US$1M/yr)</td>
 <td>No</td>
-<td>4.20 GiB (<code>2.84</code> GiB)</td>
+<td>4.20 GiB (<code>2.84</code>)</td>
 <td>4.20 GiB (<code>fp16</code>)</td>
-<td>6.0 GiB</td>
-<td><code>none</code> / <code>model</code> / <code>seq</code></td>
-<td><code>1024×576 · 25 · 7</code></td>
-<td>No / No</td>
 </tr>
 <tr>
 <td><code>SVD_XT_1_1</code></td>
 <td><code>stabilityai-svd-1-1-community</code></td>
 <td>Conditional (&lt; US$1M/yr)</td>
 <td>Yes</td>
-<td>4.20 GiB (<code>2.84</code> GiB)</td>
+<td>4.20 GiB (<code>2.84</code>)</td>
 <td>4.20 GiB (<code>fp16</code>)</td>
-<td>6.0 GiB</td>
-<td><code>none</code> / <code>model</code> / <code>seq</code></td>
-<td><code>1024×576 · 25 · 6</code></td>
-<td>No / No</td>
 </tr>
 <tr>
 <td><code>LTX_VIDEO</code></td>
 <td><code>ltxv-open-weights-0.x</code></td>
 <td>Conditional (&lt; US$10M/yr)</td>
 <td>No</td>
-<td>~14.01 GiB (<code>8.87</code> GiB)</td>
+<td>~14.01 GiB (<code>8.87</code>)</td>
 <td>26.47 GiB*</td>
-<td>19.0 GiB</td>
-<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>704×480 · 161 · 24</code></td>
-<td>Yes / Yes</td>
 </tr>
 <tr>
 <td><code>LTX_VIDEO_0_9_5</code></td>
 <td><code>OpenRAIL-M</code></td>
 <td>Conditional</td>
 <td>No</td>
-<td>~14.77 GiB (<code>8.87</code> GiB)</td>
+<td>~14.77 GiB (<code>8.87</code>)</td>
 <td>23.65 GiB</td>
-<td>20.0 GiB</td>
-<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>704×480 · 161 · 24</code></td>
-<td>Yes / Yes</td>
 </tr>
 <tr>
 <td><code>SKYREELS_V2_I2V_1_3B</code></td>
 <td><code>skywork-community</code></td>
 <td>Conditional</td>
 <td>No</td>
-<td>~15.15 GiB (<code>10.58</code> GiB)</td>
+<td>~15.15 GiB (<code>10.58</code>)</td>
 <td>29.82 GiB</td>
-<td>21.0 GiB</td>
-<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>960×544 · 97 · 24</code></td>
-<td>Yes / No</td>
 </tr>
 <tr>
 <td><code>COGVIDEOX_5B_I2V</code></td>
 <td><code>cogvideox-license</code></td>
 <td>Conditional (register)**</td>
 <td>No</td>
-<td>20.15 GiB (<code>10.48</code> GiB)</td>
+<td>20.15 GiB (<code>10.48</code>)</td>
 <td>20.15 GiB</td>
-<td>28.0 GiB</td>
-<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>720×480 · 49 · 8</code></td>
-<td>Yes / No</td>
 </tr>
 <tr>
 <td><code>COGVIDEOX_1_5_5B_I2V</code></td>
 <td><code>cogvideox-license</code></td>
 <td>Conditional (register)**</td>
 <td>No</td>
-<td>~20.05 GiB (<code>10.38</code> GiB)</td>
+<td>~20.05 GiB (<code>10.38</code>)</td>
 <td>28.92 GiB</td>
-<td>28.0 GiB</td>
-<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>1360×768 · 81 · 8</code></td>
-<td>Yes / No</td>
 </tr>
 <tr>
 <td><code>WAN_2_1_I2V_14B_480P</code></td>
 <td><code>Apache-2.0</code></td>
 <td>Permissive</td>
 <td>No</td>
-<td>~42.77 GiB (<code>30.54</code> GiB)</td>
+<td>~42.77 GiB (<code>30.54</code>)</td>
 <td>83.89 GiB</td>
-<td>58.0 GiB</td>
-<td><code>seq</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>832×480 · 81 · 16</code></td>
-<td>Yes / No</td>
 </tr>
 <tr>
 <td><code>WAN_2_1_I2V_14B_720P</code></td>
 <td><code>Apache-2.0</code></td>
 <td>Permissive</td>
 <td>No</td>
-<td>~42.77 GiB (<code>30.54</code> GiB)</td>
+<td>~42.77 GiB (<code>30.54</code>)</td>
 <td>83.89 GiB</td>
-<td>58.0 GiB</td>
-<td><code>seq</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>1280×720 · 81 · 16</code></td>
-<td>Yes / No</td>
 </tr>
 <tr>
 <td><code>WAN_2_2_I2V_A14B</code></td>
 <td><code>Apache-2.0</code></td>
 <td>Permissive</td>
 <td>No</td>
-<td>~64.29 GiB (<code>26.62</code> GiB)</td>
+<td>~64.29 GiB (<code>26.62</code>)</td>
 <td>117.52 GiB</td>
-<td>87.0 GiB</td>
-<td><code>seq</code> / <code>seq</code> / <code>seq</code></td>
-<td><code>832×480 · 81 · 16</code></td>
-<td>Yes / No</td>
 </tr>
 </tbody>
 </table>
-<p>* <code>Lightricks/LTX-Video</code> also keeps 209.9 GiB of single-file checkpoints at
-the repository root that <code>diffusers</code> ignores; only the diffusers subfolders
-(<code>text_encoder</code>, <code>transformer</code>, <code>vae</code>) are downloaded.
-** The <code>CogVideoX</code> license is free for academic research and requires
-registering for a basic commercial license at <code>open.bigmodel.cn/mla/form</code>.</p>
+<ul>
+<li>* <code>Lightricks/LTX-Video</code> also keeps 209.9 GiB of single-file checkpoints
+  at the repository root that <code>diffusers</code> ignores; only the diffusers
+  subfolders (<code>text_encoder</code>, <code>transformer</code>, <code>vae</code>) are downloaded.</li>
+<li>** The <code>CogVideoX</code> license is free for academic research and requires
+  registering for a basic commercial license at <code>open.bigmodel.cn/mla/form</code>.</li>
+</ul>
+<h3 id="vram-offload-and-native-parameters">VRAM, offload and native parameters<a class="headerlink" href="#vram-offload-and-native-parameters" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Member (<code>VideoModelEnum</code>)</th>
+<th>Rec. VRAM</th>
+<th>Offload 16 / 8 / 6 GB</th>
+<th>Native (<code>W×H · f · fps</code>)</th>
+<th><code>neg_prompt</code></th>
+<th>T2V</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SVD_XT</code></td>
+<td>6.0 GiB</td>
+<td><code>none</code> / <code>none</code> / <code>model</code></td>
+<td><code>1024×576 · 25 · 7</code></td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>SVD_XT_1_1</code></td>
+<td>6.0 GiB</td>
+<td><code>none</code> / <code>none</code> / <code>model</code></td>
+<td><code>1024×576 · 25 · 6</code></td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>LTX_VIDEO</code></td>
+<td>19.0 GiB</td>
+<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>704×480 · 161 · 24</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>LTX_VIDEO_0_9_5</code></td>
+<td>20.0 GiB</td>
+<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>704×480 · 161 · 24</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>SKYREELS_V2_I2V_1_3B</code></td>
+<td>21.0 GiB</td>
+<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>960×544 · 97 · 24</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>COGVIDEOX_5B_I2V</code></td>
+<td>28.0 GiB</td>
+<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>720×480 · 49 · 8</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>COGVIDEOX_1_5_5B_I2V</code></td>
+<td>28.0 GiB</td>
+<td><code>model</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>1360×768 · 81 · 8</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>WAN_2_1_I2V_14B_480P</code></td>
+<td>58.0 GiB</td>
+<td><code>seq</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>832×480 · 81 · 16</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>WAN_2_1_I2V_14B_720P</code></td>
+<td>58.0 GiB</td>
+<td><code>seq</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>1280×720 · 81 · 16</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>WAN_2_2_I2V_A14B</code></td>
+<td>87.0 GiB</td>
+<td><code>seq</code> / <code>seq</code> / <code>seq</code></td>
+<td><code>832×480 · 81 · 16</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
 <div class="admonition note">
 <p class="admonition-title">Offload with <code>VIDEO_VRAM_OVERHEAD_MULTIPLIER = 1.35</code></p>
 <p>Video reserves more headroom than image (<code>1.25×</code>) because temporal
@@ -1775,19 +1885,27 @@ opt into conditional community terms:</p>
 </code></pre></div>
 <p>To force a CUDA offload strategy or tune <code>SVD_XT</code> decode chunking:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># docs-example: skip (downloads weights from Hugging Face)</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">VideoGenerator</span><span class="p">,</span> <span class="n">VideoModelEnum</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">gen</span> <span class="o">=</span> <span class="n">VideoGenerator</span><span class="o">.</span><span class="n">from_profile</span><span class="p">(</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">VideoModelEnum</span><span class="o">.</span><span class="n">SVD_XT</span><span class="p">,</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">cpu_offload</span><span class="o">=</span><span class="s2">"model"</span><span class="p">,</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">reserve_vram_bytes</span><span class="o">=</span><span class="mi">1</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">)</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">video</span> <span class="o">=</span> <span class="k">await</span> <span class="n">gen</span><span class="o">.</span><span class="n">generate_from_image</span><span class="p">(</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="s2">"input.png"</span><span class="p">,</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">decode_chunk_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">motion_bucket_id</span><span class="o">=</span><span class="mi">127</span><span class="p">,</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">)</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="n">gen</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_agents.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">VideoGenerator</span><span class="p">,</span> <span class="n">VideoModelEnum</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">gen</span> <span class="o">=</span> <span class="n">VideoGenerator</span><span class="o">.</span><span class="n">from_profile</span><span class="p">(</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="n">VideoModelEnum</span><span class="o">.</span><span class="n">SVD_XT</span><span class="p">,</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="n">cpu_offload</span><span class="o">=</span><span class="s2">"model"</span><span class="p">,</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="n">reserve_vram_bytes</span><span class="o">=</span><span class="mi">1</span> <span class="o">*</span> <span class="mi">1024</span><span class="o">**</span><span class="mi">3</span><span class="p">,</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="p">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">video</span> <span class="o">=</span> <span class="k">await</span> <span class="n">gen</span><span class="o">.</span><span class="n">generate_from_image</span><span class="p">(</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="s2">"input.png"</span><span class="p">,</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>        <span class="n">decode_chunk_size</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="n">motion_bucket_id</span><span class="o">=</span><span class="mi">127</span><span class="p">,</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    <span class="p">)</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">video</span><span class="o">.</span><span class="n">num_frames</span><span class="p">,</span> <span class="n">video</span><span class="o">.</span><span class="n">fps</span><span class="p">)</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>    <span class="n">gen</span><span class="o">.</span><span class="n">unload</span><span class="p">()</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>
+<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
 <h2 id="operational-notes-for-http-services-eg-tempest-ai">Operational notes for HTTP services (e.g., <code>tempest-ai</code>)<a class="headerlink" href="#operational-notes-for-http-services-eg-tempest-ai" title="Permanent link">&para;</a></h2>
 <ol>
