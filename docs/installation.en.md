@@ -46,7 +46,7 @@ from tempest_agents.agents import Agent
 from tempest_agents.genai import OllamaGenerator
 from tempest_agents.genai.rag import InMemoryVectorStore
 
-print(tempest_agents.__version__)  # 0.10.0
+print(tempest_agents.__version__)  # 0.10.1
 print(Agent.__name__, OllamaGenerator.__name__, len(InMemoryVectorStore()))  # Agent OllamaGenerator 0
 ```
 
@@ -89,7 +89,7 @@ only.)
 | `[sound]` | diffusion audio generation (`AudioGenerator`) | `diffusers` |
 | `[structured]` | grammar-enforced JSON output on a local model | `lm-format-enforcer` |
 | `[tts-coqui]` | speech synthesis with Coqui XTTS | `coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six` |
-| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`VideoGenerator`) | `av>=11.0.0`, `diffusers>=0.39.0`, `pillow>=13.0.0`, `tempest-common[image]>=0.3.0` |
+| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`VideoGenerator`) | `av>=11.0.0`, `diffusers>=0.39.0`, `pillow>=13.0.0`, `sentencepiece>=0.2.0`, `tempest-common[image]>=0.3.0` |
 | `[vlm]` | vision models (`VisionTextGenerator`) | `pillow`, `torchvision`, `tempest-common[image]` |
 
 !!! tip "`[ollama]`, `[hosted]` and `[decision-http]` bring nothing new today"

@@ -6,6 +6,27 @@ o [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+## [0.10.1] — 2027-01-02
+
+### Corrigido
+
+- `VideoGenerator._build()` ignora `NotImplementedError` quando o VAE não
+  implementa `enable_slicing()` / `enable_tiling()` (caso do
+  `AutoencoderKLTemporalDecoder` no `SVD_XT` em `diffusers 0.43.0`).
+- `VideoGenerator._run_sync()` mantém o `torch.Generator` em CUDA para
+  `LTXImageToVideoPipeline` mesmo com CPU offload ativo (`_generator_device`),
+  evitando `RuntimeError: Expected a 'cuda' device type for generator but found 'cpu'`
+  no decode do VAE.
+- Extra opcional `[video]` passa a incluir `sentencepiece>=0.2.0`, exigido
+  pelos tokenizers T5/UMT5 de `LTX`, `CogVideoX`, `Wan` e `SkyReels`.
+
+### Documentação
+
+- Adicionados resultados medidos sob teto rígido de `7,2 GiB` (`<= 8 GiB`
+  totais) na RTX 4070 Ti SUPER para `LTX_VIDEO_0_9_5` e `SVD_XT` em
+  `docs/video-generation.md` e `docs/video-generation.en.md`
+  ([#34](https://github.com/mauriciobenjamin700/tempest-agents/issues/34)).
+
 ## [0.10.0] — 2027-01-02
 
 ### Adicionado

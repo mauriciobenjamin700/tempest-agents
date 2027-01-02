@@ -214,6 +214,12 @@ O tempo inclui carga do pipeline + geração:
     - **`FLUX_2_KLEIN_4B`** precisa do arquivo `tokenizer/chat_template.jinja`
       no cache local; sem ele o carregamento offline falha com
       `tokenizer.chat_template is not set`.
+    - **Sob teto de 8 GB (`7,2 GiB` no alocador):** `FLUX_2_KLEIN_4B`
+      (`sequential`) gerou `1024×1024` em `18,84 s` com apenas **`2 455 MiB`**
+      alocados; `SD_TURBO` (`none`, `3 097 MiB`, `5,75 s`), `SDXL_TURBO`
+      (`model`, `5 083 MiB`, `21,21 s`), `SANA_1600M_1024PX` (`model`,
+      `5 088 MiB`, `23,41 s`) e `SDXL_BASE_1_0` (`model`, `5 334 MiB`,
+      `29,09 s`) também passaram sem estourar 8 GB.
 
 ## Tiering VRAM / RAM / NVMe em MoEs híbridos (`Qwen4-35B-A3B`)
 

@@ -29,6 +29,7 @@ from tempest_agents.genai.video import (
     _adapt_pipeline_kwargs,
     _apply_memory_optimizations,
     _encode_mp4,
+    _generator_device,
     _layer_video_config,
 )
 
@@ -274,11 +275,31 @@ def test_adapt_pipeline_kwargs_for_each_family() -> None:
 
 
 def test_apply_memory_optimizations_calls_vae_hooks() -> None:
-    """VAE slicing and tiling are enabled whenever available."""
+    """VAE slicing and tiling are enabled whenever implemented."""
     pipe = _FakeVideoPipeline()
     _apply_memory_optimizations(pipe)
     assert pipe.slicing_enabled is True
     assert pipe.tiling_enabled is True
+
+    def _unsupported() -> None:
+        raise NotImplementedError("not implemented for temporal decoder")
+
+    stub_pipe = SimpleNamespace(
+        vae=SimpleNamespace(enable_slicing=_unsupported, enable_tiling=_unsupported)
+    )
+    _apply_memory_optimizations(stub_pipe)
+
+
+def test_generator_device_uses_cuda_for_ltx_with_offload() -> None:
+    """LTX keeps its generator on CUDA even when CPU offload is enabled."""
+    assert (
+        _generator_device("LTXImageToVideoPipeline", "sequential", "cuda") == "cuda"
+    )
+    assert _generator_device("LTXImageToVideoPipeline", "none", "cpu") == "cpu"
+    assert (
+        _generator_device("StableVideoDiffusionPipeline", "sequential", "cuda") == "cpu"
+    )
+    assert _generator_device("StableVideoDiffusionPipeline", "none", "cuda") == "cuda"
 
 
 def test_encode_mp4_roundtrips_pil_and_numpy_frames() -> None:

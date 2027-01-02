@@ -112,7 +112,7 @@ the same names from its usual paths. Routers (`make_genai_router`,
 | `[sound]` | diffusion audio generation |
 | `[structured]` | grammar-enforced JSON on local models (`lm-format-enforcer`) |
 | `[tts-coqui]` | Coqui XTTS speech synthesis |
-| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`av`, `diffusers`, `pillow`) — [guide (PT-BR)](https://mauriciobenjamin700.github.io/tempest-agents/video-generation/) · [guide (EN-US)](https://mauriciobenjamin700.github.io/tempest-agents/en/video-generation/) |
+| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`av`, `diffusers`, `pillow`, `sentencepiece`) — [guide (PT-BR)](https://mauriciobenjamin700.github.io/tempest-agents/video-generation/) · [guide (EN-US)](https://mauriciobenjamin700.github.io/tempest-agents/en/video-generation/) |
 | `[vlm]` | vision-language models (`torchvision`, `pillow`) |
 
 ## Development

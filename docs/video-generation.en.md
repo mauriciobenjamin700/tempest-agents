@@ -21,11 +21,11 @@ uv add "tempest-agents[video]"
 
 !!! tip "CUDA 12 `torch` compatibility"
     The `[video]` extra declares `av>=11.0.0`, `diffusers>=0.39.0`,
-    `pillow>=13.0.0` and `tempest-common[image]>=0.3.0`, with **no** upper
-    bounds and no forced `torch` build. MP4 encoding uses **PyAV** (`libx264`
-    + `yuv420p`) directly in memory (`io.BytesIO`), without `imageio-ffmpeg`
-    or an `ffmpeg` subprocess — safe alongside `faster-whisper` (`ctranslate2`
-    / CUDA 12).
+    `pillow>=13.0.0`, `sentencepiece>=0.2.0` and `tempest-common[image]>=0.3.0`,
+    with **no** upper bounds and no forced `torch` build. MP4 encoding uses
+    **PyAV** (`libx264` + `yuv420p`) directly in memory (`io.BytesIO`),
+    without `imageio-ffmpeg` or an `ffmpeg` subprocess — safe alongside
+    `faster-whisper` (`ctranslate2` / CUDA 12).
 
 ## I2V model comparison
 
@@ -206,6 +206,29 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+## Measured benchmark under an 8 GB cap (`7.2 GiB` allocator limit)
+
+Measured on an RTX 4070 Ti SUPER (`torch.cuda.set_per_process_memory_fraction`
+capped at `7.2 GiB` so the full process stays `<= 8 GiB`), using a
+`1024×1024` `FLUX_2_KLEIN_4B` render as input:
+
+| Model & config | Offload | Load | Render + MP4 | Peak alloc | Result |
+| --- | --- | ---: | ---: | ---: | --- |
+| `LTX_VIDEO_0_9_5` · `704×480 · 49f · 30 steps` | `sequential` | `4.22 s` | `42.22 s` | `1 194 MiB` | OK (`756 KB`) |
+| `LTX_VIDEO_0_9_5` · `704×480 · 97f · 50 steps` | `sequential` | `4.18 s` | `127.14 s` | `2 326 MiB` | OK (`1.19 MB`) |
+| `LTX_VIDEO_0_9_5` · `704×480 · 161f · 50 steps` | `sequential` | `4.42 s` | `217.02 s` | `3 835 MiB` | OK (`2.09 MB`) |
+| `SVD_XT` · `1024×576 · 25f` *(default)* | `none`/`model`/`seq` | — | — | `5 735–6 660 MiB` | OOM (UNet activations) |
+| `SVD_XT` · `768×432 · 25f` (`chunk=2`) | `model` | — | — | `7 251 MiB` | OOM |
+| `SVD_XT` · `576×320 · 25f` (`chunk=4`) | `model` | `3.40 s` | `26.43 s` | `5 585 MiB` | OK (`371 KB`) |
+| `SVD_XT` · `768×432 · 14f` (`chunk=2`) | `none` | `4.23 s` | `25.25 s` | `6 823 MiB` | OK (`289 KB`) |
+| `SVD_XT` · `1024×576 · 14f` (`chunk=2`) | `sequential` | `4.93 s` | `197.19 s` | `4 478 MiB` | OK (`373 KB`) |
+
+!!! tip "Practical takeaway for 8 GB (and 6 GB) GPUs"
+    For video, **activations outweigh weights**: `LTX_VIDEO_0_9_5` with
+    `sequential` offload renders even the **full native 161 frames
+    (`6.7 s @ 24 fps`) in just `3.75 GiB` allocated**, whereas `SVD_XT` must
+    lower resolution or `num_frames` to fit under 8 GB.
 
 ## Operational notes for HTTP services (e.g., `tempest-ai`)
 

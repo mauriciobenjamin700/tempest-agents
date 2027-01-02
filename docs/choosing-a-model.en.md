@@ -215,6 +215,12 @@ on a rocky battlefield at sunset), using each model's native settings
     - **`FLUX_2_KLEIN_4B`** requires `tokenizer/chat_template.jinja` in the
       local cache; without it offline loading fails with
       `tokenizer.chat_template is not set`.
+    - **Under an 8 GB cap (`7.2 GiB` allocator limit):** `FLUX_2_KLEIN_4B`
+      (`sequential`) rendered `1024×1024` in `18.84 s` with just
+      **`2 455 MiB`** allocated; `SD_TURBO` (`none`, `3 097 MiB`, `5.75 s`),
+      `SDXL_TURBO` (`model`, `5 083 MiB`, `21.21 s`), `SANA_1600M_1024PX`
+      (`model`, `5 088 MiB`, `23.41 s`) and `SDXL_BASE_1_0` (`model`,
+      `5 334 MiB`, `29.09 s`) all completed under 8 GB.
 
 ## VRAM / RAM / NVMe tiering for hybrid MoEs (`Qwen4-35B-A3B`)
 

@@ -229,14 +229,38 @@ def _encode_mp4(frames: Sequence[Any], fps: int) -> tuple[bytes, int, int, int]:
 
 
 def _apply_memory_optimizations(pipeline: Any) -> None:
-    """Enable VAE tiling and slicing when the loaded pipeline supports them."""
+    """Enable VAE tiling and slicing when the loaded pipeline supports them.
+
+    Some temporal decoders (such as SVD's ``AutoencoderKLTemporalDecoder``)
+    inherit ``enable_slicing()`` / ``enable_tiling()`` stubs that raise
+    ``NotImplementedError`` when called; those are ignored safely.
+    """
     vae = getattr(pipeline, "vae", None)
     if vae is None:
         return
     for method_name in ("enable_slicing", "enable_tiling"):
         method = getattr(vae, method_name, None)
         if callable(method):
-            method()
+            try:
+                method()
+            except NotImplementedError:
+                continue
+
+
+def _generator_device(
+    pipeline_class_name: str,
+    offload_mode: ResolvedOffloadMode,
+    device: str,
+) -> str:
+    """Pick the device for ``torch.Generator`` matching pipeline behavior.
+
+    Most offloaded pipelines sample initial noise on CPU, while
+    ``LTXImageToVideoPipeline`` passes ``generator`` into CUDA-device noise
+    draws during VAE decoding and raises ``RuntimeError`` for a CPU generator.
+    """
+    if pipeline_class_name == "LTXImageToVideoPipeline":
+        return device
+    return "cpu" if offload_mode != "none" else device
 
 
 def _adapt_pipeline_kwargs(
@@ -639,8 +663,10 @@ class VideoGenerator:
             if self._pipeline is None:
                 raise RuntimeError("video pipeline is not loaded")
             input_image = _load_image(image)
-            generator_device = (
-                "cpu" if self._cpu_offload_mode_active != "none" else self.device
+            generator_device = _generator_device(
+                self._pipeline_class_name(),
+                self._cpu_offload_mode_active,
+                self.device,
             )
             generator = torch.Generator(device=generator_device).manual_seed(seed)
             output = self._pipeline(
