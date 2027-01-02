@@ -1921,6 +1921,12 @@ on a rocky battlefield at sunset), using each model's native settings
 <li><strong><code>FLUX_2_KLEIN_4B</code></strong> requires <code>tokenizer/chat_template.jinja</code> in the
   local cache; without it offline loading fails with
   <code>tokenizer.chat_template is not set</code>.</li>
+<li><strong>Under an 8 GB cap (<code>7.2 GiB</code> allocator limit):</strong> <code>FLUX_2_KLEIN_4B</code>
+  (<code>sequential</code>) rendered <code>1024×1024</code> in <code>18.84 s</code> with just
+  <strong><code>2 455 MiB</code></strong> allocated; <code>SD_TURBO</code> (<code>none</code>, <code>3 097 MiB</code>, <code>5.75 s</code>),
+  <code>SDXL_TURBO</code> (<code>model</code>, <code>5 083 MiB</code>, <code>21.21 s</code>), <code>SANA_1600M_1024PX</code>
+  (<code>model</code>, <code>5 088 MiB</code>, <code>23.41 s</code>) and <code>SDXL_BASE_1_0</code> (<code>model</code>,
+  <code>5 334 MiB</code>, <code>29.09 s</code>) all completed under 8 GB.</li>
 </ul>
 </div>
 <h2 id="vram-ram-nvme-tiering-for-hybrid-moes-qwen4-35b-a3b">VRAM / RAM / NVMe tiering for hybrid MoEs (<code>Qwen4-35B-A3B</code>)<a class="headerlink" href="#vram-ram-nvme-tiering-for-hybrid-moes-qwen4-35b-a3b" title="Permanent link">&para;</a></h2>

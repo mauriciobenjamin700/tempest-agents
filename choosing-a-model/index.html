@@ -1918,6 +1918,12 @@ O tempo inclui carga do pipeline + geração:</p>
 <li><strong><code>FLUX_2_KLEIN_4B</code></strong> precisa do arquivo <code>tokenizer/chat_template.jinja</code>
   no cache local; sem ele o carregamento offline falha com
   <code>tokenizer.chat_template is not set</code>.</li>
+<li><strong>Sob teto de 8 GB (<code>7,2 GiB</code> no alocador):</strong> <code>FLUX_2_KLEIN_4B</code>
+  (<code>sequential</code>) gerou <code>1024×1024</code> em <code>18,84 s</code> com apenas <strong><code>2 455 MiB</code></strong>
+  alocados; <code>SD_TURBO</code> (<code>none</code>, <code>3 097 MiB</code>, <code>5,75 s</code>), <code>SDXL_TURBO</code>
+  (<code>model</code>, <code>5 083 MiB</code>, <code>21,21 s</code>), <code>SANA_1600M_1024PX</code> (<code>model</code>,
+  <code>5 088 MiB</code>, <code>23,41 s</code>) e <code>SDXL_BASE_1_0</code> (<code>model</code>, <code>5 334 MiB</code>,
+  <code>29,09 s</code>) também passaram sem estourar 8 GB.</li>
 </ul>
 </div>
 <h2 id="tiering-vram-ram-nvme-em-moes-hibridos-qwen4-35b-a3b">Tiering VRAM / RAM / NVMe em MoEs híbridos (<code>Qwen4-35B-A3B</code>)<a class="headerlink" href="#tiering-vram-ram-nvme-em-moes-hibridos-qwen4-35b-a3b" title="Permanent link">&para;</a></h2>

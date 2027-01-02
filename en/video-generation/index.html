@@ -840,6 +840,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#measured-benchmark-under-an-8-gb-cap-72-gib-allocator-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured benchmark under an 8 GB cap (7.2 GiB allocator limit)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operational-notes-for-http-services-eg-tempest-ai" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1515,6 +1526,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#measured-benchmark-under-an-8-gb-cap-72-gib-allocator-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured benchmark under an 8 GB cap (7.2 GiB allocator limit)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operational-notes-for-http-services-eg-tempest-ai" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1570,11 +1592,11 @@ and tracing.</p>
 <div class="admonition tip">
 <p class="admonition-title">CUDA 12 <code>torch</code> compatibility</p>
 <p>The <code>[video]</code> extra declares <code>av&gt;=11.0.0</code>, <code>diffusers&gt;=0.39.0</code>,
-<code>pillow&gt;=13.0.0</code> and <code>tempest-common[image]&gt;=0.3.0</code>, with <strong>no</strong> upper
-bounds and no forced <code>torch</code> build. MP4 encoding uses <strong>PyAV</strong> (<code>libx264</code>
-+ <code>yuv420p</code>) directly in memory (<code>io.BytesIO</code>), without <code>imageio-ffmpeg</code>
-or an <code>ffmpeg</code> subprocess — safe alongside <code>faster-whisper</code> (<code>ctranslate2</code>
-/ CUDA 12).</p>
+<code>pillow&gt;=13.0.0</code>, <code>sentencepiece&gt;=0.2.0</code> and <code>tempest-common[image]&gt;=0.3.0</code>,
+with <strong>no</strong> upper bounds and no forced <code>torch</code> build. MP4 encoding uses
+<strong>PyAV</strong> (<code>libx264</code> + <code>yuv420p</code>) directly in memory (<code>io.BytesIO</code>),
+without <code>imageio-ffmpeg</code> or an <code>ffmpeg</code> subprocess — safe alongside
+<code>faster-whisper</code> (<code>ctranslate2</code> / CUDA 12).</p>
 </div>
 <h2 id="i2v-model-comparison">I2V model comparison<a class="headerlink" href="#i2v-model-comparison" title="Permanent link">&para;</a></h2>
 <p>Sizes below were measured from public Hugging Face Hub blobs and <code>safetensors</code>
@@ -1907,6 +1929,95 @@ opt into conditional community terms:</p>
 <a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a>
 <a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </code></pre></div>
+<h2 id="measured-benchmark-under-an-8-gb-cap-72-gib-allocator-limit">Measured benchmark under an 8 GB cap (<code>7.2 GiB</code> allocator limit)<a class="headerlink" href="#measured-benchmark-under-an-8-gb-cap-72-gib-allocator-limit" title="Permanent link">&para;</a></h2>
+<p>Measured on an RTX 4070 Ti SUPER (<code>torch.cuda.set_per_process_memory_fraction</code>
+capped at <code>7.2 GiB</code> so the full process stays <code>&lt;= 8 GiB</code>), using a
+<code>1024×1024</code> <code>FLUX_2_KLEIN_4B</code> render as input:</p>
+<table>
+<thead>
+<tr>
+<th>Model &amp; config</th>
+<th>Offload</th>
+<th style="text-align: right;">Load</th>
+<th style="text-align: right;">Render + MP4</th>
+<th style="text-align: right;">Peak alloc</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LTX_VIDEO_0_9_5</code> · <code>704×480 · 49f · 30 steps</code></td>
+<td><code>sequential</code></td>
+<td style="text-align: right;"><code>4.22 s</code></td>
+<td style="text-align: right;"><code>42.22 s</code></td>
+<td style="text-align: right;"><code>1 194 MiB</code></td>
+<td>OK (<code>756 KB</code>)</td>
+</tr>
+<tr>
+<td><code>LTX_VIDEO_0_9_5</code> · <code>704×480 · 97f · 50 steps</code></td>
+<td><code>sequential</code></td>
+<td style="text-align: right;"><code>4.18 s</code></td>
+<td style="text-align: right;"><code>127.14 s</code></td>
+<td style="text-align: right;"><code>2 326 MiB</code></td>
+<td>OK (<code>1.19 MB</code>)</td>
+</tr>
+<tr>
+<td><code>LTX_VIDEO_0_9_5</code> · <code>704×480 · 161f · 50 steps</code></td>
+<td><code>sequential</code></td>
+<td style="text-align: right;"><code>4.42 s</code></td>
+<td style="text-align: right;"><code>217.02 s</code></td>
+<td style="text-align: right;"><code>3 835 MiB</code></td>
+<td>OK (<code>2.09 MB</code>)</td>
+</tr>
+<tr>
+<td><code>SVD_XT</code> · <code>1024×576 · 25f</code> <em>(default)</em></td>
+<td><code>none</code>/<code>model</code>/<code>seq</code></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><code>5 735–6 660 MiB</code></td>
+<td>OOM (UNet activations)</td>
+</tr>
+<tr>
+<td><code>SVD_XT</code> · <code>768×432 · 25f</code> (<code>chunk=2</code>)</td>
+<td><code>model</code></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><code>7 251 MiB</code></td>
+<td>OOM</td>
+</tr>
+<tr>
+<td><code>SVD_XT</code> · <code>576×320 · 25f</code> (<code>chunk=4</code>)</td>
+<td><code>model</code></td>
+<td style="text-align: right;"><code>3.40 s</code></td>
+<td style="text-align: right;"><code>26.43 s</code></td>
+<td style="text-align: right;"><code>5 585 MiB</code></td>
+<td>OK (<code>371 KB</code>)</td>
+</tr>
+<tr>
+<td><code>SVD_XT</code> · <code>768×432 · 14f</code> (<code>chunk=2</code>)</td>
+<td><code>none</code></td>
+<td style="text-align: right;"><code>4.23 s</code></td>
+<td style="text-align: right;"><code>25.25 s</code></td>
+<td style="text-align: right;"><code>6 823 MiB</code></td>
+<td>OK (<code>289 KB</code>)</td>
+</tr>
+<tr>
+<td><code>SVD_XT</code> · <code>1024×576 · 14f</code> (<code>chunk=2</code>)</td>
+<td><code>sequential</code></td>
+<td style="text-align: right;"><code>4.93 s</code></td>
+<td style="text-align: right;"><code>197.19 s</code></td>
+<td style="text-align: right;"><code>4 478 MiB</code></td>
+<td>OK (<code>373 KB</code>)</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Practical takeaway for 8 GB (and 6 GB) GPUs</p>
+<p>For video, <strong>activations outweigh weights</strong>: <code>LTX_VIDEO_0_9_5</code> with
+<code>sequential</code> offload renders even the <strong>full native 161 frames
+(<code>6.7 s @ 24 fps</code>) in just <code>3.75 GiB</code> allocated</strong>, whereas <code>SVD_XT</code> must
+lower resolution or <code>num_frames</code> to fit under 8 GB.</p>
+</div>
 <h2 id="operational-notes-for-http-services-eg-tempest-ai">Operational notes for HTTP services (e.g., <code>tempest-ai</code>)<a class="headerlink" href="#operational-notes-for-http-services-eg-tempest-ai" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Prefer async jobs over short synchronous routes.</strong> On consumer GPUs, a
