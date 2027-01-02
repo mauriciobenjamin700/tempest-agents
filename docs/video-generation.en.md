@@ -34,24 +34,41 @@ headers on `2027-01-02`. When a repository ships `float32` shards loaded as
 `bfloat16` at runtime (such as `Wan2.1`, `Wan2.2` and T5 encoders), the table
 lists the **runtime (`bf16`)** footprint alongside the raw download size.
 
-| Member (`VideoModelEnum`) | License | Kind | Gated | Runtime (largest comp.) | Download | Rec. VRAM | Offload 16 / 8 / 6 GB | Native (`W×H · frames · fps`) | `neg_prompt` / T2V |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `SVD_XT` | `stabilityai-svd-community` | Conditional (< US$1M/yr) | No | 4.20 GiB (`2.84` GiB) | 4.20 GiB (`fp16`) | 6.0 GiB | `none` / `model` / `seq` | `1024×576 · 25 · 7` | No / No |
-| `SVD_XT_1_1` | `stabilityai-svd-1-1-community` | Conditional (< US$1M/yr) | Yes | 4.20 GiB (`2.84` GiB) | 4.20 GiB (`fp16`) | 6.0 GiB | `none` / `model` / `seq` | `1024×576 · 25 · 6` | No / No |
-| `LTX_VIDEO` | `ltxv-open-weights-0.x` | Conditional (< US$10M/yr) | No | ~14.01 GiB (`8.87` GiB) | 26.47 GiB* | 19.0 GiB | `model` / `seq` / `seq` | `704×480 · 161 · 24` | Yes / Yes |
-| `LTX_VIDEO_0_9_5` | `OpenRAIL-M` | Conditional | No | ~14.77 GiB (`8.87` GiB) | 23.65 GiB | 20.0 GiB | `model` / `seq` / `seq` | `704×480 · 161 · 24` | Yes / Yes |
-| `SKYREELS_V2_I2V_1_3B` | `skywork-community` | Conditional | No | ~15.15 GiB (`10.58` GiB) | 29.82 GiB | 21.0 GiB | `model` / `seq` / `seq` | `960×544 · 97 · 24` | Yes / No |
-| `COGVIDEOX_5B_I2V` | `cogvideox-license` | Conditional (register)** | No | 20.15 GiB (`10.48` GiB) | 20.15 GiB | 28.0 GiB | `model` / `seq` / `seq` | `720×480 · 49 · 8` | Yes / No |
-| `COGVIDEOX_1_5_5B_I2V` | `cogvideox-license` | Conditional (register)** | No | ~20.05 GiB (`10.38` GiB) | 28.92 GiB | 28.0 GiB | `model` / `seq` / `seq` | `1360×768 · 81 · 8` | Yes / No |
-| `WAN_2_1_I2V_14B_480P` | `Apache-2.0` | Permissive | No | ~42.77 GiB (`30.54` GiB) | 83.89 GiB | 58.0 GiB | `seq` / `seq` / `seq` | `832×480 · 81 · 16` | Yes / No |
-| `WAN_2_1_I2V_14B_720P` | `Apache-2.0` | Permissive | No | ~42.77 GiB (`30.54` GiB) | 83.89 GiB | 58.0 GiB | `seq` / `seq` / `seq` | `1280×720 · 81 · 16` | Yes / No |
-| `WAN_2_2_I2V_A14B` | `Apache-2.0` | Permissive | No | ~64.29 GiB (`26.62` GiB) | 117.52 GiB | 87.0 GiB | `seq` / `seq` / `seq` | `832×480 · 81 · 16` | Yes / No |
+### License and size
 
-\* `Lightricks/LTX-Video` also keeps 209.9 GiB of single-file checkpoints at
-the repository root that `diffusers` ignores; only the diffusers subfolders
-(`text_encoder`, `transformer`, `vae`) are downloaded.
-\*\* The `CogVideoX` license is free for academic research and requires
-registering for a basic commercial license at `open.bigmodel.cn/mla/form`.
+| Member (`VideoModelEnum`) | License | Kind | Gated | Runtime (largest) | Download |
+| --- | --- | --- | --- | --- | --- |
+| `SVD_XT` | `stabilityai-svd-community` | Conditional (< US$1M/yr) | No | 4.20 GiB (`2.84`) | 4.20 GiB (`fp16`) |
+| `SVD_XT_1_1` | `stabilityai-svd-1-1-community` | Conditional (< US$1M/yr) | Yes | 4.20 GiB (`2.84`) | 4.20 GiB (`fp16`) |
+| `LTX_VIDEO` | `ltxv-open-weights-0.x` | Conditional (< US$10M/yr) | No | ~14.01 GiB (`8.87`) | 26.47 GiB* |
+| `LTX_VIDEO_0_9_5` | `OpenRAIL-M` | Conditional | No | ~14.77 GiB (`8.87`) | 23.65 GiB |
+| `SKYREELS_V2_I2V_1_3B` | `skywork-community` | Conditional | No | ~15.15 GiB (`10.58`) | 29.82 GiB |
+| `COGVIDEOX_5B_I2V` | `cogvideox-license` | Conditional (register)** | No | 20.15 GiB (`10.48`) | 20.15 GiB |
+| `COGVIDEOX_1_5_5B_I2V` | `cogvideox-license` | Conditional (register)** | No | ~20.05 GiB (`10.38`) | 28.92 GiB |
+| `WAN_2_1_I2V_14B_480P` | `Apache-2.0` | Permissive | No | ~42.77 GiB (`30.54`) | 83.89 GiB |
+| `WAN_2_1_I2V_14B_720P` | `Apache-2.0` | Permissive | No | ~42.77 GiB (`30.54`) | 83.89 GiB |
+| `WAN_2_2_I2V_A14B` | `Apache-2.0` | Permissive | No | ~64.29 GiB (`26.62`) | 117.52 GiB |
+
+- \* `Lightricks/LTX-Video` also keeps 209.9 GiB of single-file checkpoints
+  at the repository root that `diffusers` ignores; only the diffusers
+  subfolders (`text_encoder`, `transformer`, `vae`) are downloaded.
+- \*\* The `CogVideoX` license is free for academic research and requires
+  registering for a basic commercial license at `open.bigmodel.cn/mla/form`.
+
+### VRAM, offload and native parameters
+
+| Member (`VideoModelEnum`) | Rec. VRAM | Offload 16 / 8 / 6 GB | Native (`W×H · f · fps`) | `neg_prompt` | T2V |
+| --- | --- | --- | --- | --- | --- |
+| `SVD_XT` | 6.0 GiB | `none` / `none` / `model` | `1024×576 · 25 · 7` | No | No |
+| `SVD_XT_1_1` | 6.0 GiB | `none` / `none` / `model` | `1024×576 · 25 · 6` | No | No |
+| `LTX_VIDEO` | 19.0 GiB | `model` / `seq` / `seq` | `704×480 · 161 · 24` | Yes | Yes |
+| `LTX_VIDEO_0_9_5` | 20.0 GiB | `model` / `seq` / `seq` | `704×480 · 161 · 24` | Yes | Yes |
+| `SKYREELS_V2_I2V_1_3B` | 21.0 GiB | `model` / `seq` / `seq` | `960×544 · 97 · 24` | Yes | No |
+| `COGVIDEOX_5B_I2V` | 28.0 GiB | `model` / `seq` / `seq` | `720×480 · 49 · 8` | Yes | No |
+| `COGVIDEOX_1_5_5B_I2V` | 28.0 GiB | `model` / `seq` / `seq` | `1360×768 · 81 · 8` | Yes | No |
+| `WAN_2_1_I2V_14B_480P` | 58.0 GiB | `seq` / `seq` / `seq` | `832×480 · 81 · 16` | Yes | No |
+| `WAN_2_1_I2V_14B_720P` | 58.0 GiB | `seq` / `seq` / `seq` | `1280×720 · 81 · 16` | Yes | No |
+| `WAN_2_2_I2V_A14B` | 87.0 GiB | `seq` / `seq` / `seq` | `832×480 · 81 · 16` | Yes | No |
 
 !!! note "Offload with `VIDEO_VRAM_OVERHEAD_MULTIPLIER = 1.35`"
     Video reserves more headroom than image (`1.25×`) because temporal
@@ -167,19 +184,27 @@ To force a CUDA offload strategy or tune `SVD_XT` decode chunking:
 
 ```python
 # docs-example: skip (downloads weights from Hugging Face)
+import asyncio
+
 from tempest_agents.genai import VideoGenerator, VideoModelEnum
 
-gen = VideoGenerator.from_profile(
-    VideoModelEnum.SVD_XT,
-    cpu_offload="model",
-    reserve_vram_bytes=1 * 1024**3,
-)
-video = await gen.generate_from_image(
-    "input.png",
-    decode_chunk_size=2,
-    motion_bucket_id=127,
-)
-gen.unload()
+
+async def main() -> None:
+    gen = VideoGenerator.from_profile(
+        VideoModelEnum.SVD_XT,
+        cpu_offload="model",
+        reserve_vram_bytes=1 * 1024**3,
+    )
+    video = await gen.generate_from_image(
+        "input.png",
+        decode_chunk_size=2,
+        motion_bucket_id=127,
+    )
+    print(video.num_frames, video.fps)
+    gen.unload()
+
+
+asyncio.run(main())
 ```
 
 ## Operational notes for HTTP services (e.g., `tempest-ai`)

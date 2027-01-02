@@ -27,7 +27,7 @@ would cap the lock of every project that installs the package):
 | --- | --- |
 | `httpx` | `>=0.28.1` |
 | `pydantic` | `>=2.13.5` |
-| `tempest-common` | `>=0.1.0` |
+| `tempest-common` | `>=0.3.0` |
 
 With the base alone you already have `Agent`, tools, memory, RAG with
 `InMemoryVectorStore`, `AIChatPipeline`, the errors and the three HTTP model
@@ -89,6 +89,7 @@ only.)
 | `[sound]` | diffusion audio generation (`AudioGenerator`) | `diffusers` |
 | `[structured]` | grammar-enforced JSON output on a local model | `lm-format-enforcer` |
 | `[tts-coqui]` | speech synthesis with Coqui XTTS | `coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six` |
+| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`VideoGenerator`) | `av>=11.0.0`, `diffusers>=0.39.0`, `pillow>=13.0.0`, `tempest-common[image]>=0.3.0` |
 | `[vlm]` | vision models (`VisionTextGenerator`) | `pillow`, `torchvision`, `tempest-common[image]` |
 
 !!! tip "`[ollama]`, `[hosted]` and `[decision-http]` bring nothing new today"

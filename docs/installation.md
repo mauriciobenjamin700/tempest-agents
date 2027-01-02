@@ -27,7 +27,7 @@ travaria o lock de todo projeto que instala o pacote):
 | --- | --- |
 | `httpx` | `>=0.28.1` |
 | `pydantic` | `>=2.13.5` |
-| `tempest-common` | `>=0.1.0` |
+| `tempest-common` | `>=0.3.0` |
 
 Só com a base você já tem o `Agent`, as ferramentas, a memória, o RAG com
 `InMemoryVectorStore`, o `AIChatPipeline`, os erros e os três clientes HTTP de
@@ -87,6 +87,7 @@ ImportError: Hybrid search requires the optional [rag] extra (rank-bm25). Instal
 | `[sound]` | geração de áudio por difusão (`AudioGenerator`) | `diffusers` |
 | `[structured]` | saída JSON garantida por gramática em modelo local | `lm-format-enforcer` |
 | `[tts-coqui]` | síntese de voz com Coqui XTTS | `coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six` |
+| `[video]` | geração de vídeo Image-to-Video e encode MP4 em memória (`VideoGenerator`) | `av>=11.0.0`, `diffusers>=0.39.0`, `pillow>=13.0.0`, `tempest-common[image]>=0.3.0` |
 | `[vlm]` | modelos de visão (`VisionTextGenerator`) | `pillow`, `torchvision`, `tempest-common[image]` |
 
 !!! tip "`[ollama]`, `[hosted]` e `[decision-http]` não trazem nada novo hoje"
