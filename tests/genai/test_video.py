@@ -292,9 +292,7 @@ def test_apply_memory_optimizations_calls_vae_hooks() -> None:
 
 def test_generator_device_uses_cuda_for_ltx_with_offload() -> None:
     """LTX keeps its generator on CUDA even when CPU offload is enabled."""
-    assert (
-        _generator_device("LTXImageToVideoPipeline", "sequential", "cuda") == "cuda"
-    )
+    assert _generator_device("LTXImageToVideoPipeline", "sequential", "cuda") == "cuda"
     assert _generator_device("LTXImageToVideoPipeline", "none", "cpu") == "cpu"
     assert (
         _generator_device("StableVideoDiffusionPipeline", "sequential", "cuda") == "cpu"
