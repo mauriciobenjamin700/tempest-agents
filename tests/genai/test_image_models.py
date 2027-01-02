@@ -436,7 +436,7 @@ class TestImageGeneratorProfilesAndOffload:
         gen.load()
         _, kwargs = fake.AutoPipelineForText2Image.calls[0]
         assert kwargs["variant"] == "fp16"
-        assert kwargs["torch_dtype"] == "float16"
+        assert kwargs["dtype"] == "float16"
         assert fake.pipeline.moved_to == "cuda"
         assert gen.cpu_offload_active is False
 

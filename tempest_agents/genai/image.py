@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from tempest_common.lifecycle import ModelLifecycle
 
+from tempest_agents.genai._diffusion import diffusers_dtype_kwarg
 from tempest_agents.genai._images import load_upright_rgb
 from tempest_agents.genai.catalog import ImageModelEnum
 from tempest_agents.genai.hardware import DEFAULT_DESKTOP_VRAM_MARGIN_BYTES
@@ -549,7 +550,10 @@ class ImageGenerator:
         """
         torch, diffusers = _require_diffusers()
         kwargs: dict[str, Any] = {
-            "torch_dtype": getattr(torch, self.dtype.value),
+            **diffusers_dtype_kwarg(
+                getattr(torch, self.dtype.value),
+                overrides=self.pipeline_kwargs,
+            ),
             **self.source.loader_kwargs(),
             **self.pipeline_kwargs,
         }

@@ -162,7 +162,7 @@ class TestLoad:
         generator.load()
         loaded = fake.AutoPipelineForText2Image.load_kwargs
         assert loaded["model_id"] == "org/diffusion"
-        assert loaded["torch_dtype"] == "float32"
+        assert loaded["dtype"] == "float32"
         assert loaded["revision"] == "sha1"
         assert loaded["cache_dir"] == "/models"
         assert loaded["local_files_only"] is True
@@ -220,6 +220,7 @@ class TestLoad:
         )
         generator.load()
         assert fake.AutoPipelineForText2Image.load_kwargs["torch_dtype"] == "float16"
+        assert "dtype" not in fake.AutoPipelineForText2Image.load_kwargs
 
     def test_absent_pipeline_kwargs_add_nothing(
         self, monkeypatch: pytest.MonkeyPatch
@@ -228,7 +229,7 @@ class TestLoad:
         ImageGenerator("org/diffusion", device="cpu").load()
         assert set(fake.AutoPipelineForText2Image.load_kwargs) == {
             "model_id",
-            "torch_dtype",
+            "dtype",
         }
 
     def test_caller_dict_is_not_aliased(self, monkeypatch: pytest.MonkeyPatch) -> None:

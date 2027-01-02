@@ -8,6 +8,7 @@ offload rules without duplicating code.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Literal
 
 from tempest_agents.genai.schemas import HardwareInfo
@@ -71,8 +72,43 @@ def offload_mode_for_budget(
     return "model"
 
 
+def diffusers_dtype_kwarg[DtypeT](
+    dtype: DtypeT,
+    *,
+    overrides: Mapping[str, object] | None = None,
+) -> dict[str, DtypeT]:
+    """Return ``dtype`` or ``torch_dtype`` for ``diffusers.from_pretrained``.
+
+    When ``overrides`` already specifies ``"dtype"`` or ``"torch_dtype"``,
+    returns ``{}`` so caller overrides win without raising ``ValueError`` in
+    ``diffusers`` for passing both keywords simultaneously. Uses feature
+    detection on ``diffusers.utils.deprecation_utils._resolve_dtype`` so
+    modern releases emit no deprecation warning while older ones keep
+    receiving ``torch_dtype``.
+
+    Args:
+        dtype (DtypeT): Resolved torch dtype instance.
+        overrides (Mapping[str, object] | None): Caller-supplied
+            ``pipeline_kwargs``.
+
+    Returns:
+        dict[str, DtypeT]: Single-entry keyword mapping, or ``{}`` when
+        overridden by the caller.
+    """
+    if overrides is not None and ("dtype" in overrides or "torch_dtype" in overrides):
+        return {}
+    try:
+        from diffusers.utils import deprecation_utils
+
+        key = "dtype" if hasattr(deprecation_utils, "_resolve_dtype") else "torch_dtype"
+    except ImportError:
+        key = "torch_dtype"
+    return {key: dtype}
+
+
 __all__: list[str] = [
     "ResolvedOffloadMode",
+    "diffusers_dtype_kwarg",
     "offload_mode_for_budget",
     "pick_device_and_vram",
 ]

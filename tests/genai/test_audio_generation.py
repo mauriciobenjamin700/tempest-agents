@@ -280,7 +280,7 @@ class TestLoad:
         generator.load()
         kwargs = diffusers.DiffusionPipeline.load_kwargs
         assert kwargs["model_id"] == "cvssp/audioldm-s-full-v2"
-        assert kwargs["torch_dtype"] == "float32"
+        assert kwargs["dtype"] == "float32"
         assert kwargs["local_files_only"] is True
         assert generator.pipeline.moved_to == "cpu"
 

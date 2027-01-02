@@ -25,6 +25,7 @@ from tempest_agents.genai import (
     VideoGenerator,
     VideoModelEnum,
 )
+from tempest_agents.genai._diffusion import diffusers_dtype_kwarg
 from tempest_agents.genai.video import (
     _adapt_pipeline_kwargs,
     _apply_memory_optimizations,
@@ -298,6 +299,13 @@ def test_generator_device_uses_cuda_for_ltx_with_offload() -> None:
         _generator_device("StableVideoDiffusionPipeline", "sequential", "cuda") == "cpu"
     )
     assert _generator_device("StableVideoDiffusionPipeline", "none", "cuda") == "cuda"
+
+
+def test_diffusers_dtype_kwarg_avoids_conflicts() -> None:
+    """Uses ``dtype`` on diffusers 0.43+ and defers to caller overrides."""
+    assert diffusers_dtype_kwarg("bf16") == {"dtype": "bf16"}
+    assert diffusers_dtype_kwarg("bf16", overrides={"torch_dtype": "fp16"}) == {}
+    assert diffusers_dtype_kwarg("bf16", overrides={"dtype": "fp16"}) == {}
 
 
 def test_encode_mp4_roundtrips_pil_and_numpy_frames() -> None:

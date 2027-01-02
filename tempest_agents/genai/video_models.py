@@ -1,6 +1,6 @@
 """Image-to-Video model profiles, licensing metadata and recommendations.
 
-While :class:`~tempest_agents.genai.catalog.VideoModelEnum` names the
+While `VideoModelEnum` names the
 Hugging Face checkpoints, this module records the facts needed to pick one
 safely and run it without exhausting VRAM:
 
@@ -125,7 +125,7 @@ class VideoModelProfile(BaseSchema):
         diffusers_pipeline_class (str): Explicit diffusers pipeline class
             name used to load this checkpoint for Image-to-Video.
         quality_rank (int): Relative ordering used by
-            :func:`recommend_video_model` (higher is better).
+            `recommend_video_model` (higher is better).
         notes (str): Operational guidance, including Hub download size and
             consumer GPU limitations.
     """
@@ -158,7 +158,7 @@ class VideoModelProfile(BaseSchema):
     notes: str = ""
 
     def to_default_config(self) -> VideoGenerationConfig:
-        """Build a :class:`VideoGenerationConfig` with this model's defaults.
+        """Build a `VideoGenerationConfig` with this model's defaults.
 
         Returns:
             VideoGenerationConfig: Config carrying ``steps``,
@@ -583,15 +583,15 @@ VIDEO_MODEL_PROFILES: Final[MappingProxyType[VideoModelEnum, VideoModelProfile]]
         },
     )
 )
-"""Immutable catalog of Image-to-Video profiles indexed by :class:`VideoModelEnum`."""
+"""Immutable catalog of Image-to-Video profiles indexed by `VideoModelEnum`."""
 
 
 class VideoModelRecommendation(BaseSchema):
-    """Result of :func:`recommend_video_model` for one usage tier and host.
+    """Result of `recommend_video_model` for one usage tier and host.
 
     Attributes:
         usage (VideoUsageEnum): Requested usage tier.
-        model_id (str): Recommended model id from :class:`VideoModelEnum`.
+        model_id (str): Recommended model id from `VideoModelEnum`.
         profile (VideoModelProfile): Full metadata for the selected model.
         device (str): Resolved device (``"cuda"``, ``"mps"`` or ``"cpu"``).
         fits_full_vram (bool): Whether the full pipeline is expected to fit
@@ -630,7 +630,7 @@ def get_video_model_profile(model_id: str) -> VideoModelProfile | None:
     """Look up the static profile for a known Hugging Face video model id.
 
     Args:
-        model_id (str): Model id or :class:`VideoModelEnum` value.
+        model_id (str): Model id or `VideoModelEnum` value.
 
     Returns:
         VideoModelProfile | None: The matching profile, or ``None`` for a
@@ -698,7 +698,7 @@ def resolve_video_cpu_offload_mode(
 
     Only applies on CUDA: unknown model ids keep ``"none"``. When effective
     free VRAM cannot hold the full pipeline (weights times
-    :data:`VIDEO_VRAM_OVERHEAD_MULTIPLIER`), returns ``"sequential"`` if the
+    `VIDEO_VRAM_OVERHEAD_MULTIPLIER`), returns ``"sequential"`` if the
     measured largest submodule alone exceeds effective VRAM, and ``"model"``
     otherwise.
 
@@ -770,7 +770,7 @@ def recommend_video_model(
 ) -> VideoModelRecommendation:
     """Recommend an Image-to-Video model for ``usage`` and host hardware.
 
-    For :attr:`VideoUsageEnum.COMMERCIAL`, only permissive licenses
+    For `VideoUsageEnum.COMMERCIAL`, only permissive licenses
     (Apache-2.0) are eligible unless ``allow_conditional_license=True``. By
     default, non-gated checkpoints are preferred so callers can run without
     configuring a Hugging Face token.

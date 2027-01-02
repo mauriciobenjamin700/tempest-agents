@@ -1,10 +1,10 @@
 """Local Image-to-Video generation over HuggingFace diffusers and PyAV.
 
-:class:`VideoGenerator` mirrors :class:`~tempest_agents.genai.ImageGenerator`
+`VideoGenerator` mirrors `ImageGenerator`
 so services that already self-host image or text models reuse the same
-conventions: lazy load under :class:`~tempest_common.lifecycle.ModelLifecycle`,
+conventions: lazy load under `ModelLifecycle`,
 automatic CUDA CPU offload (``auto`` / ``model`` / ``sequential`` / ``none``),
-``idle_unload_seconds``, default concurrency ``1``, :meth:`from_profile`,
+``idle_unload_seconds``, default concurrency ``1``, `from_profile`,
 optional Prometheus metrics and OpenTelemetry spans.
 
 Video synthesis is **much** heavier than still-image rendering: a single
@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from tempest_common.lifecycle import ModelLifecycle
 
-from tempest_agents.genai._diffusion import ResolvedOffloadMode
+from tempest_agents.genai._diffusion import ResolvedOffloadMode, diffusers_dtype_kwarg
 from tempest_agents.genai._images import load_upright_rgb
 from tempest_agents.genai.catalog import VideoModelEnum
 from tempest_agents.genai.hardware import DEFAULT_DESKTOP_VRAM_MARGIN_BYTES
@@ -338,7 +338,7 @@ class VideoGenerator:
         cpu_offload (CpuOffloadMode): Configured CUDA offload strategy.
         reserve_vram_bytes (int): Desktop/OS VRAM headroom reserved on CUDA.
         idle_unload_seconds (float | None): Idle threshold used by
-            :meth:`unload_if_idle`.
+            `unload_if_idle`.
         metrics (GenAIMetrics | None): Optional Prometheus tracker.
     """
 
@@ -462,7 +462,7 @@ class VideoGenerator:
         hardware: HardwareInfo | None = None,
         metrics: GenAIMetrics | None = None,
     ) -> VideoGenerator:
-        """Build a :class:`VideoGenerator` pre-configured from its profile.
+        """Build a `VideoGenerator` pre-configured from its profile.
 
         Args:
             model_id (str | VideoModelEnum): Catalogued video model id.
@@ -489,7 +489,7 @@ class VideoGenerator:
 
         Raises:
             ValueError: When ``model_id`` is not in
-                :data:`~tempest_agents.genai.video_models.VIDEO_MODEL_PROFILES`.
+                `VIDEO_MODEL_PROFILES`.
         """
         resolved_id = str(model_id)
         profile = get_video_model_profile(resolved_id)
@@ -534,7 +534,7 @@ class VideoGenerator:
 
     @property
     def profile(self) -> VideoModelProfile | None:
-        """Return the catalogued profile for :attr:`model_id`, if any."""
+        """Return the catalogued profile for `model_id`, if any."""
         return get_video_model_profile(self.model_id)
 
     @property
@@ -570,7 +570,7 @@ class VideoGenerator:
         self._lifecycle.load()
 
     def _resolve_offload_mode(self) -> ResolvedOffloadMode:
-        """Resolve which offload strategy :meth:`_build` should apply."""
+        """Resolve which offload strategy `_build` should apply."""
         if self.device != "cuda":
             return "none"
         if self.cpu_offload == "model":
@@ -599,7 +599,10 @@ class VideoGenerator:
         """Build the pipeline once under the lifecycle load lock."""
         torch, diffusers = _require_diffusers()
         kwargs: dict[str, Any] = {
-            "torch_dtype": getattr(torch, self.dtype.value),
+            **diffusers_dtype_kwarg(
+                getattr(torch, self.dtype.value),
+                overrides=self.pipeline_kwargs,
+            ),
             **self.source.loader_kwargs(),
             **self.pipeline_kwargs,
         }
@@ -640,7 +643,7 @@ class VideoGenerator:
             pass
 
     def unload_if_idle(self) -> bool:
-        """Free the pipeline when idle longer than :attr:`idle_unload_seconds`."""
+        """Free the pipeline when idle longer than `idle_unload_seconds`."""
         return self._lifecycle.unload_if_idle(self.idle_unload_seconds)
 
     def _resolve_seed(self, config: VideoGenerationConfig | None) -> int:

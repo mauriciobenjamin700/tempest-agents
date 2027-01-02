@@ -90,30 +90,30 @@ the same names from its usual paths. Routers (`make_genai_router`,
 | Extra | What for |
 | --- | --- |
 | `[audio]` | transcription (`faster-whisper`, `torch`) |
-| `[cache]` | Redis embedding and generation cache, `RedisFactStore` |
-| `[chroma]` | `ChromaVectorStore`, `ChatMemory` |
+| `[cache]` | Redis embedding and generation cache, `RedisFactStore` (`redis`) |
+| `[chroma]` | `ChromaVectorStore`, `ChatMemory` (`chromadb`) |
 | `[decision-http]` | decision model behind a `/v1/systemone` server (`httpx`, already in the base) |
-| `[decision-local]` | Hugging Face decision model pinned to a commit (`transformers>=5.17`, `torch`, `accelerate`) |
+| `[decision-local]` | Hugging Face decision model pinned to a commit (`transformers>=5.17.0`, `torch`, `huggingface-hub`, `safetensors`, `accelerate`) |
 | `[decision-tabular]` | tabular ONNX decision model (`ort-vision-sdk`, `onnx`) |
 | `[decision-vision]` | classifier/detector decision model (`ort-vision-sdk`) |
-| `[diarization]` | speaker diarization (`sherpa-onnx`) |
+| `[diarization]` | speaker diarization (`sherpa-onnx`, `sherpa-onnx-core`, `numpy`) |
 | `[hosted]` | Anthropic / OpenAI-compatible clients (`httpx`, already in the base) |
-| `[hub]` | Hugging Face Hub downloads and cache |
-| `[image]` | image generation (`diffusers`, `pillow`) |
-| `[local]` | Hugging Face models on this host (`transformers`, `torch`) |
+| `[hub]` | Hugging Face Hub downloads and cache (`huggingface-hub`) |
+| `[image]` | image generation (`diffusers`, `pillow`, `tempest-common[image]`) |
+| `[local]` | Hugging Face models on this host (`transformers`, `torch`, `accelerate`, `safetensors`, `huggingface-hub`) |
 | `[mcp]` | MCP server tools in an agent, and agent tools on a FastMCP server (`fastmcp`) |
 | `[metrics]` | hardware probe (`psutil`, `nvidia-ml-py`) |
 | `[ollama]` | Ollama clients (`httpx`, already in the base) |
-| `[onnx]` | ONNX Runtime embeddings |
-| `[otel]` | OpenTelemetry spans |
-| `[prometheus]` | Prometheus counters |
+| `[onnx]` | ONNX Runtime embeddings (`onnxruntime`, `tokenizers`) |
+| `[otel]` | OpenTelemetry spans (`opentelemetry-sdk`) |
+| `[prometheus]` | Prometheus counters (`prometheus-client`) |
 | `[quant]` | 4/8-bit quantization (`bitsandbytes`) |
-| `[rag]` | web search, page extraction, PDF, BM25 hybrid search |
-| `[sound]` | diffusion audio generation |
+| `[rag]` | web search, page extraction, PDF, BM25 hybrid search (`httpx`, `trafilatura`, `pymupdf`, `rank-bm25`) |
+| `[sound]` | diffusion audio generation (`diffusers`) |
 | `[structured]` | grammar-enforced JSON on local models (`lm-format-enforcer`) |
-| `[tts-coqui]` | Coqui XTTS speech synthesis |
-| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`av`, `diffusers`, `pillow`, `sentencepiece`) — [guide (PT-BR)](https://mauriciobenjamin700.github.io/tempest-agents/video-generation/) · [guide (EN-US)](https://mauriciobenjamin700.github.io/tempest-agents/en/video-generation/) |
-| `[vlm]` | vision-language models (`torchvision`, `pillow`) |
+| `[tts-coqui]` | Coqui XTTS speech synthesis (`coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six`) |
+| `[video]` | Image-to-Video generation and in-memory MP4 encoding (`av`, `diffusers`, `pillow`, `sentencepiece`, `tempest-common[image]`) — [guide (PT-BR)](https://mauriciobenjamin700.github.io/tempest-agents/video-generation/) · [guide (EN-US)](https://mauriciobenjamin700.github.io/tempest-agents/en/video-generation/) |
+| `[vlm]` | vision-language models (`pillow`, `torchvision`, `tempest-common[image]`) |
 
 ## Development
 

@@ -57,6 +57,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from tempest_common.lifecycle import ModelLifecycle
 
+from tempest_agents.genai._diffusion import diffusers_dtype_kwarg
 from tempest_agents.genai.hub import ModelRef
 from tempest_agents.genai.metrics import GenAIMetrics
 from tempest_agents.genai.schemas import (
@@ -478,7 +479,10 @@ class AudioGenerator:
         """
         torch, diffusers = _require_diffusers()
         kwargs: dict[str, Any] = {
-            "torch_dtype": getattr(torch, self.dtype.value),
+            **diffusers_dtype_kwarg(
+                getattr(torch, self.dtype.value),
+                overrides=self.pipeline_kwargs,
+            ),
             **self.source.loader_kwargs(),
             **self.pipeline_kwargs,
         }
