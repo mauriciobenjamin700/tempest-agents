@@ -795,6 +795,76 @@ class GeneratedImage(BaseSchema):
     )
 
 
+class GeneratedVideo(BaseSchema):
+    """One generated video clip plus metadata required to reproduce it.
+
+    Attributes:
+        data (bytes): Encoded video bytes (MP4 by default).
+        seed (int): RNG seed used for this generation.
+        width (int): Pixel width of the encoded clip.
+        height (int): Pixel height of the encoded clip.
+        num_frames (int): Total encoded frame count.
+        fps (int): Frame rate used during encoding.
+        duration_seconds (float): Approximate clip duration
+            (``num_frames / fps``).
+        mime_type (str): MIME type of ``data`` (``"video/mp4"``).
+        video_format (str): Container format, lowercase (``"mp4"``).
+    """
+
+    data: bytes = Field(
+        title="Video bytes",
+        description="The encoded video clip.",
+        examples=[b"<binary mp4 data>"],
+    )
+    seed: int = Field(
+        title="Seed",
+        description="The seed this clip was generated with.",
+        examples=[7],
+    )
+    width: int = Field(
+        gt=0,
+        title="Width",
+        description="Pixel width of the encoded clip.",
+        examples=[832],
+    )
+    height: int = Field(
+        gt=0,
+        title="Height",
+        description="Pixel height of the encoded clip.",
+        examples=[480],
+    )
+    num_frames: int = Field(
+        gt=0,
+        title="Number of frames",
+        description="Total frames in the encoded clip.",
+        examples=[49],
+    )
+    fps: int = Field(
+        gt=0,
+        title="Frames per second",
+        description="Frame rate of the encoded clip.",
+        examples=[8, 16, 24],
+    )
+    duration_seconds: float = Field(
+        gt=0.0,
+        title="Duration in seconds",
+        description="Clip duration computed from num_frames / fps.",
+        examples=[3.5, 5.06],
+    )
+    mime_type: str = Field(
+        default="video/mp4",
+        title="MIME type",
+        description="Media type of the encoded video bytes.",
+        examples=["video/mp4"],
+    )
+    video_format: str = Field(
+        default="mp4",
+        title="Format",
+        description="Container format, lowercase.",
+        examples=["mp4"],
+    )
+
+
 DTYPE_KWARG_RENAMED_IN: tuple[int, int] = (4, 56)
 """First ``transformers`` release that takes ``dtype`` on ``from_pretrained``.
 
@@ -851,6 +921,7 @@ __all__: list[str] = [
     "GenAIRequestLimits",
     "GeneratedAudio",
     "GeneratedImage",
+    "GeneratedVideo",
     "GenerationConfig",
     "HardwareInfo",
     "ImageGenerationConfig",

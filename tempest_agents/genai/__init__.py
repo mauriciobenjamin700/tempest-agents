@@ -363,6 +363,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.schemas import GenAIRequestLimits as GenAIRequestLimits
     from tempest_agents.genai.schemas import GeneratedAudio as GeneratedAudio
     from tempest_agents.genai.schemas import GeneratedImage as GeneratedImage
+    from tempest_agents.genai.schemas import GeneratedVideo as GeneratedVideo
     from tempest_agents.genai.schemas import GenerationConfig as GenerationConfig
     from tempest_agents.genai.schemas import GPUInfo as GPUInfo
     from tempest_agents.genai.schemas import HardwareInfo as HardwareInfo
@@ -418,6 +419,11 @@ if TYPE_CHECKING:
         ToolStreamingBackend as ToolStreamingBackend,
     )
     from tempest_agents.genai.tracing import genai_span as genai_span
+    from tempest_agents.genai.video import (
+        VideoDiffusionPipeline as VideoDiffusionPipeline,
+    )
+    from tempest_agents.genai.video import VideoGenerator as VideoGenerator
+    from tempest_agents.genai.video import VideoPipelineOutput as VideoPipelineOutput
     from tempest_agents.genai.video_models import (
         VIDEO_MODEL_PROFILES as VIDEO_MODEL_PROFILES,
     )
@@ -548,6 +554,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "generate_structured_list": "tempest_agents.genai.structured",
     "GeneratedAudio": "tempest_agents.genai.schemas",
     "GeneratedImage": "tempest_agents.genai.schemas",
+    "GeneratedVideo": "tempest_agents.genai.schemas",
     "GenerationCache": "tempest_agents.genai.generation_cache",
     "GenerationConfig": "tempest_agents.genai.schemas",
     "GenerationStoppedError": "tempest_agents.genai.text",
@@ -682,11 +689,14 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "truncate_messages": "tempest_agents.genai.tokens",
     "VIDEO_MODEL_PROFILES": "tempest_agents.genai.video_models",
     "VIDEO_VRAM_OVERHEAD_MULTIPLIER": "tempest_agents.genai.video_models",
+    "VideoDiffusionPipeline": "tempest_agents.genai.video",
     "VideoGenerationConfig": "tempest_agents.genai.schemas",
+    "VideoGenerator": "tempest_agents.genai.video",
     "VideoLicenseKindEnum": "tempest_agents.genai.video_models",
     "VideoModelEnum": "tempest_agents.genai.catalog",
     "VideoModelProfile": "tempest_agents.genai.video_models",
     "VideoModelRecommendation": "tempest_agents.genai.video_models",
+    "VideoPipelineOutput": "tempest_agents.genai.video",
     "VideoUsageEnum": "tempest_agents.genai.video_models",
     "VisionLocator": "tempest_agents.genai.grounding",
     "VisionModelEnum": "tempest_agents.genai.catalog",
@@ -818,6 +828,7 @@ __all__: list[str] = [
     "GenAIRequestLimits",
     "GeneratedAudio",
     "GeneratedImage",
+    "GeneratedVideo",
     "GenerationCache",
     "GenerationConfig",
     "GenerationStoppedError",
@@ -900,11 +911,14 @@ __all__: list[str] = [
     "TokenUsage",
     "Tool",
     "ToolStreamingBackend",
+    "VideoDiffusionPipeline",
     "VideoGenerationConfig",
+    "VideoGenerator",
     "VideoLicenseKindEnum",
     "VideoModelEnum",
     "VideoModelProfile",
     "VideoModelRecommendation",
+    "VideoPipelineOutput",
     "VideoUsageEnum",
     "VisionLocator",
     "VisionModelEnum",
