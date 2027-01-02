@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from tempest_agents.genai.catalog import (
         TextToSpeechModelEnum as TextToSpeechModelEnum,
     )
+    from tempest_agents.genai.catalog import VideoModelEnum as VideoModelEnum
     from tempest_agents.genai.catalog import VisionModelEnum as VisionModelEnum
     from tempest_agents.genai.cli import CLI_BINARY_NOT_FOUND as CLI_BINARY_NOT_FOUND
     from tempest_agents.genai.cli import CLI_EXIT_ERROR as CLI_EXIT_ERROR
@@ -369,6 +370,9 @@ if TYPE_CHECKING:
         ImageGenerationConfig as ImageGenerationConfig,
     )
     from tempest_agents.genai.schemas import ModelDtypeEnum as ModelDtypeEnum
+    from tempest_agents.genai.schemas import (
+        VideoGenerationConfig as VideoGenerationConfig,
+    )
     from tempest_agents.genai.structured import (
         PrefixAllowedTokensFn as PrefixAllowedTokensFn,
     )
@@ -414,6 +418,33 @@ if TYPE_CHECKING:
         ToolStreamingBackend as ToolStreamingBackend,
     )
     from tempest_agents.genai.tracing import genai_span as genai_span
+    from tempest_agents.genai.video_models import (
+        VIDEO_MODEL_PROFILES as VIDEO_MODEL_PROFILES,
+    )
+    from tempest_agents.genai.video_models import (
+        VIDEO_VRAM_OVERHEAD_MULTIPLIER as VIDEO_VRAM_OVERHEAD_MULTIPLIER,
+    )
+    from tempest_agents.genai.video_models import (
+        VideoLicenseKindEnum as VideoLicenseKindEnum,
+    )
+    from tempest_agents.genai.video_models import VideoModelProfile as VideoModelProfile
+    from tempest_agents.genai.video_models import (
+        VideoModelRecommendation as VideoModelRecommendation,
+    )
+    from tempest_agents.genai.video_models import VideoUsageEnum as VideoUsageEnum
+    from tempest_agents.genai.video_models import (
+        get_video_model_profile as get_video_model_profile,
+    )
+    from tempest_agents.genai.video_models import list_video_models as list_video_models
+    from tempest_agents.genai.video_models import (
+        recommend_video_model as recommend_video_model,
+    )
+    from tempest_agents.genai.video_models import (
+        resolve_video_cpu_offload_mode as resolve_video_cpu_offload_mode,
+    )
+    from tempest_agents.genai.video_models import (
+        should_use_video_cpu_offload as should_use_video_cpu_offload,
+    )
     from tempest_agents.genai.vision_text import (
         VisionTextGenerator as VisionTextGenerator,
     )
@@ -535,6 +566,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "CPU_OFFLOAD_MODES": "tempest_agents.genai.image",
     "CpuOffloadMode": "tempest_agents.genai.image",
     "get_image_model_profile": "tempest_agents.genai.image_models",
+    "get_video_model_profile": "tempest_agents.genai.video_models",
     "IMAGE_MODEL_PROFILES": "tempest_agents.genai.image_models",
     "IMAGE_VRAM_OVERHEAD_MULTIPLIER": "tempest_agents.genai.image_models",
     "image_part": "tempest_agents.genai.completion",
@@ -549,6 +581,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ImageSource": "tempest_agents.genai.image",
     "ImageUsageEnum": "tempest_agents.genai.image_models",
     "list_image_models": "tempest_agents.genai.image_models",
+    "list_video_models": "tempest_agents.genai.video_models",
     "InMemoryEmbeddingCache": "tempest_agents.genai.embeddings",
     "InMemoryGenerationCache": "tempest_agents.genai.generation_cache",
     "is_deterministic": "tempest_agents.genai.generation_cache",
@@ -596,12 +629,15 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "recommend": "tempest_agents.genai.hardware",
     "recommend_image_model": "tempest_agents.genai.image_models",
     "recommend_model": "tempest_agents.genai.recommendations",
+    "recommend_video_model": "tempest_agents.genai.video_models",
     "should_use_cpu_offload": "tempest_agents.genai.image_models",
+    "should_use_video_cpu_offload": "tempest_agents.genai.video_models",
     "RedisEmbeddingCache": "tempest_agents.genai.embeddings",
     "RedisGenerationCache": "tempest_agents.genai.generation_cache",
     "remove_cached_model": "tempest_agents.genai.hub",
     "RerankerModelEnum": "tempest_agents.genai.catalog",
     "resolve_cpu_offload_mode": "tempest_agents.genai.image_models",
+    "resolve_video_cpu_offload_mode": "tempest_agents.genai.video_models",
     "ResolvedOffloadMode": "tempest_agents.genai.image_models",
     "resolve_device": "tempest_agents.genai.text",
     "resolve_provider": "tempest_agents.genai.providers",
@@ -644,6 +680,14 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ToolStreamingBackend": "tempest_agents.genai.tool_streaming",
     "TRANSCRIPTION_RESPONSE_FORMAT": "tempest_agents.genai.openai_compat_speech",
     "truncate_messages": "tempest_agents.genai.tokens",
+    "VIDEO_MODEL_PROFILES": "tempest_agents.genai.video_models",
+    "VIDEO_VRAM_OVERHEAD_MULTIPLIER": "tempest_agents.genai.video_models",
+    "VideoGenerationConfig": "tempest_agents.genai.schemas",
+    "VideoLicenseKindEnum": "tempest_agents.genai.video_models",
+    "VideoModelEnum": "tempest_agents.genai.catalog",
+    "VideoModelProfile": "tempest_agents.genai.video_models",
+    "VideoModelRecommendation": "tempest_agents.genai.video_models",
+    "VideoUsageEnum": "tempest_agents.genai.video_models",
     "VisionLocator": "tempest_agents.genai.grounding",
     "VisionModelEnum": "tempest_agents.genai.catalog",
     "VisionTextGenerator": "tempest_agents.genai.vision_text",
@@ -736,6 +780,8 @@ __all__: list[str] = [
     "STREAM_FORMAT",
     "STREAM_RESPONSE_FORMAT",
     "TRANSCRIPTION_RESPONSE_FORMAT",
+    "VIDEO_MODEL_PROFILES",
+    "VIDEO_VRAM_OVERHEAD_MULTIPLIER",
     "AIChatPipeline",
     "AIChatResult",
     "AgyCLIGenerator",
@@ -854,6 +900,12 @@ __all__: list[str] = [
     "TokenUsage",
     "Tool",
     "ToolStreamingBackend",
+    "VideoGenerationConfig",
+    "VideoLicenseKindEnum",
+    "VideoModelEnum",
+    "VideoModelProfile",
+    "VideoModelRecommendation",
+    "VideoUsageEnum",
     "VisionLocator",
     "VisionModelEnum",
     "VisionTextGenerator",
@@ -885,12 +937,14 @@ __all__: list[str] = [
     "genai_span",
     "generate_structured_list",
     "get_image_model_profile",
+    "get_video_model_profile",
     "hosted_generator",
     "image_part",
     "is_deterministic",
     "is_document_part",
     "list_cached_models",
     "list_image_models",
+    "list_video_models",
     "make_generation_key",
     "model_disk_bytes",
     "parse_boxes",
@@ -900,14 +954,17 @@ __all__: list[str] = [
     "recommend",
     "recommend_image_model",
     "recommend_model",
+    "recommend_video_model",
     "remove_cached_model",
     "resolve_cli_binary",
     "resolve_cpu_offload_mode",
     "resolve_device",
     "resolve_provider",
     "resolve_revision",
+    "resolve_video_cpu_offload_mode",
     "runtime_report",
     "should_use_cpu_offload",
+    "should_use_video_cpu_offload",
     "supports_documents",
     "to_anthropic_document",
     "to_anthropic_image",

@@ -167,6 +167,45 @@ class ImageModelEnum(StrEnum):
     QWEN_IMAGE_2_1 = "Qwen/Qwen-Image-2.1"
 
 
+class VideoModelEnum(StrEnum):
+    """Image-to-Video diffusion checkpoints for `VideoGenerator`.
+
+    Checkpoints differ sharply in VRAM footprint, license terms, native
+    resolution, frame count, FPS and prompt support (for instance,
+    Stable Video Diffusion takes no text prompt). Prefer
+    :func:`~tempest_agents.genai.video_models.recommend_video_model` so
+    verified defaults and license/VRAM trade-offs travel with the id.
+
+    | Member | License | Gated | Weights | Use |
+    | --- | --- | --- | --- | --- |
+    | `SVD_XT` | `svd-comm`* | No | 4.2 GiB | Study, research, comm* |
+    | `SVD_XT_1_1` | `svd-1-1`* | Yes | 4.2 GiB | Study, research, comm* |
+    | `LTX_VIDEO` | `ltxv-0.x`* | No | ~14.0 GiB | Study, research, comm* |
+    | `LTX_VIDEO_0_9_5` | `OpenRAIL-M`* | No | ~14.8 GiB | Study, research, comm* |
+    | `SKYREELS_V2_I2V_1_3B` | `skywork`* | No | ~15.2 GiB | Research, comm* |
+    | `COGVIDEOX_5B_I2V` | `cogvideox`* | No | 20.2 GiB | Research, comm* |
+    | `COGVIDEOX_1_5_5B_I2V` | `cogvideox`* | No | ~20.1 GiB | Research, comm* |
+    | `WAN_2_1_I2V_14B_480P` | `Apache-2.0` | No | ~42.8 GiB | Research, comm |
+    | `WAN_2_1_I2V_14B_720P` | `Apache-2.0` | No | ~42.8 GiB | Research, comm |
+    | `WAN_2_2_I2V_A14B` | `Apache-2.0` | No | ~64.3 GiB | Research, comm |
+
+    *Conditional commercial terms (Stability AI < US$1M/yr, LTXV Open Weights
+    < US$10M/yr, OpenRAIL-M, Skywork Community, or CogVideoX commercial
+    registration). See ``VIDEO_MODEL_PROFILES`` for full notes.
+    """
+
+    SVD_XT = "stabilityai/stable-video-diffusion-img2vid-xt"
+    SVD_XT_1_1 = "stabilityai/stable-video-diffusion-img2vid-xt-1-1"
+    LTX_VIDEO = "Lightricks/LTX-Video"
+    LTX_VIDEO_0_9_5 = "Lightricks/LTX-Video-0.9.5"
+    SKYREELS_V2_I2V_1_3B = "Skywork/SkyReels-V2-I2V-1.3B-540P-Diffusers"
+    COGVIDEOX_5B_I2V = "zai-org/CogVideoX-5b-I2V"
+    COGVIDEOX_1_5_5B_I2V = "zai-org/CogVideoX1.5-5B-I2V"
+    WAN_2_1_I2V_14B_480P = "Wan-AI/Wan2.1-I2V-14B-480P-Diffusers"
+    WAN_2_1_I2V_14B_720P = "Wan-AI/Wan2.1-I2V-14B-720P-Diffusers"
+    WAN_2_2_I2V_A14B = "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
+
+
 class SpeechToTextModelEnum(StrEnum):
     """Whisper sizes for `SpeechToText` (faster-whisper names, not Hub ids).
 

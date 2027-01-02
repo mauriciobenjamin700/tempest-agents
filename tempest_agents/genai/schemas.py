@@ -386,6 +386,114 @@ class ImageGenerationConfig(BaseSchema):
         return data
 
 
+class VideoGenerationConfig(BaseSchema):
+    """Typed parameters for local Image-to-Video generation.
+
+    Only explicitly set fields are forwarded to the diffusion pipeline, so a
+    partial config layers cleanly over a model profile's defaults. Because
+    diffusers video pipelines disagree on parameter names (for example,
+    ``LTXImageToVideoPipeline`` calls FPS ``frame_rate``, while
+    ``StableVideoDiffusionPipeline`` takes no prompt or ``guidance_scale``),
+    :meth:`to_pipeline_kwargs` produces the common diffusers spellings and
+    ``VideoGenerator`` adapts them per pipeline family.
+
+    Example:
+
+        >>> cfg = VideoGenerationConfig(num_frames=49, fps=8, steps=30, seed=7)
+        >>> cfg.to_pipeline_kwargs()["num_inference_steps"]
+        30
+
+    Attributes:
+        negative_prompt (str | None): What to steer the video away from.
+        width (int | None): Output width in pixels (at most ``2048``).
+        height (int | None): Output height in pixels (at most ``2048``).
+        num_frames (int | None): Number of frames to synthesize (at most
+            ``512``).
+        fps (int | None): Target frame rate used for encoding and pipelines
+            that condition on frame rate (at most ``120``).
+        steps (int | None): Denoising steps (at most ``500``).
+        guidance_scale (float | None): Classifier-free guidance scale.
+        seed (int | None): RNG seed for reproducible output.
+    """
+
+    negative_prompt: str | None = Field(
+        default=None,
+        title="Negative prompt",
+        description="What to steer the video away from.",
+        examples=["blurry, jittery, distorted"],
+    )
+    width: int | None = Field(
+        default=None,
+        gt=0,
+        le=2048,
+        title="Width",
+        description="Output width in pixels.",
+        examples=[704, 832, 1024],
+    )
+    height: int | None = Field(
+        default=None,
+        gt=0,
+        le=2048,
+        title="Height",
+        description="Output height in pixels.",
+        examples=[480, 576, 720],
+    )
+    num_frames: int | None = Field(
+        default=None,
+        gt=0,
+        le=512,
+        title="Number of frames",
+        description="Total frames to generate.",
+        examples=[25, 49, 81],
+    )
+    fps: int | None = Field(
+        default=None,
+        gt=0,
+        le=120,
+        title="Frames per second",
+        description="Target frame rate for encoding and conditioning.",
+        examples=[7, 8, 16, 24],
+    )
+    steps: int | None = Field(
+        default=None,
+        gt=0,
+        le=500,
+        title="Steps",
+        description="Denoising steps.",
+        examples=[25, 40, 50],
+    )
+    guidance_scale: float | None = Field(
+        default=None,
+        ge=0.0,
+        title="Guidance scale",
+        description="Classifier-free guidance scale.",
+        examples=[3.0, 5.0, 6.0],
+    )
+    seed: int | None = Field(
+        default=None,
+        title="Seed",
+        description="RNG seed for a reproducible video.",
+        examples=[7],
+    )
+
+    def to_pipeline_kwargs(self) -> dict[str, Any]:
+        """Return explicitly-set pipeline keywords using diffusers spellings.
+
+        ``seed`` is excluded because diffusers takes reproducibility through
+        a ``torch.Generator``. ``steps`` becomes ``num_inference_steps``.
+        ``fps`` is kept under ``fps``; pipeline adapters may rename it (for
+        instance, to ``frame_rate``) or consume it only during MP4 encoding.
+
+        Returns:
+            dict[str, Any]: Keywords to pass into the video pipeline call.
+        """
+        data = self.model_dump(exclude_none=True, exclude_unset=True)
+        data.pop("seed", None)
+        if "steps" in data:
+            data["num_inference_steps"] = data.pop("steps")
+        return data
+
+
 class GenAIRequestLimits(BaseSchema):
     """Per-request ceilings :func:`make_genai_router` enforces.
 
@@ -747,5 +855,6 @@ __all__: list[str] = [
     "HardwareInfo",
     "ImageGenerationConfig",
     "ModelDtypeEnum",
+    "VideoGenerationConfig",
     "precision_kwarg",
 ]
