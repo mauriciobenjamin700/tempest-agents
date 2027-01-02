@@ -78,6 +78,7 @@ plugins:
               - Providers: providers.md
               - RAG: rag.md
               - Testing agents: testing.md
+              - Video generation: video-generation.md
             - Recipes:
               - ai-memory and skills: recipes/ai-memory-and-skills.md
               - Django: recipes/django.md
@@ -130,6 +131,7 @@ nav:
     - Agentes: agents.md
     - Erros: errors.md
     - Escolhendo o modelo: choosing-a-model.md
+    - Geração de vídeo: video-generation.md
     - MCP: mcp.md
     - Modelos de decisão: decisions.md
     - Modelos locais: local-models.md
