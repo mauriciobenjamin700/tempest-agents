@@ -111,6 +111,15 @@ image = [
     "pillow>=13.0.0",
     "tempest-common[image]>=0.3.0",
 ]
+# PyAV bundles FFmpeg libraries with zero Python dependencies and encodes MP4
+# directly into memory without temp files or subprocesses. av>=11 matches
+# faster-whisper's floor so consumers avoid major-version conflicts.
+video = [
+    "av>=11.0.0",
+    "diffusers>=0.39.0",
+    "pillow>=13.0.0",
+    "tempest-common[image]>=0.3.0",
+]
 sound = ["diffusers>=0.39.0"]
 # Not [genai*] in the SDK, but read by the core: the hardware probe
 # (psutil, NVML), the Prometheus counters, the Redis embedding cache and
