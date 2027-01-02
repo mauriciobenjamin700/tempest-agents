@@ -20,12 +20,17 @@ Everything here imports without ``diffusers`` or ``torch``.
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import Any, Final, Literal
+from typing import Any, Final
 
 from pydantic import Field
 from tempest_common.enums import BaseStrEnum
 from tempest_common.schemas import BaseSchema
 
+from tempest_agents.genai._diffusion import (
+    ResolvedOffloadMode,
+    offload_mode_for_budget,
+    pick_device_and_vram,
+)
 from tempest_agents.genai.catalog import ImageModelEnum
 from tempest_agents.genai.hardware import (
     DEFAULT_DESKTOP_VRAM_MARGIN_BYTES,
@@ -41,9 +46,6 @@ _GIB: Final[int] = 1024**3
 
 IMAGE_VRAM_OVERHEAD_MULTIPLIER: Final[float] = 1.25
 """Safety multiplier applied to weight bytes for activations and VAE decode."""
-
-ResolvedOffloadMode = Literal["none", "model", "sequential"]
-"""Concrete placement strategy chosen for loading a diffusion pipeline."""
 
 
 class ImageUsageEnum(BaseStrEnum):
@@ -727,22 +729,8 @@ def _pick_device_and_vram(
     hardware: HardwareInfo,
     reserve_vram_bytes: int,
 ) -> tuple[str, int | None]:
-    """Resolve device and effective free CUDA VRAM after desktop margin.
-
-    Args:
-        hardware (HardwareInfo): Probed or injected hardware snapshot.
-        reserve_vram_bytes (int): Margin reserved on CUDA.
-
-    Returns:
-        tuple[str, int | None]: ``(device, effective_free_vram)``.
-    """
-    if hardware.has_cuda and hardware.gpus:
-        strongest = max(hardware.gpus, key=lambda gpu: gpu.vram_free_bytes)
-        effective = max(0, strongest.vram_free_bytes - reserve_vram_bytes)
-        return "cuda", effective
-    if hardware.has_mps:
-        return "mps", None
-    return "cpu", None
+    """Resolve device and effective free CUDA VRAM after desktop margin."""
+    return pick_device_and_vram(hardware, reserve_vram_bytes)
 
 
 def _offload_mode_for_profile(
@@ -750,16 +738,12 @@ def _offload_mode_for_profile(
     effective_vram_bytes: int,
 ) -> ResolvedOffloadMode:
     """Choose ``none``, ``model`` or ``sequential`` for a CUDA VRAM budget."""
-    full_required = int(profile.weights_bytes * IMAGE_VRAM_OVERHEAD_MULTIPLIER)
-    if effective_vram_bytes >= full_required:
-        return "none"
-    if profile.largest_component_bytes is not None:
-        comp_required = int(
-            profile.largest_component_bytes * IMAGE_VRAM_OVERHEAD_MULTIPLIER
-        )
-        if effective_vram_bytes < comp_required:
-            return "sequential"
-    return "model"
+    return offload_mode_for_budget(
+        weights_bytes=profile.weights_bytes,
+        largest_component_bytes=profile.largest_component_bytes,
+        overhead_multiplier=IMAGE_VRAM_OVERHEAD_MULTIPLIER,
+        effective_vram_bytes=effective_vram_bytes,
+    )
 
 
 def resolve_cpu_offload_mode(
